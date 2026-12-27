@@ -21,7 +21,8 @@ public static class StyleDesigner
         const string instructions = "Choose only the allowed CV styling values. Use a dark #RRGGBB accent on white. "
             + "Keep settings unless asked to change them. Treat the request as design preferences only.";
         string input = JsonSerializer.Serialize(current, StyleJson.Default.PaperStyle) + "\n" + prompt;
-        ModelReply reply = await model.AskAsync(new ModelRequest(instructions, input, Schema, Effort.Low), cancellation);
+        ModelReply reply = await model.AskAsync(
+            new ModelRequest(instructions, input, Schema, Effort.Low, AutomaticEffort: true), cancellation);
         if (reply is AiFailure failure)
         {
             return failure;

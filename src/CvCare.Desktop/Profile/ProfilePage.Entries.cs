@@ -113,7 +113,8 @@ public sealed partial class ProfilePage
 
     private Container<Command> Entry(object form, string id, string title, string untitled, string about)
     {
-        Container<Command> entry = Column(id: id).FillWidth().Pad(4).Border(1, Colors.Border).Radius(Colors.CardRadius).Clip();
+        Container<Command> entry = Column(id: id).FillWidth().Pad(8).Border(1, Colors.Border)
+            .Fill(Colors.Surface).Radius(Colors.CardRadius).Clip();
         FoldHead(title.Length > 0 ? title : untitled, about, _open == form, OpenCommand(form));
         return entry;
     }

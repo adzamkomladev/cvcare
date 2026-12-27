@@ -17,10 +17,22 @@ public sealed record Preferences
     public Appearance Appearance { get; init; }
 
     public Connection Connection { get; init; } = Connection.Default(Provider.Offline);
+    public IReadOnlyList<Connection> OtherProviders { get; init; } = [];
     public IReadOnlyList<Template> Templates { get; init; } = [];
     public PaperStyle DefaultStyle { get; init; } = PaperStyle.Classic;
     public IReadOnlyList<string> DefaultOrder { get; init; } = [];
+    public IReadOnlyList<string> DefaultSidebar { get; init; } = Template.StandardSidebar;
     public CvDocument? General { get; init; }
+
+    public Connection ForProvider(Provider provider) => Connection.Provider == provider ? Connection
+        : OtherProviders.FirstOrDefault(c => c.Provider == provider) ?? Connection.Default(provider);
+
+    public Preferences Activate(Connection next) => this with
+    {
+        Connection = next,
+        OtherProviders = [.. OtherProviders.Append(Connection)
+            .Where(c => c.Provider != next.Provider && c.Provider != Provider.Offline)],
+    };
 }
 
 public interface IPreferencesStore

@@ -9,7 +9,7 @@ public abstract class SectionPage : Page
     protected internal const float Stacked = 940;
 
     /// <summary>As wide as a page's words and fields go.</summary>
-    protected const float PageWidth = 860;
+    protected const float PageWidth = 960;
 
     /// <summary>What a title keeps for itself before the buttons beside it go to a line of their own.</summary>
     private const float TitleWidth = 180;
@@ -32,7 +32,7 @@ public abstract class SectionPage : Page
     protected Opened Header(string title, string about, Command? back = null)
     {
         Container<Command> header = Centred(Row(id: "header").Gap(12).ItemsCenter().WrapItems())
-            .PadTop(28).PadBottom(16);
+            .PadTop(22).PadBottom(16);
         if (back is { } leave)
         {
             Button(Icons.Back, leave, ButtonKind.Ghost, label: "Back").Tooltip("Back");
@@ -43,7 +43,7 @@ public abstract class SectionPage : Page
             Text(title).AsTitle();
             if (about.Length > 0)
             {
-                Text(about).Muted().Wrap();
+                Text(about).Muted().Wrap().LineHeight(1.4f);
             }
         }
 
@@ -52,8 +52,34 @@ public abstract class SectionPage : Page
     }
 
     /// <summary>What a page scrolls.</summary>
-    protected Opened Body(string id, float gap = 40) => new(
-        Column(id: id).Grow().PadTop(16).PadBottom(40).ScrollY().Scrollbars(), Centred(Column(id: "middle").Gap(gap)));
+    protected Opened Body(string id, float gap = 20) => new(
+        Column(id: id).Grow().PadTop(6).PadBottom(32).ScrollY().Scrollbars(), Centred(Column(id: "middle").Gap(gap)));
+
+    protected Container<Command> Sheet(string id, float gap = 16) =>
+        Column(id: id).FillWidth().Gap(gap).Pad(Below(620) ? 16 : 22)
+            .Fill(Colors.Surface).Radius(Colors.CardRadius).Border(1, Colors.Border);
+
+    protected void Rule() => Box(role: Role.Decoration).FillWidth().Height(1).Fill(Colors.Border);
+
+    protected void Heading(VectorPath icon, string title, string? detail = null)
+    {
+        using (Row().Gap(12).ItemsCenter())
+        {
+            using (Row().Size(36).KeepSize().Center().Fill(Colors.App<Shades>().AccentSoft).Radius(10))
+            {
+                Icon(icon, role: Role.Decoration).Size(20).TextColor(Colors.AccentText);
+            }
+
+            using (Column().Share().Gap(3))
+            {
+                Text(title).AsHeading();
+                if (detail is not null)
+                {
+                    Text(detail).Small().Muted().Wrap();
+                }
+            }
+        }
+    }
 
     /// <summary>The tabs of a page, in line with its title.</summary>
     protected Container<Command> Bar() => Centred(Row(id: "bar").Gap(12).ItemsCenter()).PadBottom(16);
@@ -67,6 +93,7 @@ public abstract class SectionPage : Page
     {
         bool stacked = Below(Stacked);
         Container<Command> panel = Row(id: title, role: Role.Group, label: title).Gap(stacked ? 16 : 40)
+            .Pad(stacked ? 16 : 24).Fill(Colors.Surface).Border(1, Colors.Border).Radius(Colors.CardRadius)
             .Direction(stacked ? Axis.Column : Axis.Row).FillWidth().MaxWidth(PageWidth);
         using (Column().Gap(4).Width(stacked ? null : AsideWidth).KeepSize())
         {

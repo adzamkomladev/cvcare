@@ -29,7 +29,7 @@ internal sealed class ScriptedModel : ILanguageModel
                         {"requirementId":"q2","coverage":"None","factIds":[]}]}
             """)
         .On(WriteRole, """{"claims":[]}""")
-        .On(WriteSummary, """{"claims":[{"text":"Engineer who moves services to Kubernetes","factIds":["a1"]}]}""")
+        .On(WriteSummary, """{"claims":[{"text":"I helped move services to Kubernetes.","factIds":["a1"]}]}""")
         .On(Repair, """{"claims":[]}""");
 
     /// <summary>Replaces what a stage is answered with.</summary>

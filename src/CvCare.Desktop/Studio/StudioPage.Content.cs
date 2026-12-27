@@ -11,9 +11,9 @@ public sealed partial class StudioPage
 
     private void Entries()
     {
-        Text("Changes here are to this CV alone. Your profile stays as it is.").Small().Muted().Wrap();
         using (Column(id: "header").Gap(12))
         {
+            Heading(Symbols.Person, "CV header", "Edits here apply only to this draft.");
             foreach (LineForm line in _form.Header)
             {
                 using (Column(id: line.Key))
@@ -23,11 +23,12 @@ public sealed partial class StudioPage
             }
         }
 
-        using (Column(id: "sections").Gap(4))
+        using (Column(id: "sections").Gap(8))
         {
+            Heading(Symbols.Layout, "Sections");
             foreach ((int index, SectionForm section) in _form.Sections.Index())
             {
-                using (Column(id: section.Key))
+                using (Column(id: section.Key).Radius(10).Border(1, Colors.Border).PadX(8).PadY(4))
                 {
                     Section(section, index);
                 }

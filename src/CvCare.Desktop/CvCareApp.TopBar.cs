@@ -31,17 +31,23 @@ public sealed partial class CvCareApp
     private void TopBar(bool narrow)
     {
         bool custom = Window.Frame is not WindowFrame.System;
-        using ((custom ? TitleBar(id: "bar") : Row(id: "bar")).FillWidth().Height(BarHeight).Gap(8).ItemsCenter())
+        using ((custom ? TitleBar(id: "bar") : Row(id: "bar")).FillWidth().Height(BarHeight).ItemsCenter())
         {
             WindowButtons(TitleBarSide.Start);
-            using (Row().Share().PadStart(narrow ? 20 : 24))
+            using (Row().Width(narrow ? null : RailWidth).Share(narrow).Height(BarHeight).ItemsCenter()
+                .PadStart(narrow ? 20 : 24).Fill(narrow ? Colors.Surface : Rail))
             {
-                Image(Brand.Logo(Colors.IsDark), label: Brand.Name).Size(LogoHeight * Brand.LogoShape, LogoHeight);
+                Image(Brand.Logo(!narrow || Colors.IsDark), label: Brand.Name).Size(LogoHeight * Brand.LogoShape, LogoHeight);
             }
 
             Search(narrow);
             using (Row().Share().Height(BarHeight).Gap(8).JustifyEnd().ItemsCenter().PadEnd(custom ? 0 : 14))
             {
+                if (!Below(960) && _loaded)
+                {
+                    ProviderLink();
+                }
+
                 ThemeButton();
                 WindowButtons();
             }
@@ -56,11 +62,12 @@ public sealed partial class CvCareApp
             return;
         }
 
-        using (Row(id: "find", role: Role.Button, label: "Search").OnClick(FindCommand).Width(320).Height(ToolHeight).Gap(10).ItemsCenter()
-            .PadStart(12).PadEnd(8).Radius(Colors.Radius).Fill(Colors.Surface).Border(1, Colors.Border).HoverFill(Colors.Well))
+        using (Row(id: "find", role: Role.Button, label: "Search").OnClick(FindCommand).Width(300).Height(ToolHeight)
+            .Margin(new Edges(Start: 24)).Gap(10).ItemsCenter()
+            .PadStart(12).PadEnd(8).Radius(Colors.Radius).Fill(Colors.Background).HoverFill(Colors.Well))
         {
             Icon(Icons.Search, role: Role.Decoration).Size(15).Muted();
-            Text("Search or jump to").Small().Muted().Grow();
+            Text("Search workspace").Small().Muted().Grow();
             ShortcutKeys(FindKeys, role: Role.Decoration);
         }
     }

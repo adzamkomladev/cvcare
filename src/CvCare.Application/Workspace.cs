@@ -4,6 +4,7 @@ using CvCare.Domain.Applications;
 using CvCare.Domain.Common;
 using CvCare.Domain.Jobs;
 using CvCare.Domain.Profiles;
+using CvCare.Domain.Tailoring;
 
 namespace CvCare.Application;
 
@@ -73,9 +74,15 @@ public sealed class Workspace(
 
     /// <summary>Starts tracking an application for a job a CV was made for.</summary>
     /// <exception cref="StorageException">It couldn't be saved.</exception>
-    public async Task<JobApplication> TrackAsync(JobPosting posting, TailoredJob job, CancellationToken cancellation)
+    public Task<JobApplication> TrackAsync(JobPosting posting, TailoredJob job, CancellationToken cancellation) =>
+        TrackAsync(posting, job, null, cancellation);
+
+    public async Task<JobApplication> TrackAsync(
+        JobPosting posting, TailoredJob job, Template? layout, CancellationToken cancellation)
     {
-        JobApplication application = JobApplication.Start(posting, job.Brief, job.Cv, time.GetUtcNow());
+        JobApplication application = JobApplication.Start(posting, job.Brief, job.Cv, time.GetUtcNow())
+            with { Layout = layout };
+
         await store.SaveAsync(application, cancellation);
         Applications = [application, .. Applications];
         return application;

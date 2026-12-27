@@ -11,10 +11,21 @@ public sealed partial class StudioPage
     private static readonly Swatch[] Swatches =
         [.. new[] { "Blue", "Green", "Teal", "Plum", "Red", "Black" }.Select(Swatch.Of)];
 
+    internal void OpenDesigner()
+    {
+        _design = true;
+        _preview = false;
+    }
+
     [Command]
     private void ApplyTemplate(Template template)
     {
-        _form.Reorder(template.Order);
+        _form.Reorder(template.Order.Count > 0 ? template.Order : ["Summary", "Experience", "Education", "Skills"]);
+        foreach (SectionForm section in _form.Sections)
+        {
+            section.Sidebar = template.Sidebar.Contains(section.Title);
+        }
+
         Use(template.Style);
     }
 
@@ -50,9 +61,10 @@ public sealed partial class StudioPage
         Template template = new(_name.Value.Trim(), _form.Style)
         {
             Order = [.. _form.Sections.Select(section => section.Title)],
+            Sidebar = [.. _form.Sections.Where(section => section.Sidebar).Select(section => section.Title)],
         };
 
-        Store(p => makeDefault ? p with { DefaultStyle = template.Style, DefaultOrder = template.Order }
+        Store(p => makeDefault ? TemplateCatalog.WithDefault(p, template)
             : p with { Templates = [.. p.Templates, template] });
     }
 

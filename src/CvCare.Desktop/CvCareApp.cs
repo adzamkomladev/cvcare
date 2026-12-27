@@ -1,4 +1,5 @@
 using CvCare.Application;
+using CvCare.Application.Ai;
 using CvCare.Application.Ports;
 using CvCare.Desktop.Applications;
 using CvCare.Desktop.Look;
@@ -6,6 +7,8 @@ using CvCare.Desktop.Profile;
 using CvCare.Desktop.Settings;
 using CvCare.Desktop.Studio;
 using CvCare.Desktop.Tailoring;
+using CvCare.Desktop.Templates;
+using CvCare.Domain.Tailoring;
 
 namespace CvCare.Desktop;
 
@@ -14,6 +17,7 @@ public enum Section
     Profile,
     Studio,
     Tailor,
+    Templates,
     Applications,
     Settings,
 }
@@ -24,10 +28,12 @@ public sealed partial class CvCareApp : App, IDisposable
     private const float Narrow = 760;
 
     private readonly Workspace _workspace;
+    private readonly bool _encrypted;
     private readonly ToastState _toasts = new();
     private readonly ProfilePage _profile;
     private readonly StudioPage _studio;
     private readonly TailorPage _tailor;
+    private readonly TemplatesPage _templates;
     private readonly ApplicationsPage _applications;
     private readonly SettingsPage _settings;
     private Section _section = Section.Profile;
@@ -38,11 +44,14 @@ public sealed partial class CvCareApp : App, IDisposable
     {
         Theme = Palette.For(Appearance.System);
         _workspace = workspace;
+        _encrypted = services.Encrypted;
         _profile = new ProfilePage(workspace, _toasts, services.Imports, open: Open);
         _studio = new StudioPage(workspace, services, _toasts);
-        _tailor = new TailorPage(workspace, services, _toasts, _profile, edit: Edit, open: Open);
-        _applications = new ApplicationsPage(workspace, _toasts, edit: Edit, open: Open);
-        _settings = new SettingsPage(workspace, services, _toasts, wear: Wear);
+        _tailor = new TailorPage(workspace, services, _toasts, _profile, Edit, Open, Configure);
+        _templates = new TemplatesPage(workspace, services.Paper, _toasts, UseTemplate, OpenDesigner);
+        _applications = new ApplicationsPage(workspace, _toasts, Edit, Open, _tailor.Resume,
+            _tailor.NewApplication, services.Paper);
+        _settings = new SettingsPage(workspace, services, _toasts, Wear, _tailor.Connected);
     }
 
     protected override async void Started(UiContext ui)
@@ -50,6 +59,7 @@ public sealed partial class CvCareApp : App, IDisposable
         await _workspace.LoadAsync(CancellationToken.None);
         _profile.ShowSaved();
         _settings.Loaded();
+        _tailor.Connected(_workspace.Preferences.Connection);
         Theme = Palette.For(_workspace.Preferences.Appearance);
         _loaded = true;
     }
@@ -57,7 +67,7 @@ public sealed partial class CvCareApp : App, IDisposable
     protected override void Render()
     {
         bool narrow = Below(Narrow);
-        using (Column().Grow().FillWidth().Fill(Colors.App<Shades>().Quiet))
+        using (Column().Grow().FillWidth().Fill(Colors.Surface))
         {
             TopBar(narrow);
             Desk(narrow);
@@ -82,10 +92,9 @@ public sealed partial class CvCareApp : App, IDisposable
                 Sidebar();
             }
 
-            // The page is a sheet lying on the desk. In a narrow window it covers it.
-            using (Column(id: "sheet").Grow().FillWidth().Clip().Fill(Colors.Surface).Border(narrow ? 0 : 1, Colors.Border)
-                .Margin(narrow ? default : new Edges(0, 0, 10, 10)).Radius(narrow ? 0 : 16))
+            using (Column(id: "sheet").Grow().FillWidth().Clip().Fill(Canvas))
             {
+                Box(role: Role.Decoration).Fill(Colors.Border).Height(1).FillWidth().KeepSize();
                 if (_loaded)
                 {
                     OpenPage();
@@ -101,6 +110,9 @@ public sealed partial class CvCareApp : App, IDisposable
     public void Dispose()
     {
         _studio.Dispose();
+        _templates.Dispose();
+        _applications.Dispose();
+        _tailor.Dispose();
         _workspace.Dispose();
     }
 
@@ -119,6 +131,7 @@ public sealed partial class CvCareApp : App, IDisposable
                 Section.Profile => _profile,
                 Section.Studio => _studio,
                 Section.Tailor => _tailor,
+                Section.Templates => _templates,
                 Section.Applications => _applications,
                 _ => _settings,
             });
@@ -127,6 +140,11 @@ public sealed partial class CvCareApp : App, IDisposable
 
     private void Go(Section section)
     {
+        if (section == Section.Templates)
+        {
+            _templates.Open(_tailor.SelectedTemplate, _tailor.Preview);
+        }
+
         _onwards = section > _section;
         _section = section;
     }
@@ -142,6 +160,18 @@ public sealed partial class CvCareApp : App, IDisposable
         {
             Go(section);
         }
+    }
+
+    private void UseTemplate(Template template)
+    {
+        _tailor.UseTemplate(template);
+        Go(Section.Tailor);
+    }
+
+    private void Configure(Provider provider)
+    {
+        _settings.Configure(provider);
+        Go(Section.Settings);
     }
 
     [Command]

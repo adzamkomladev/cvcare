@@ -1,127 +1,127 @@
 using CvCare.Application;
 using CvCare.Application.Ai;
+using CvCare.Application.Export;
 using CvCare.Application.Ports;
 using CvCare.Desktop.Components;
+using CvCare.Desktop.Look;
 
 namespace CvCare.Desktop.Settings;
 
-/// <summary>What writes the CVs and the key it needs, and where the user's data is.</summary>
+/// <summary>Default connection and layout are applied together. Theme and credential actions are immediate.</summary>
 public sealed partial class SettingsPage(
-    Workspace workspace, DesktopServices services, ToastState toasts, Action<Appearance> wear) : SectionPage
+    Workspace workspace, DesktopServices services, ToastState toasts, Action<Appearance> wear,
+    Action<Connection> applied) : SectionPage
 {
     private readonly TextEditor _model = new();
     private readonly TextEditor _endpoint = new();
+    private readonly Dictionary<Provider, Connection> _drafts = [];
     private Provider _choice;
     private bool _saving;
     private Connection Draft => new(_choice, _model.Value.Trim(), _endpoint.Value.Trim());
 
-    public void Loaded() => Choose(workspace.Preferences.Connection.Provider);
+    public void Loaded()
+    {
+        _openAI = workspace.Preferences.OtherProviders.LastOrDefault(c =>
+            c.Provider is Provider.ChatGPT or Provider.OpenAI)?.Provider ?? Provider.ChatGPT;
+        Choose(workspace.Preferences.Connection.Provider);
+        RefreshLayouts();
+    }
+
+    internal void Configure(Provider provider)
+    {
+        if (provider != _choice)
+        {
+            Choose(provider);
+        }
+    }
 
     protected override void Render()
     {
         using (Content("Settings - CV Care"))
         {
-            Header("Settings", "How the app looks, what writes your CVs, and where your files are.").Dispose();
-
-            using (Body("settings"))
+            using (Header("Settings", Below(620) ? "" : "Manage your AI connection, CV defaults and local data."))
             {
-                using (Panel("Appearance", "System goes light and dark with your computer."))
-                using (CurrentUi.Options("Theme"))
+                Button("Apply settings", ApplyCommand, ButtonKind.Primary).Bold().MinHeight(36)
+                    .Shortcut(Keys.S, KeyModifiers.Ctrl).Disabled(_saving || !Draft.Valid || _signing is not null);
+            }
+
+            using (Body("settings", gap: 16))
+            {
+                using (Sheet("provider", 18))
                 {
-                    foreach (Appearance appearance in Enum.GetValues<Appearance>())
+                    using (Row().ItemsCenter().Gap(10))
                     {
-                        Segment(
-                            appearance.ToString(),
-                            workspace.Preferences.Appearance == appearance,
-                            WearCommand(appearance),
-                            id: (int)appearance);
+                        Heading(Symbols.Sparkle, "AI provider");
+                        Spacer();
+                        if (!Below(620))
+                        {
+                            Text($"In use · {workspace.Preferences.Connection.Provider}").Small().Muted().Ellipsis();
+                        }
                     }
+
+                    ProviderPicker();
                 }
 
-                Tailoring();
-                using (Panel("Your data", "Encrypted with your system keyring. Keep that key to restore a backup."))
-                {
-                    Text(services.DataPath).Small().Font(FontId.Monospace).Wrap()
-                        .PadX(14).PadY(12).Radius(Colors.Radius).Fill(Colors.Well);
-                    Text("Files you export are not encrypted.").Small().Muted().Wrap();
-                }
+                LayoutDefaults();
+                AppearanceOptions();
+                Storage();
             }
         }
-    }
 
-    private void Tailoring()
-    {
-        using (Panel("Tailoring", "Which AI writes for you, or none at all."))
+        if (_deleting)
         {
-            using (CurrentUi.Options("Provider"))
-            {
-                foreach (Provider provider in Enum.GetValues<Provider>())
-                {
-                    Segment(provider.ToString(), _choice == provider, ChooseCommand(provider), id: (int)provider);
-                }
-            }
-
-            if (_choice == Provider.Offline)
-            {
-                Text("Ranks your own words by relevance. No model, key or network request is needed.").Muted().Wrap();
-            }
-            else
-            {
-                Text("Tailoring sends the advert and relevant profile facts to this provider. "
-                    + "Template design sends only your request and style settings.").Muted().Wrap();
-                Input("Model ID", _model);
-                if (Draft.Custom)
-                {
-                    Input("API base URL", _endpoint, "Include /v1. Use HTTPS or local loopback.").OnChange(EndpointCommand);
-                }
-
-                Credentials();
-            }
-
-            using (Row(id: "apply").Gap(12).ItemsCenter().WrapItems())
-            {
-                Button("Apply settings", ApplyCommand, ButtonKind.Primary).Bold().Disabled(_saving || !Draft.Valid);
-                Text($"In use now: {workspace.Preferences.Connection.Provider}").Small().Muted();
-            }
+            Confirm("Remove the saved key?", "You’ll need to enter another key to use this connection.",
+                "Remove key", DeleteCommand, KeepKeyCommand, kind: ButtonKind.Destructive);
         }
     }
-
-    private Element<Command> Input(string label, TextEditor editor, string? hint = null)
-    {
-        using (Field(label, null, hint, id: label).FillWidth())
-        {
-            return TextField(editor).MinHeight(36);
-        }
-    }
-
-    [Command]
-    private void Wear(Appearance appearance) => wear(appearance);
 
     [Command]
     private void Choose(Provider provider)
     {
+        _drafts[_choice] = Draft;
         _choice = provider;
-        Connection saved = workspace.Preferences.Connection;
-        Connection selected = saved.Provider == provider ? saved : Connection.Default(provider);
+        if (provider is Provider.ChatGPT or Provider.OpenAI)
+        {
+            _openAI = provider;
+        }
+        _providers.Selected = Array.IndexOf(Families, provider == Provider.ChatGPT ? Provider.OpenAI : provider);
+        Connection selected = _drafts.GetValueOrDefault(provider) ?? workspace.Preferences.ForProvider(provider);
         _model.Value = selected.Model;
         _endpoint.Value = selected.Endpoint;
         Endpoint();
+        RefreshProviders();
     }
 
     [Command]
     private async void Apply()
     {
         Connection connection = Draft;
+        if (_saving || !connection.Valid || _signing is not null)
+        {
+            return;
+        }
+
         _saving = true;
         try
         {
-            if (_choice != Provider.Offline && !string.IsNullOrWhiteSpace(_key.Value))
+            if (_key.Value.Trim().Length > 0 && !SaveKey())
             {
-                services.Providers.Keys(connection).Save(_key.Value);
-                Endpoint();
+                return;
             }
 
-            await workspace.UpdateAsync(p => p with { Connection = connection }, CancellationToken.None);
+            var layout = _layout;
+            await workspace.UpdateAsync(p =>
+            {
+                Preferences next = p.Activate(connection);
+                return layout is null ? next : TemplateCatalog.WithDefault(next, layout);
+            }, CancellationToken.None);
+            if (_layout == layout)
+            {
+                _layout = null;
+            }
+
+            applied(connection);
+            RefreshProviders();
             toasts.Show("Settings applied", NoticeKind.Success);
         }
         catch (StorageException error)

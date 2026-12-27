@@ -55,7 +55,8 @@ public sealed partial class AdvertReader : IAdvertReader
             }
         }
         catch (Exception problem) when (!cancellation.IsCancellationRequested &&
-            problem is HttpRequestException or OperationCanceledException or RegexMatchTimeoutException or InvalidOperationException)
+            problem is HttpRequestException or IOException or OperationCanceledException
+                or RegexMatchTimeoutException or InvalidOperationException)
         {
             // No remote content or address belongs in the failure message.
         }
@@ -63,7 +64,9 @@ public sealed partial class AdvertReader : IAdvertReader
         return new ReadFailure("Couldn't read this link. Paste the advert from your browser.");
     }
 
-    public static string Extract(string html)
+    public static string Extract(string html) => VacancyMarkup.Extract(html) ?? Visible(html);
+
+    internal static string Visible(string html)
     {
         string visible = Hidden().Replace(html, " ");
         string text = WebUtility.HtmlDecode(Tag().Replace(Break().Replace(visible, "\n"), " "));

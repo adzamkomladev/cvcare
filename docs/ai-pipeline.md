@@ -15,6 +15,19 @@ When a provider is explicitly selected, CvCare asks small questions and checks e
 
 Stage 3 runs for the summary and up to four roles at once. A role's writer sees only that role, so it can't mix jobs up. A bullet that is refused gives way to the user's own words for the same thing. If writing a part fails altogether, that part stays as the user wrote it, with a note.
 
+Generated summaries start each claim with “I” or “My”. Role bullets use the implied first
+person, as in “Built a service”. The checker flags common third-person openings for repair.
+Original profile wording stays intact. Concise, Balanced and Detailed target one, two or
+three summary claims and two, four or six bullets per role. Explicit highlights and a fallback
+to the user's original wording can exceed these targets.
+
+The Match pane collects the user's own examples under a role or Additional experience.
+Saving the batch updates the profile before tailoring the same advert again. Each new fact
+gets an ID. Repeated lines at the same destination reuse their existing ID. Highlighted IDs
+travel only with facts the stage can cite. When the matcher skips a requirement, a highlighted
+fact that names a requested tool can count as partial evidence. A highlighted achievement
+the writer omits goes back into its role in the user's own words.
+
 The model is never asked for names, employers, titles, dates, contact details, education or skills. They are copied from the profile. Skills are only put in a different order.
 
 ## What the checker refuses
@@ -26,6 +39,10 @@ The model is never asked for names, employers, titles, dates, contact details, e
 - a number that isn't in the evidence ("2m", "2 million" and "2,000,000" are one number; "40%", "40" and "$40" are three);
 - a tool, product or company that isn't in the evidence, above all one the advert names;
 - "led", "managed", "senior" and the like where the evidence shows no such responsibility.
+
+For named requirements, the checker also looks for common proficiency words such as “strong”
+in a fact mentioning that tool. Strong Node.js experience and occasional Go work in separate
+facts cannot back “strong Go experience”. The check cannot resolve every ambiguity within one fact.
 
 ## What it can't catch
 
@@ -40,7 +57,20 @@ It reads words, not meaning. Known limits, accepted for now:
 
 ## The requests
 
-Claude uses streaming Messages, with low effort for reading and medium for other stages.
+The vacancy URL is used only for an explicit fetch from the desktop. A single inline
+JobPosting can supply the title, employer and description. Otherwise the reader uses
+visible text or asks the user to paste the advert. Only the reviewed job text becomes
+the posting. Optional tracker labels, the original link and templates stay out of the
+model input. Changing the layout reuses the checked CV locally.
+
+The application form can override the saved provider and model. The same connection
+is used across stages of a run. New applications start with the connection from Settings.
+
+Auto keeps Claude's stage defaults of low effort for reading and medium for other stages.
+Other adapters omit the effort field in Auto. Choosing Low, Medium or High overrides every
+tailoring stage, including repairs. ChatGPT sends `reasoning.effort`, Chat Completions sends
+`reasoning_effort`, and Claude sends `output_config.effort`. Support depends on the model.
+The choices are kept in the running window and do not change template design.
 The Claude adapter retries busy responses and enables server-side fallback. OpenAI API keys,
 Gemini and compatible endpoints use a Microsoft.Extensions.AI chat client with a fresh context
 for each stage. ChatGPT plan requests use streaming Responses with storage disabled. Each

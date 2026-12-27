@@ -15,6 +15,7 @@ public sealed class ChatAccount(HttpClient http) : IChatAccount
     private const string Token = Auth + "/api/accounts/oauth/token";
     private const string Permission = "chatgpt.tokens.use.direct";
     private static readonly SemaphoreSlim Updates = new(1);
+    public bool HasSavedSession => SessionVault.HasSession;
 
     public async Task<AccountState> SignInAsync(bool signOut, CancellationToken cancellation)
     {
@@ -57,9 +58,14 @@ public sealed class ChatAccount(HttpClient http) : IChatAccount
             using JsonDocument keys = await GetAsync(Auth + "/.well-known/jwks.json", null, token);
             string? subject = Identity.Validate(grant.IdToken, pending.Client, pending.Nonce,
                 keys.RootElement, DateTimeOffset.UtcNow);
-            if (string.IsNullOrEmpty(subject) || (existing is not null && subject != existing.Subject))
+            if (string.IsNullOrEmpty(subject))
             {
                 return new AccountState("Couldn't verify the selected ChatGPT account.", []);
+            }
+
+            if (existing is not null && subject != existing.Subject)
+            {
+                return new AccountState("Use the saved ChatGPT account or sign out here to switch accounts.", []);
             }
 
             SessionVault.Save(new Session(pending.Client, subject, grant.AccessToken, grant.RefreshToken,

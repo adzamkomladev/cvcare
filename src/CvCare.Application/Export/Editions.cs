@@ -6,6 +6,17 @@ namespace CvCare.Application.Export;
 
 public static class Editions
 {
+    public static CvDocument Create(TailoredCv cv, Template template)
+    {
+        CvDocument document = Create(cv, template.Style);
+        List<string> order = [.. template.Order];
+        return document with
+        {
+            Sections = [.. document.Sections.OrderBy(section => (uint)order.IndexOf(section.Title))
+                .Select(section => section with { Sidebar = template.Sidebar.Contains(section.Title) })],
+        };
+    }
+
     public static CvDocument Create(TailoredCv cv, PaperStyle style)
     {
         ContactDetails contact = cv.Contact;

@@ -1,4 +1,6 @@
 using CvCare.Application.Ai;
+using CvCare.Application.Ports;
+using CvCare.Desktop.Look;
 
 namespace CvCare.Desktop.Settings;
 
@@ -7,6 +9,7 @@ public sealed partial class SettingsPage
 {
     private AccountState? _account;
     private CancellationTokenSource? _signing;
+    private bool _session;
 
     private void ChatGPT()
     {
@@ -18,19 +21,32 @@ public sealed partial class SettingsPage
 
         if (_signing is not null)
         {
-            Button("Cancel sign-in", CancelCommand);
+            using (Row().ItemsCenter().Gap(12))
+            {
+                Spinner(label: "Waiting for ChatGPT");
+                Button("Cancel sign-in", CancelCommand);
+            }
+
             return;
         }
 
         using (Row().WrapItems().Gap(8))
         {
-            Button("Continue with ChatGPT", AuthorizeCommand(false));
-            Button("Sign out", AuthorizeCommand(true), ButtonKind.Link);
+            Button(Symbols.Chat, "Continue with ChatGPT", AuthorizeCommand(false)).MinHeight(36);
+            if (_session)
+            {
+                Badge("Session saved", NoticeKind.Success);
+                Button("Sign out", AuthorizeCommand(true), ButtonKind.Link);
+            }
+            else
+            {
+                Text("Your browser will open to sign in.").Muted().Small().Wrap();
+            }
         }
 
         if (_account is { } account)
         {
-            Text(account.Message).Wrap();
+            Text(account.Message).Small().Wrap();
             using (Row().WrapItems().Gap(6))
             {
                 foreach (string model in account.Models)
@@ -60,10 +76,15 @@ public sealed partial class SettingsPage
         try
         {
             _account = await account.SignInAsync(remove, signing.Token);
+            _session = account.HasSavedSession;
             if (_choice == Provider.ChatGPT && _account.Models is [var first, ..])
             {
                 _model.Value = first;
             }
+        }
+        catch (StorageException error)
+        {
+            toasts.Show(error.Message, NoticeKind.Error);
         }
         catch (OperationCanceledException)
         {

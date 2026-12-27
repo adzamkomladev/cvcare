@@ -14,7 +14,7 @@ public sealed partial class CvCareApp
 
     public override bool OnCloseRequested(UiContext ui, CloseReason reason)
     {
-        _closing = !_confirmed && (_profile.Changed || _studio.Changed || _applications.Changed);
+        _closing = !_confirmed && (_profile.Changed || _studio.Changed || _applications.Changed || _tailor.Changed);
         return !_closing;
     }
 
@@ -42,6 +42,20 @@ public sealed partial class CvCareApp
                 StayCommand,
                 kind: ButtonKind.Destructive);
         }
+    }
+
+    private void OpenDesigner()
+    {
+        if (!_initialized)
+        {
+            Edit(null);
+        }
+        else
+        {
+            Go(Section.Studio);
+        }
+
+        _studio.OpenDesigner();
     }
 
     private void Edit(JobApplication? job)

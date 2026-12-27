@@ -20,4 +20,16 @@
     <!-- Used by Composition only; LayerTests holds the pages to that. -->
     <ProjectReference Include="..\CvCare.Infrastructure\CvCare.Infrastructure.csproj" />
   </ItemGroup>
+  <!-- Use the version passed to publish by the installer, including pre-release suffixes. -->
+  <Target Name="WriteBuildInfo" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_BuildSource>$(IntermediateOutputPath)BuildInfo.g.cs</_BuildSource>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_BuildSource)" WriteOnlyWhenDifferent="true" Overwrite="true"
+      Lines="namespace CvCare.Desktop.Look%3B internal static class BuildInfo { public const string Version = &quot;$(Version)&quot;%3B }" />
+    <ItemGroup>
+      <Compile Include="$(_BuildSource)" />
+      <FileWrites Include="$(_BuildSource)" />
+    </ItemGroup>
+  </Target>
 </Project>

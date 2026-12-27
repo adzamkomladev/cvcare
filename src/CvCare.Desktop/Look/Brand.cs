@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace CvCare.Desktop.Look;
 
 /// <summary>The brand's pictures, built into the app.</summary>
@@ -5,9 +7,22 @@ internal static class Brand
 {
     /// <summary>The name as it is written for people. In code it is one word.</summary>
     public const string Name = "CV Care";
+    public const string Version = "v" + BuildInfo.Version;
+#if DEBUG
+    public const string Build = "Debug";
+#else
+    public const string Build = "Release";
+#endif
 
     /// <summary>How wide the logo is for its height.</summary>
     public const float LogoShape = 885f / 192;
+
+    public static string Initials(string name)
+    {
+        string[] words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length == 0 ? "" : (StringInfo.GetNextTextElement(words[0])
+            + (words.Length > 1 ? StringInfo.GetNextTextElement(words[^1]) : "")).ToUpperInvariant();
+    }
 
     private static readonly ImageSource OnLight = ImageSource.FromEncoded(Read("cv-care-wordmark.svg"));
     private static readonly ImageSource OnDark = ImageSource.FromEncoded(Read("cv-care-wordmark-dark.svg"));

@@ -1,4 +1,5 @@
 using CvCare.Application.Ai;
+using CvCare.Application.Export;
 using CvCare.Desktop.Components;
 using CvCare.Desktop.Look;
 using CvCare.Domain.Tailoring;
@@ -31,10 +32,13 @@ public sealed partial class StudioPage
         {
             using (Row().Gap(8).WrapItems())
             {
-                Button("Classic", UseCommand(PaperStyle.Classic));
-                Button("Modern", UseCommand(PaperStyle.Modern));
-                Template usual = new("Default", workspace.Preferences.DefaultStyle) { Order = workspace.Preferences.DefaultOrder };
-                Button("Default", ApplyTemplateCommand(usual));
+                foreach (Template template in TemplateCatalog.BuiltIn)
+                {
+                    Button(template.Name, ApplyTemplateCommand(template), id: template.Name)
+                        .Tooltip(TemplateCatalog.Description(template));
+                }
+
+                Button("Default", ApplyTemplateCommand(TemplateCatalog.Default(workspace.Preferences)));
             }
 
             foreach (Template template in workspace.Preferences.Templates)
@@ -124,6 +128,7 @@ public sealed partial class StudioPage
                 string name = _name.Value.Trim();
                 IReadOnlyList<Template> kept = workspace.Preferences.Templates;
                 Button("Save template", KeepCommand(false)).Disabled(name.Length is 0 or > 50 || kept.Count >= 50
+                    || TemplateCatalog.BuiltIn.Any(t => t.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
                     || kept.Any(template => template.Name.Equals(name, StringComparison.OrdinalIgnoreCase)));
                 Button("Set as default", KeepCommand(true));
             }

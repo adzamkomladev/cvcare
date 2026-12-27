@@ -12,10 +12,11 @@ public sealed partial class ProfilePage
 
     private IReadOnlyList<ProfileNeed> _missing = [];
     private bool _guided;
+    internal string Initials { get; private set; } = "";
 
     private void Readiness()
     {
-        if (!_guided)
+        if (!_guided || Overview || _missing.Count == Needs && _part == Part.About)
         {
             return;
         }
@@ -77,6 +78,7 @@ public sealed partial class ProfilePage
     // The guide stays once it has been shown, so that the ring is seen to close.
     private void Measure()
     {
+        Initials = Brand.Initials(workspace.Profile.Contact.FullName);
         _missing = workspace.Profile.Missing;
         _guided |= _missing.Count > 0;
     }

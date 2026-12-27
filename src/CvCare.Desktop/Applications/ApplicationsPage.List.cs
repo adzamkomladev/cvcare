@@ -17,7 +17,7 @@ public sealed partial class ApplicationsPage
     private void List()
     {
         bool none = workspace.Applications.Count == 0;
-        using (Header("Applications", "Every job you've gone after, with the CV you made for it."))
+        using (Header("Applications", "Track your progress and revisit the CV you sent for each role."))
         {
             if (!none)
             {
@@ -34,7 +34,8 @@ public sealed partial class ApplicationsPage
 
             if (none)
             {
-                using (Empty(Symbols.Briefcase, "Nothing here yet", "Tailor a CV to a job, then save it to keep track of how it goes."))
+                using (Sheet("first"))
+                using (Empty(Symbols.Briefcase, "Your first application", "Start with a vacancy link or paste a job description. Save the result to track it here."))
                 {
                     Button(Icons.Plus, "Tailor your first CV", NewCommand, ButtonKind.Primary).Bold();
                 }
@@ -43,7 +44,7 @@ public sealed partial class ApplicationsPage
             }
 
             Filters();
-            using (Column(id: "list", role: Role.List, label: "Applications").Gap(2))
+            using (Column(id: "list", role: Role.List, label: "Applications").Gap(10))
             {
                 bool any = false;
                 foreach (JobApplication application in workspace.Applications.Where(IsShown))
@@ -85,7 +86,8 @@ public sealed partial class ApplicationsPage
     {
         string id = application.Id.Value;
         string title = application.Brief.Title;
-        using (Row(id: id, role: Role.ListItem).Gap(4).ItemsCenter().PadEnd(8).Radius(Colors.CardRadius).HoverFill(Colors.Hover))
+        using (Row(id: id, role: Role.ListItem).Gap(4).ItemsCenter().PadEnd(8).Radius(Colors.CardRadius)
+            .Fill(Colors.Surface).Border(1, Colors.Border).HoverFill(Colors.Well))
         {
             using (Row(role: Role.Button, label: $"Open the CV for {title}").OnClick(OpenCommand(id)).Grow().MinWidth(0)
                 .Gap(16).ItemsCenter().PadX(12).PadY(14).Radius(Colors.CardRadius))
@@ -103,6 +105,11 @@ public sealed partial class ApplicationsPage
                 {
                     Text(title).Bold().Ellipsis();
                     Text(application.Brief.Company).Small().Muted().Ellipsis();
+                }
+
+                if (application.Layout is { } layout && !Below(1080))
+                {
+                    Text(layout.Name).Small().Muted().MaxWidth(128).Ellipsis();
                 }
 
                 if (!Below(Tight))

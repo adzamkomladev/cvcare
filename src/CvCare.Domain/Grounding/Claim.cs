@@ -29,6 +29,10 @@ public sealed record UnsupportedTerm(string Term) : ClaimIssue;
 
 public sealed record InflatedOwnership(string Verb) : ClaimIssue;
 
+public sealed record WrongVoice(bool Summary) : ClaimIssue;
+
+public sealed record UnsupportedProficiency(string Name) : ClaimIssue;
+
 public static class ClaimIssueText
 {
     extension(ClaimIssue issue)
@@ -42,6 +46,9 @@ public static class ClaimIssueText
             UnsupportedNumber(var number) => $"\"{number}\" isn't in the evidence it cites.",
             UnsupportedTerm(var term) => $"\"{term}\" isn't in the evidence it cites.",
             InflatedOwnership(var verb) => $"\"{verb}\" claims more responsibility than the evidence does.",
+            WrongVoice(true) => "Write in the first person. Start the sentence with I or My.",
+            WrongVoice(false) => "Start with an action verb in the implied first person, such as Built or Build.",
+            UnsupportedProficiency(var name) => $"Describe the work with {name} without claiming that proficiency.",
         };
     }
 }

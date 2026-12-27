@@ -20,13 +20,19 @@ internal static class DocumentChecks
             && job.Cv.Matches.All(m => m is not null && Requirement(m.Requirement)
                 && m.Evidence.All(e => e is not null) && Enum.IsDefined(m.Coverage))
             && job.Cv.Rejected.All(r => r is not null && r.Reasons.All(s => s is not null))
-            && Draft(job.Edition),
+            && (job.Layout is null || Layout(job.Layout)) && Draft(job.Edition),
         Preferences p => Enum.IsDefined(p.Appearance) && p.DefaultStyle.Valid && p.Connection.Valid && p.Templates.Count <= 50
-            && p.Templates.All(t => t is not null && t.Style.Valid && !string.IsNullOrWhiteSpace(t.Name))
+            && p.OtherProviders.All(c => c is not null && c.Valid && c.Provider != p.Connection.Provider)
+            && p.OtherProviders.DistinctBy(c => c.Provider).Count() == p.OtherProviders.Count
+            && p.DefaultOrder.All(name => name is not null) && p.DefaultSidebar.All(name => name is not null)
+            && p.Templates.All(t => t is not null && Layout(t))
             && p.Templates.DistinctBy(t => t.Name, StringComparer.OrdinalIgnoreCase).Count() == p.Templates.Count
             && Draft(p.General),
         _ => false,
     };
+
+    private static bool Layout(Template t) => t.Style.Valid && !string.IsNullOrWhiteSpace(t.Name)
+        && t.Order.All(name => name is not null) && t.Sidebar.All(name => name is not null);
 
     private static bool Profile(CareerProfile profile)
     {

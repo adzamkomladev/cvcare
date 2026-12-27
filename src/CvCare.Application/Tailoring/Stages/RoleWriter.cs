@@ -26,29 +26,39 @@ internal sealed class RoleWriter(StageRunner runner, ClaimGrounder grounder)
         [
             new RoleFact(role), .. role.Achievements.Select(achievement => new AchievementFact(achievement, role)),
         ];
-        PromptInput input = new PromptInput().Facts(citable).Matches(matches);
+        PromptInput input = new PromptInput().Facts(citable, runner.Options.Highlights).Matches(matches);
         return await runner.RunAsync(Stage.WriteRole, input, cancellation) switch
         {
             StageOutput<ClaimsAnswer>(var answer) => FromClaims(role, await grounder.GroundAsync(
-                answer.Claims, citable, claim => checker.Check(claim, role), cancellation)),
+                answer.Claims, citable, claim => checker.CheckWriting(claim, role), cancellation)),
             AiFailure failure => new WrittenRole(
-                CvRole.Of(role, role.Achievements.Select(CvLine.Of)),
+                CvRole.Of(role, role.Achievements.Select(CvLine.Of).OrderByDescending(Highlighted)),
                 [],
                 $"{role.Title} at {role.Employer} is in your own words: {failure.Message}"),
         };
     }
 
-    private static WrittenRole FromClaims(Role role, GroundedClaims grounded) => new(
+    private WrittenRole FromClaims(Role role, GroundedClaims grounded) => new(
         CvRole.Of(role, WithOriginals(role, grounded)), [.. grounded.Rejected.Select(rejected => rejected.Why)], null);
 
     // Where a claim was refused, what it was about goes in as the candidate wrote it, unless another line covers it.
-    private static CvLine[] WithOriginals(Role role, GroundedClaims grounded)
+    private CvLine[] WithOriginals(Role role, GroundedClaims grounded)
     {
         HashSet<string> covered = [.. grounded.Lines.SelectMany(line => line.Evidence).Select(cited => cited.Id.Value)];
         IEnumerable<Achievement> dropped = role.Achievements.Where(achievement =>
             !covered.Contains(achievement.Id.Value)
-            && grounded.Rejected.Any(rejected => rejected.Claim.FactIds.Contains(achievement.Id)));
+            && (runner.Options.Highlights.Contains(achievement.Id)
+                || grounded.Rejected.Any(rejected => rejected.Claim.FactIds.Contains(achievement.Id))));
         CvLine[] lines = [.. grounded.Lines, .. dropped.Select(CvLine.Of)];
-        return lines.Length > 0 ? lines : [.. role.Achievements.Select(CvLine.Of)];
+        if (lines.Length == 0 || (grounded.Lines.Count == 0 && grounded.Rejected.Count == 0))
+        {
+            return [.. role.Achievements.Select(CvLine.Of).OrderByDescending(Highlighted)];
+        }
+
+        // An explicit request to include a fact takes priority over the target number of bullets.
+        int limit = Math.Max(runner.Options.BulletLimit, lines.Count(Highlighted));
+        return [.. lines.OrderByDescending(Highlighted).Take(limit)];
     }
+
+    private bool Highlighted(CvLine line) => line.Evidence.Any(c => runner.Options.Highlights.Contains(c.Id));
 }

@@ -5,4 +5,4 @@ using CvCare.Application.Ports;
 namespace CvCare.Desktop;
 
 public sealed record DesktopServices(IProviders Providers, IPaper Paper, IResumeReader Imports, IAdvertReader Adverts,
-    string DataPath);
+    string DataPath, bool Encrypted = false);

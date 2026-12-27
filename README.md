@@ -31,7 +31,7 @@ dotnet run eng/drive.cs -- --window
 ```
 
 The sample uses Ada Example and disposable files in `artifacts/drive`. In Settings,
-select Claude and apply the change to exercise the stand-in. Paste an advert mentioning
+select **Anthropic** and apply the change to exercise the Claude stand-in. Paste an advert mentioning
 Kubernetes and Terraform. The report shows the evidence and an unsupported claim.
 The other remote models and browser login are disabled in the sample.
 
@@ -43,20 +43,44 @@ The other remote models and browser login are disabled in the sample.
    or “Present” for a current role. Check **More** for work entries with ambiguous dates.
    Import reads visible text, so check links that appear as labels. Scans need OCR elsewhere.
    **Save** replaces the profile. **Discard** restores the saved version.
-   Add languages and custom sections as individual facts.
+   Add languages and custom sections as individual facts. A complete profile opens
+   as an overview. Use **Edit details** for contact information and the summary, or
+   use the pencil beside a section to change its entries.
 2. **General CV** opens a separate draft with a live paper preview. Edit wording, move
    entries, or hide them. Save the draft to resume later. Reset pulls in the current
    profile, or the original snapshot when editing an application.
-3. **Templates** lives inside the editor. Choose Classic or Modern, adjust columns,
-   fonts, alignment, headings, bullets, spacing and colour, or try “compact teal right
-   sidebar”. Save up to 50 named styles or set the default. The default applies to new
-   and reset drafts. Export as a selectable A4 or Letter PDF, or copy Markdown.
-4. **Tailor a CV** accepts pasted text or a public HTTPS job link. Fetching contacts
-   that website even in offline matching mode. Paste the text if a site redirects or
-   requires JavaScript or a login. Check skills locally, select only ones you have,
-   and save them before tailoring.
+3. **Templates** previews Classic, Modern, Technical, Executive, Compact, Graduate,
+   Editorial and Portfolio using the same layout as PDF export. Browse with your
+   tailored CV, your profile or a sample if the profile is empty. Choose **Use for
+   tailoring** for one application or **Set as default** for future drafts.
+   **Open designer** opens the current CV editor. Adjust the layout under **Design**
+   and the section order and sidebar under **Content**. Save up to 50 named templates.
+   Only layout choices are reused. Export a selectable A4 or Letter PDF, or copy Markdown.
+4. **Tailor a CV** accepts pasted text or a public HTTPS job link. **Fetch advert**
+   contacts the site from your device, even in offline matching mode. Review and edit
+   the imported text before tailoring. Paste the description if a page redirects,
+   lists several jobs, needs a login or relies on JavaScript. Optional job title and
+   company fields label the application. Check skills locally and add only ones you have.
+   Choose **AI provider**, model, **AI effort**, **Level of detail** and **CV template**
+   for this application. **Set up** opens Settings for credentials and provider defaults.
+   **Writing options** on the result lets you adjust effort and detail for the next run.
+   Use **Auto** for models that don't support an explicit effort setting.
+   In **Match**, use **Add evidence** under a missing or partial match. Choose a role
+   or **Additional experience** and write one example per line. You can fill several gaps
+   before **Save & tailor again**. This saves your examples to your profile first, so they
+   remain available even if the model is unavailable. **Highlight these facts** tells the
+   writer what to put first without adding anything to the profile. **Change template**
+   restyles the checked result locally without another model request.
 5. **Applications** keeps the advert, status, notes, applied date, original CV and any
-   saved edits. Select a job and use **Edit and export** to change its draft.
+   saved edits. Select a job and use **Edit and export** to change its draft. **Revise CV**
+   opens the same advert in Tailor a CV. The saved layout stays with the application
+   even if the template is removed. Saving a new result keeps the previous application
+   intact. **New application** clears the job fields and restores the default provider and layout.
+6. **Settings** combines the default provider, model and CV template under **Apply settings**.
+   Previously applied model IDs and custom endpoints are remembered per provider.
+   **Store key**, confirmed key removal and theme changes take effect immediately.
+   The sidebar shows the running version. **Your data** includes the storage path
+   and **Copy version**, which includes the Debug or Release build type.
 
 ## Use your own profile
 
@@ -79,11 +103,11 @@ style description and existing design settings only. A provider may charge for u
 
 | Choice | Setup |
 |---|---|
-| Claude | Save an Anthropic key or set `ANTHROPIC_API_KEY`. Use a model with structured outputs and effort support. |
-| OpenAI | Save a key or set `OPENAI_API_KEY`. Choose a Chat Completions model with JSON schema support. |
-| ChatGPT | Continue in the system browser, authorize plan usage and choose a listed model. Requires an eligible account. |
-| Gemini | Save a key or set `GEMINI_API_KEY`. Uses Google's OpenAI-compatible endpoint. |
-| Ollama or Compatible | Enter a trusted API base including `/v1` and a model with structured outputs. Local loopback may use HTTP. Keys are scoped to the endpoint. |
+| Anthropic | Save an Anthropic key or set `ANTHROPIC_API_KEY`. Use a Claude model with structured outputs and effort support. |
+| OpenAI → API key | Save a key or set `OPENAI_API_KEY`. Choose a Chat Completions model with JSON schema support. |
+| OpenAI → ChatGPT account | Continue in the system browser, authorize plan usage and choose a listed model. Requires an eligible account. |
+| Google | Save a key or set `GEMINI_API_KEY`. Uses Google's OpenAI-compatible endpoint. |
+| Ollama or OpenAI-compatible | Enter a trusted API base including `/v1` and a model with structured outputs. Local loopback may use HTTP. Keys are scoped to the endpoint. |
 
 See [the AI pipeline](docs/ai-pipeline.md) for what the checks cover and where human
 review still matters.

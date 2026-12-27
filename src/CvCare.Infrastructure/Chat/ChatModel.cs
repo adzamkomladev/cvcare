@@ -17,6 +17,16 @@ public sealed class ChatModel(IChatClient client, string model) : ILanguageModel
         ChatOptions options = new()
         {
             ModelId = model,
+            Reasoning = request.AutomaticEffort ? null : new ReasoningOptions
+            {
+                Effort = request.Effort switch
+                {
+                    Effort.Low => ReasoningEffort.Low,
+                    Effort.Medium => ReasoningEffort.Medium,
+                    Effort.High => ReasoningEffort.High,
+                    _ => throw new ArgumentOutOfRangeException(nameof(request)),
+                },
+            },
             ResponseFormat = ChatResponseFormat.ForJsonSchema(schema.RootElement, "cvcare"),
         };
         try

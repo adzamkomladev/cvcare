@@ -30,22 +30,34 @@ public sealed partial class ProfilePage
     {
         using (Body("import"))
         {
-            using (Panel(
-                "Import a CV",
-                "Drop a PDF, DOCX, text or Markdown file here, or paste the words. It is read on this computer."))
+            using (Sheet("import-cv"))
             {
-                Button(Symbols.Folder, "Choose a file", BrowseCommand).AlignSelf(Align.Start).Disabled(_reading);
-
-                using (Field("Source text", null, "Next you check every field against this before saving").FillWidth())
+                using (Row().ItemsCenter().Gap(14).WrapItems())
                 {
-                    TextField(_source, "Paste your CV here").Height(260);
+                    using (Column().Grow().MinWidth(230))
+                    {
+                        Heading(Symbols.Import, "Drop your CV here", "PDF, DOCX, text or Markdown. Files are read locally.");
+                    }
+
+                    Button(Symbols.Folder, "Choose a file", BrowseCommand).MinHeight(36).Disabled(_reading);
+                }
+
+                Rule();
+
+                using (Field("Source text", null, "Review the imported fields against this text before saving.").FillWidth())
+                {
+                    TextField(_source, "Paste your CV here or choose a file above").Height(240).PadY(10);
                 }
 
                 using (Row().Gap(12).WrapItems())
                 {
-                    Button("Prefill for review", PrefillCommand, ButtonKind.Primary).Bold()
+                    Button("Prefill for review", PrefillCommand, ButtonKind.Primary).Bold().MinHeight(36)
                         .Disabled(_reading || string.IsNullOrWhiteSpace(_source.Value) || _source.Value.Length > 100_000);
                     Button("Cancel", ImportCommand);
+                    if (_reading)
+                    {
+                        Spinner(label: "Reading your CV");
+                    }
                 }
             }
         }

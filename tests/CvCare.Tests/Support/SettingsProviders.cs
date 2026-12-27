@@ -1,0 +1,31 @@
+using CvCare.Application.Ai;
+using CvCare.Application.Ports;
+
+namespace CvCare.Tests.Support;
+
+/// <summary>Only record the destination, never the value typed into the password field.</summary>
+internal sealed class SettingsProviders : IProviders, IChatAccount
+{
+    public Provider? SavedFor { get; private set; }
+    public bool HasSavedSession { get; private set; }
+    public IChatAccount Account => this;
+
+    public Task<AccountState> SignInAsync(bool signOut, CancellationToken cancellation)
+    {
+        HasSavedSession = !signOut;
+        return Task.FromResult(signOut ? new AccountState("Signed out", [])
+            : new AccountState("Connected", ["first-model", "second-model"]));
+    }
+
+    public IApiKeyStore Keys(Connection connection) => new Credentials(this, connection.Provider);
+    public ILanguageModel Connect(Connection connection) => throw new NotSupportedException();
+
+    private sealed class Credentials(SettingsProviders owner, Provider provider) : IApiKeyStore
+    {
+        public bool CanSave => true;
+        public ApiKeySource Source => owner.SavedFor == provider ? ApiKeySource.Saved : ApiKeySource.None;
+        public string? Read() => throw new NotSupportedException();
+        public void Save(string key) => owner.SavedFor = provider;
+        public void Delete() => owner.SavedFor = null;
+    }
+}

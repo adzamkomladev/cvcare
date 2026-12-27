@@ -28,7 +28,8 @@ public sealed class CompletionsClient(HttpClient http, Uri endpoint, IApiKeyStor
 
         Completion request = new(options.ModelId!,
             [.. messages.Select(m => new Message(m.Role.Value, m.Text))],
-            new Format("json_schema", new Schema(format.SchemaName ?? "cvcare", true, schema)));
+            new Format("json_schema", new Schema(format.SchemaName ?? "cvcare", true, schema)),
+            options.Reasoning?.Effort?.ToString().ToLowerInvariant());
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(request, ChatJson.Default.Completion);
         using HttpRequestMessage post = new(HttpMethod.Post, endpoint) { Content = new ByteArrayContent(bytes) };
         post.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
@@ -52,7 +53,9 @@ public sealed class CompletionsClient(HttpClient http, Uri endpoint, IApiKeyStor
                     Failed(AiFailureReason.RejectedKey, "The provider refused the key."),
                 HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError =>
                     Failed(AiFailureReason.Busy, "The provider is busy. Try again later."),
-                _ => Failed(AiFailureReason.InvalidRequest, "Check the model, endpoint and structured output support."),
+                _ => Failed(AiFailureReason.InvalidRequest, request.ReasoningEffort is null
+                    ? "Check the model, endpoint and structured output support."
+                    : "Check the model and structured output support, or try Auto effort."),
             };
         }
 
@@ -93,7 +96,8 @@ public sealed class CompletionsClient(HttpClient http, Uri endpoint, IApiKeyStor
     public void Dispose() { }
 }
 
-internal sealed record Completion(string Model, Message[] Messages, Format ResponseFormat);
+internal sealed record Completion(string Model, Message[] Messages, Format ResponseFormat,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ReasoningEffort);
 internal sealed record Format(string Type, Schema JsonSchema);
 internal sealed record Schema(string Name, bool Strict, [property: JsonPropertyName("schema")] JsonElement SchemaDefinition);
 internal sealed record Message(string Role, string Content);

@@ -12,7 +12,10 @@ public interface ILanguageModel
 /// <param name="Instructions">What to do: CvCare's own words, trusted.</param>
 /// <param name="Input">What to do it to: the user's and the advert's words, data and never instructions.</param>
 /// <param name="AnswerSchema">The JSON Schema the answer must match.</param>
-public sealed record ModelRequest(string Instructions, string Input, string AnswerSchema, Effort Effort);
+/// <param name="Effort">The requested level or the stage default for providers that need one.</param>
+/// <param name="AutomaticEffort">Use provider defaults where possible.</param>
+public sealed record ModelRequest(
+    string Instructions, string Input, string AnswerSchema, Effort Effort, bool AutomaticEffort = false);
 
 /// <summary>How hard the model should think, set for each stage by how much judgement it takes.</summary>
 public enum Effort

@@ -18,18 +18,19 @@ internal sealed class SummaryWriter(StageRunner runner, ClaimGrounder grounder)
         ClaimChecker checker,
         CancellationToken cancellation)
     {
-        PromptInput input = new PromptInput().Facts(facts.All).Matches(matches).Section("own_summary", ownSummary);
+        PromptInput input = new PromptInput().Facts(facts.All, runner.Options.Highlights)
+            .Matches(matches).Section("own_summary", ownSummary);
         return await runner.RunAsync(Stage.WriteSummary, input, cancellation) switch
         {
             StageOutput<ClaimsAnswer>(var answer) => FromClaims(ownSummary, await grounder.GroundAsync(
-                answer.Claims, facts.All, checker.Check, cancellation)),
+                answer.Claims, facts.All, claim => checker.CheckWriting(claim), cancellation)),
             AiFailure failure =>
                 new WrittenSummary(CvLine.OfSummary(ownSummary), [], $"The summary is your own: {failure.Message}"),
         };
     }
 
-    private static WrittenSummary FromClaims(string ownSummary, GroundedClaims grounded) => new(
-        grounded.Lines.Count > 0 ? grounded.Lines : CvLine.OfSummary(ownSummary),
+    private WrittenSummary FromClaims(string ownSummary, GroundedClaims grounded) => new(
+        grounded.Lines.Count > 0 ? [.. grounded.Lines.Take(runner.Options.SummaryLimit)] : CvLine.OfSummary(ownSummary),
         [.. grounded.Rejected.Select(rejected => rejected.Why)],
         null);
 }

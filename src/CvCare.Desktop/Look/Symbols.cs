@@ -3,6 +3,29 @@ namespace CvCare.Desktop.Look;
 /// <summary>The app's own icons, drawn with a thin round pen on a 24 px square, as the stock ones are.</summary>
 internal static class Symbols
 {
+    public static VectorPath Pencil { get; } = Draw(path => path
+        .Path("M14 6l4 4M4 16L17 3a1.5 1.5 0 0 1 2 0l2 2a1.5 1.5 0 0 1 0 2L8 20l-5 1z"));
+    public static VectorPath Mail { get; } = Draw(path => path.Path("M3 5h18v14H3zM3 6l9 7 9-7"));
+    public static VectorPath Pin { get; } = Draw(path => path.Circle(12, 10, 2.5f)
+        .Path("M12 22s7.5-7.5 7.5-12a7.5 7.5 0 0 0-15 0C4.5 14.5 12 22 12 22z"));
+    public static VectorPath Key { get; } = Draw(path => path.Circle(16, 8, 5)
+        .Path("M12.5 11.5L3 21M5 19l-2-2M8 16l-2-2").Circle(17.5f, 6.5f, 0.7f));
+
+    public static VectorPath Monitor { get; } = Draw(path => path
+        .Path("M4 4h16a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 17H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 4zM12 17v4M8 21h8"));
+
+    public static VectorPath Cloud { get; } = Draw(path => path
+        .Path("M7 18.5a4.5 4.5 0 1 1-.8-8.9A6.2 6.2 0 0 1 18.3 11a3.8 3.8 0 1 1 0 7.5H7z"));
+
+    public static VectorPath Chat { get; } = Draw(path => path
+        .Path("M4.6 16A9 8 0 1 1 9 19l-5.5 2zM8 9h8M8 13h5"));
+
+    public static VectorPath Layout { get; } = Draw(path => path
+        .Path("M3 4h18v16H3zM3 9h18M10 9v11"));
+
+    public static VectorPath Templates { get; } = Draw(path => path
+        .Path("M3 3h7v8H3zM14 3h7v5h-7zM3 15h7v6H3zM14 12h7v9h-7z"));
+
     public static VectorPath Person { get; } = Draw(path => path.Circle(12, 8, 4).Path("M4 21a8 8 0 0 1 16 0"));
 
     public static VectorPath Briefcase { get; } = Draw(path => path

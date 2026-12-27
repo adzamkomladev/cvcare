@@ -43,8 +43,24 @@ public sealed class ClaimChecker(FactBook facts, IReadOnlyList<Requirement> requ
             .Select(Terms.Normalize),
     ];
 
+    private readonly string[] _technologies =
+        [.. requirements.SelectMany(r => r.Names).Distinct(StringComparer.OrdinalIgnoreCase)];
+
     /// <summary>Checks a claim about the candidate as a whole.</summary>
     public ClaimVerdict Check(Claim claim) => Check(claim, scope: null);
+
+    /// <summary>Generated prose also has to sound like the person writing their own CV.</summary>
+    public ClaimVerdict CheckWriting(Claim claim, Role? role = null)
+    {
+        ClaimVerdict verdict = Check(claim, role);
+        if (ClaimLanguage.InVoice(claim.Text, summary: role is null))
+        {
+            return verdict;
+        }
+
+        IReadOnlyList<ClaimIssue> issues = verdict is Unsupported failed ? failed.Issues : [];
+        return new Unsupported([.. issues, new WrongVoice(role is null)]);
+    }
 
     /// <summary>Checks a claim made under one role: it may cite only that role and what was done in it.</summary>
     public ClaimVerdict Check(Claim claim, Role? scope)
@@ -69,6 +85,14 @@ public sealed class ClaimChecker(FactBook facts, IReadOnlyList<Requirement> requ
         // The role a line stands under is on the page above it, so its own words count as evidence too.
         string evidence = string.Join('\n', cited.SelectMany(EvidenceOf).Concat(scope is null ? [] : EvidenceOf(new RoleFact(scope))));
         issues.AddRange(UnsupportedWording(claim.Text, evidence));
+        foreach (string name in _technologies)
+        {
+            if (JobTerms.Contains(claim.Text, name) && !Proficiency.Supported(claim.Text, name, cited))
+            {
+                issues.Add(new UnsupportedProficiency(name));
+            }
+        }
+
         return issues.Count == 0 ? new Supported() : new Unsupported(issues);
     }
 

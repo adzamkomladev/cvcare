@@ -26,6 +26,7 @@ public sealed record JobApplication(
 {
     public string Notes { get; init; } = "";
     public DateOnly? AppliedOn { get; init; }
+    public Template? Layout { get; init; }
     public CvDocument? Edition { get; init; }
 
     public static JobApplication Start(JobPosting posting, JobBrief brief, TailoredCv cv, DateTimeOffset now) =>

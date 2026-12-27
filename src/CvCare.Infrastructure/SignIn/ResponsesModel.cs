@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.ServerSentEvents;
 using System.Text;
@@ -26,7 +27,8 @@ public sealed class ResponsesModel(HttpClient http, Func<CancellationToken, Task
 
             using JsonDocument schema = JsonDocument.Parse(request.AnswerSchema);
             ResponseRequest body = new(model, request.Instructions, [new Input("user", request.Input)], false, true,
-                new Output(new Format("json_schema", "answer", true, schema.RootElement)));
+                new Output(new Format("json_schema", "answer", true, schema.RootElement)),
+                request.AutomaticEffort ? null : new Reasoning(request.Effort.ToString().ToLowerInvariant()));
             using HttpRequestMessage message = new(HttpMethod.Post, ChatAccount.Resource + "/responses")
             {
                 Content = new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(body, ResponseJson.Default.ResponseRequest)),
@@ -36,7 +38,9 @@ public sealed class ResponsesModel(HttpClient http, Func<CancellationToken, Task
             using HttpResponseMessage response = await http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, token);
             if (!response.IsSuccessStatusCode)
             {
-                return new AiFailure(AiFailureReason.InvalidRequest, "Check your ChatGPT plan, model and sign-in.");
+                return new AiFailure(AiFailureReason.InvalidRequest, response.StatusCode == HttpStatusCode.BadRequest
+                    && body.Reasoning is not null ? "Check the ChatGPT model or try Auto effort."
+                    : "Check your ChatGPT plan, model and sign-in.");
             }
 
             await using Stream stream = await response.Content.ReadAsStreamAsync(token);
@@ -70,7 +74,9 @@ public sealed class ResponsesModel(HttpClient http, Func<CancellationToken, Task
     }
 }
 
-internal sealed record ResponseRequest(string Model, string Instructions, Input[] Input, bool Store, bool Stream, Output Text);
+internal sealed record ResponseRequest(string Model, string Instructions, Input[] Input, bool Store, bool Stream,
+    Output Text, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Reasoning? Reasoning);
+internal sealed record Reasoning(string Effort);
 internal sealed record Input(string Role, string Content);
 internal sealed record Output(Format Format);
 internal sealed record Format(string Type, string Name, bool Strict, JsonElement Schema);

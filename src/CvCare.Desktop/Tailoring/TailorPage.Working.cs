@@ -17,7 +17,7 @@ public sealed partial class TailorPage
 
     private void Working()
     {
-        bool offline = workspace.Preferences.Connection.Provider is Provider.Offline;
+        bool offline = _revision.Provider is Provider.Offline;
         using (Column(id: "working").Width(400).AlignSelf(Align.Center).Margin(new Edges(Top: 32)).Pad(32).Gap(24)
             .Fill(Colors.RaisedSurface).Border(1, Colors.Border).Radius(Colors.CardRadius).Shadow(Colors.App<Shades>().PaperShadow)
             .Morph(CvPaper.Sheet))

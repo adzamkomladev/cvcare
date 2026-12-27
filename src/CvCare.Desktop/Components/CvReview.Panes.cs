@@ -32,6 +32,7 @@ public sealed partial class CvReview
         }
 
         Score(cv);
+        Actions();
         foreach (RequirementMatch match in cv.Matches)
         {
             Requirement(match);
@@ -64,7 +65,7 @@ public sealed partial class CvReview
                 Text("What you can show").AsHeading();
                 Tally(Colors.Success, strong, "shown");
                 Tally(Colors.Warning, shown - strong, "partly shown");
-                Tally(Colors.Track, all - shown, "not in your profile");
+                Tally(Colors.Track, all - shown, "not shown");
             }
         }
     }
@@ -99,12 +100,12 @@ public sealed partial class CvReview
                 Text(citation.Text).Id(citation.Id.Value).Small().Muted().Wrap();
             }
 
-            if (match.Coverage is Coverage.None)
+            if (match.Requirement.Importance is Importance.NiceToHave && match.Coverage != Coverage.Strong)
             {
-                Text(match.Requirement.Importance is Importance.NiceToHave
-                    ? "Nice to have. If you do have it, add it to your profile."
-                    : "If you do have this, add it to your profile.").Small().Muted().Wrap();
+                Text("Nice to have").Small().Muted();
             }
+
+            Improve(match);
         }
     }
 
@@ -159,8 +160,8 @@ public sealed partial class CvReview
     private void KeptOut(TailoredCv cv)
     {
         Text(cv.Rejected.Count == 0
-            ? "Nothing was kept out. All the AI wrote is backed up by your profile."
-            : "The AI wrote these, and your profile doesn't back them up. None of them are in your CV.").Muted().Wrap();
+            ? "No lines were kept out."
+            : "These lines failed the evidence or writing checks. They are left out of your CV.").Muted().Wrap();
         foreach ((int index, RejectedClaim line) in cv.Rejected.Index())
         {
             using (Column(id: index).Gap(6))

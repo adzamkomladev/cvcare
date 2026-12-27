@@ -61,5 +61,11 @@ public sealed record PaperStyle
 
 public sealed record Template(string Name, PaperStyle Style)
 {
+    public static IReadOnlyList<string> StandardSidebar { get; } = ["Education", "Skills"];
+
     public IReadOnlyList<string> Order { get; init; } = [];
+    public IReadOnlyList<string> Sidebar { get; init; } = StandardSidebar;
+
+    public bool SameLayout(Template other) => Style == other.Style && Order.SequenceEqual(other.Order)
+        && Sidebar.SequenceEqual(other.Sidebar);
 }

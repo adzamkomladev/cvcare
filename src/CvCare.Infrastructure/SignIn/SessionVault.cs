@@ -8,6 +8,7 @@ namespace CvCare.Infrastructure.SignIn;
 internal static class SessionVault
 {
     private static ApiKeyStore Pointer => new(null, "CvCare/ChatGPT/active");
+    public static bool HasSession => Pointer.Source == ApiKeySource.Saved;
     private static ApiKeyStore Piece(string id, int index) => new(null, $"CvCare/ChatGPT/{id}/{index}");
 
     public static string Host()

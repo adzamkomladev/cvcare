@@ -39,7 +39,7 @@ src/
     Storage/                versioned documents and authenticated encryption
     Security/               Windows Credential Manager and Linux Secret Service
   CvCare.Desktop/           what is seen
-    Profile/ Studio/ Tailoring/ Applications/ Settings/     a folder a feature
+    Profile/ Studio/ Tailoring/ Templates/ Applications/ Settings/     a folder a feature
     Components/             what features share
     Composition.cs          the one place that picks adapters
 tests/CvCare.Tests/         mirrors src/, plus Architecture/ and Support/
@@ -57,7 +57,9 @@ samples/                    the made-up data
 
 **Local storage** uses a versioned JSON document inside each encrypted envelope. The profile,
 preferences and each application have separate files. Preferences hold the general draft and
-templates. An application keeps its immutable checked CV and optional editable edition together.
+templates. An application keeps its immutable checked CV, a snapshot of its template
+and an optional editable edition together. A template records style, section order and
+sidebar placement. Older applications without a layout use the current default.
 Writes use an adjacent temporary file and atomic replacement. See [decision 7](decisions/0007-local-encryption.md).
 
 **Rules are enforced, not remembered.** File length, layering, modern C#, AOT safety and schema shape each fail the build or a test. `AGENTS.md` and `.claude/rules/` hold only what a machine can't check.

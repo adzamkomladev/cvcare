@@ -1,50 +1,67 @@
 using CvCare.Application.Ai;
 using CvCare.Application.Ports;
+using CvCare.Desktop.Look;
 
 namespace CvCare.Desktop.Settings;
 
-/// <summary>What lets the app use the chosen provider: a key, or an account.</summary>
+/// <summary>The editor holds only a newly typed value. Changing destinations always clears it.</summary>
 public sealed partial class SettingsPage
 {
     private readonly TextEditor _key = new();
     private bool _revealed;
+    private bool _deleting;
     private ApiKeySource _source;
+    private bool _canSave;
+    private static string Keyring => OperatingSystem.IsWindows() ? "Windows Credential Manager" : "the system keyring";
 
     private void Credentials()
     {
-        if (_choice == Provider.ChatGPT)
+        using (Column().Gap(9))
         {
-            ChatGPT();
-        }
-        else
-        {
-            Key();
-        }
-    }
+            bool saved = _source == ApiKeySource.Saved;
+            using (Row().ItemsCenter().Gap(10).WrapItems())
+            {
+                Text(Draft.Custom ? "API key (optional)" : "API key").Bold().Grow();
+                if (saved)
+                {
+                    Badge("Key saved", NoticeKind.Success);
+                }
+                else if (_source == ApiKeySource.Environment && services.Encrypted)
+                {
+                    Badge("From environment", NoticeKind.Neutral);
+                }
+            }
 
-    private void Key()
-    {
-        if (_source == ApiKeySource.Environment)
-        {
-            Text("Using the key in your environment.").Muted();
-            return;
-        }
+            bool sample = !services.Encrypted && !_canSave;
+            if (!sample && (_source == ApiKeySource.Environment || !_canSave))
+            {
+                Text(_source == ApiKeySource.Environment ? "CV Care uses the key set in your environment."
+                    : "Set the provider’s environment key before starting CV Care.").Small().Muted().Wrap();
+                return;
+            }
 
-        if (!services.Providers.Keys(Draft).CanSave)
-        {
-            Text("Set the provider's environment key before starting CV Care.").Muted().Wrap();
-            return;
-        }
+            bool stacked = Below(900);
+            using (Row().Gap(10).ItemsCenter().Direction(stacked ? Axis.Column : Axis.Row))
+            {
+                using (Column().Share(!stacked).FillWidth(stacked))
+                {
+                    PasswordField(_key, saved ? "Enter a replacement key" : "Enter your API key",
+                        _revealed, RevealCommand, label: "API key").MinHeight(38).FillWidth().Disabled(sample);
+                }
 
-        using (Field(Draft.Custom ? "API key (optional)" : "API key", null,
-            _source == ApiKeySource.Saved ? "A key is saved. Leave blank to keep it." : "Stored in the system keyring.").FillWidth())
-        {
-            PasswordField(_key, "", _revealed, RevealCommand);
-        }
+                using (Row().Gap(8).FillWidth(stacked))
+                {
+                    Button(Symbols.Key, "Store key", StoreKeyCommand).MinHeight(36)
+                        .Disabled(_saving || !Draft.Valid || string.IsNullOrWhiteSpace(_key.Value));
+                    if (saved)
+                    {
+                        Button("Remove", AskDeleteCommand, ButtonKind.Ghost).TextColor(Colors.Error);
+                    }
+                }
+            }
 
-        if (_source == ApiKeySource.Saved)
-        {
-            Button("Delete key", DeleteCommand, ButtonKind.Destructive);
+            Text(sample ? "Key storage is disabled in this sample workspace."
+                : Format($"Keys are stored in {Keyring}. Saved keys are never displayed here.")).Small().Muted().Wrap();
         }
     }
 
@@ -52,14 +69,23 @@ public sealed partial class SettingsPage
     private void Endpoint()
     {
         _key.Value = "";
-        _revealed = false;
+        _revealed = _deleting = _canSave = false;
+        _source = ApiKeySource.None;
         try
         {
-            _source = _choice is Provider.Offline or Provider.ChatGPT ? ApiKeySource.None : services.Providers.Keys(Draft).Source;
+            if (_choice == Provider.ChatGPT)
+            {
+                _session = services.Providers.Account?.HasSavedSession == true;
+            }
+            else if (_choice != Provider.Offline)
+            {
+                IApiKeyStore keys = services.Providers.Keys(Draft);
+                _canSave = keys.CanSave;
+                _source = keys.Source;
+            }
         }
         catch (StorageException error)
         {
-            _source = ApiKeySource.None;
             toasts.Show(error.Message, NoticeKind.Error);
         }
     }
@@ -68,12 +94,49 @@ public sealed partial class SettingsPage
     private void Reveal() => _revealed = !_revealed;
 
     [Command]
+    private void StoreKey()
+    {
+        if (SaveKey())
+        {
+            toasts.Show("API key saved", NoticeKind.Success);
+        }
+    }
+
+    private bool SaveKey()
+    {
+        if (!_canSave || !Draft.Valid || string.IsNullOrWhiteSpace(_key.Value))
+        {
+            return false;
+        }
+
+        try
+        {
+            services.Providers.Keys(Draft).Save(_key.Value.Trim());
+            Endpoint();
+            return true;
+        }
+        catch (StorageException error)
+        {
+            toasts.Show(error.Message, NoticeKind.Error);
+            return false;
+        }
+    }
+
+    [Command]
+    private void AskDelete() => _deleting = true;
+
+    [Command]
+    private void KeepKey() => _deleting = false;
+
+    [Command]
     private void Delete()
     {
+        _deleting = false;
         try
         {
             services.Providers.Keys(Draft).Delete();
             Endpoint();
+            toasts.Show("API key removed", NoticeKind.Success);
         }
         catch (StorageException error)
         {

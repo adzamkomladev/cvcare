@@ -129,7 +129,7 @@ static JsonNode Answer(string instructions, string input)
               {"text":"Led a Terraform migration that saved 60% of costs","factIds":["{{fact}}"]}]}
             """,
         _ when instructions.StartsWith("You write the opening", StringComparison.Ordinal) =>
-            $$"""{"claims":[{"text":"Backend engineer who has moved services to Kubernetes","factIds":["{{fact}}"]}]}""",
+            $$"""{"claims":[{"text":"I helped move services to Kubernetes.","factIds":["{{fact}}"]}]}""",
         _ => """{"claims":[]}""",
     };
     return JsonNode.Parse(json)!;

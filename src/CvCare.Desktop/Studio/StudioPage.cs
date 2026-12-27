@@ -52,11 +52,7 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
         _image = null;
         _pages = _page = 0;
         _form = new EditionForm(document ?? Editions.Create(Application?.Cv ?? OfflineTailor.General(workspace.Profile),
-            workspace.Preferences.DefaultStyle));
-        if (document is null)
-        {
-            _form.Reorder(workspace.Preferences.DefaultOrder);
-        }
+            Application?.Layout ?? TemplateCatalog.Default(workspace.Preferences)));
 
         _color.Value = _form.Style.Accent;
         Refresh();
@@ -74,12 +70,12 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
                 return;
             }
 
-            using (Header(Application?.Brief.Title ?? "General CV", Application?.Brief.Company ?? "What's on it, and how it looks."))
+            using (Header(Application?.Brief.Title ?? "General CV", Application?.Brief.Company ?? "Edit your content and preview the printed page."))
             {
                 Button("Reset", AskResetCommand, ButtonKind.Ghost);
                 CopyButton(CopyCommand);
                 Button("Save draft", SaveCommand).Shortcut(Keys.S, KeyModifiers.Ctrl).Disabled(!Changed || _saving);
-                Button("Export PDF", ExportCommand, ButtonKind.Primary).Bold();
+                Button("Export PDF", ExportCommand, ButtonKind.Primary).Bold().MinHeight(36);
             }
 
             bool compact = Below(Stacked);

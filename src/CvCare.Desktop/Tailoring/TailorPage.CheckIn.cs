@@ -5,23 +5,12 @@ using CvCare.Domain.Profiles;
 
 namespace CvCare.Desktop.Tailoring;
 
-/// <summary>The part of the page that fetches an advert, and asks about the skills it names.</summary>
+/// <summary>The local check for skills named in the advert.</summary>
 public sealed partial class TailorPage
 {
-    private readonly TextEditor _url = new();
     private readonly HashSet<string> _selected = [with(StringComparer.OrdinalIgnoreCase)];
     private string[]? _terms;
-    private bool _fetching;
     private bool _adding;
-
-    private void JobLink()
-    {
-        using (Row(id: "link").Gap(8).ItemsCenter().FillWidth())
-        {
-            TextField(_url, "Or fetch it from a link: https://", label: "Job link").MinHeight(36).Grow();
-            Button("Fetch advert", FetchCommand).Disabled(_fetching || string.IsNullOrWhiteSpace(_url.Value));
-        }
-    }
 
     private void CheckIn()
     {
@@ -32,7 +21,7 @@ public sealed partial class TailorPage
 
         if (terms.Length == 0)
         {
-            Banner(NoticeKind.Success, "The advert names no skill that isn't in your profile already.");
+            Banner(NoticeKind.Success, "All recognised skills are already in your profile.").Id("skills");
             return;
         }
 
@@ -57,6 +46,7 @@ public sealed partial class TailorPage
     {
         _terms = OfflineTailor.MissingSkills(workspace.Profile, _advert.Value);
         _selected.Clear();
+        ScrollIntoView("skills");
     }
 
     [Command]
@@ -71,7 +61,7 @@ public sealed partial class TailorPage
     [Command]
     private async void AddSkills()
     {
-        if (profile.Changed)
+        if (profile.Changed || profile.Busy)
         {
             toasts.Show("Save your profile edits first.", NoticeKind.Warning);
             return;
@@ -83,11 +73,7 @@ public sealed partial class TailorPage
         _adding = true;
         try
         {
-            await workspace.SaveProfileAsync(saved with { Skills = [.. saved.Skills, .. additions] }, CancellationToken.None);
-            if (!profile.Changed)
-            {
-                profile.ShowSaved();
-            }
+            await profile.SaveEvidenceAsync(saved with { Skills = [.. saved.Skills, .. additions] }, CancellationToken.None);
 
             Scan();
             toasts.Show("Skills saved to your profile", NoticeKind.Success);
@@ -103,29 +89,14 @@ public sealed partial class TailorPage
     }
 
     [Command]
-    private async void Fetch()
-    {
-        _fetching = true;
-        _error = null;
-        switch (await services.Adverts.FetchAsync(_url.Value.Trim(), CancellationToken.None))
-        {
-            case SourceText source when _advert.Value.Length == 0:
-                _advert.Value = source.Text;
-                AdvertChanged();
-                break;
-            case ReadFailure failure:
-                _error = failure.Message;
-                break;
-        }
-
-        _fetching = false;
-    }
-
-    [Command]
     private void AdvertChanged()
     {
+        _revision.Clear();
         _terms = null;
         _job = null;
+        _saved = null;
+        _posting = null;
         _error = null;
+        _linkError = null;
     }
 }

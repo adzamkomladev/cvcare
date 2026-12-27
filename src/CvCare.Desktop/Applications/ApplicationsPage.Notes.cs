@@ -1,4 +1,5 @@
 using System.Globalization;
+using CvCare.Application.Export;
 using CvCare.Domain.Applications;
 using CvCare.Domain.Common;
 
@@ -48,7 +49,7 @@ public sealed partial class ApplicationsPage
                 {
                     using (Row(id: "edited").PadX(24).PadBottom(12))
                     {
-                        Banner(NoticeKind.Info, "This is the CV as it was tailored. Edit and export has your edited one.").Grow();
+                        Banner(NoticeKind.Info, "This is the checked CV. Open Edit and export for your saved draft.").Grow();
                     }
                 }
 
@@ -122,7 +123,8 @@ public sealed partial class ApplicationsPage
         _part = Part.Cv;
         if (Find(_openId) is { } application)
         {
-            _review.Show(application.Cv);
+            _review.FromSaved = Revise;
+            _review.Show(application.Cv, application.Layout ?? TemplateCatalog.Default(workspace.Preferences));
             Fill(application);
         }
     }

@@ -1,6 +1,7 @@
 using CvCare.Application.Ai;
 using CvCare.Domain.Common;
 using CvCare.Domain.Evidence;
+using CvCare.Domain.Grounding;
 using CvCare.Domain.Jobs;
 using CvCare.Domain.Tailoring;
 
@@ -14,9 +15,9 @@ internal sealed class EvidenceMatcher(StageRunner runner)
         JobBrief brief, FactBook facts, CancellationToken cancellation)
     {
         PromptInput input = new PromptInput()
-            .Facts(facts.All)
+            .Facts(facts.All, runner.Options.Highlights)
             .Section("job_requirements", brief.Requirements.Select(requirement =>
-                $"[{requirement.Id}] {requirement.Text} ({requirement.Importance})"));
+                $"[{requirement.Id}] {requirement.Text} ({requirement.Importance}) — {requirement.Quote}"));
         return await runner.RunAsync(Stage.MatchEvidence, input, cancellation) switch
         {
             StageOutput<MatchAnswer>(var answer) => new StageOutput<IReadOnlyList<RequirementMatch>>(
@@ -25,7 +26,7 @@ internal sealed class EvidenceMatcher(StageRunner runner)
         };
     }
 
-    private static RequirementMatch[] ToMatches(
+    private RequirementMatch[] ToMatches(
         IReadOnlyList<Requirement> requirements, FactBook facts, MatchAnswer answer)
     {
         Dictionary<RequirementId, RequirementMatch> found = [];
@@ -50,13 +51,24 @@ internal sealed class EvidenceMatcher(StageRunner runner)
             }
 
             Coverage coverage = evidence.Count == 0 ? Coverage.None
-                : names.Any(name => !evidence.Any(fact => JobTerms.Contains(fact.Text, name)))
+                : names.Any(name => !evidence.Any(fact => JobTerms.Contains(fact.Text, name))
+                    || !Proficiency.Supported(requirement.Quote, name, evidence))
                     ? Coverage.Partial : match.Coverage;
             found.TryAdd(
                 requirement.Id, new RequirementMatch(requirement, coverage, [.. evidence.Select(Citation.Of)]));
         }
 
+        IReadOnlyList<Fact> highlighted = facts.Resolve(runner.Options.Highlights);
         return [.. requirements.Select(requirement =>
-            found.GetValueOrDefault(requirement.Id) ?? new RequirementMatch(requirement, Coverage.None, []))];
+            found.GetValueOrDefault(requirement.Id) ?? Omitted(requirement, highlighted))];
+    }
+
+    // A missing answer can still surface a highlighted fact that names the tool, never as proof of proficiency.
+    private static RequirementMatch Omitted(Requirement requirement, IReadOnlyList<Fact> highlighted)
+    {
+        Citation[] related = [.. highlighted
+            .Where(f => requirement.Names.Any(name => JobTerms.Contains(f.Text, name)))
+            .Select(Citation.Of)];
+        return new RequirementMatch(requirement, related.Length > 0 ? Coverage.Partial : Coverage.None, related);
     }
 }

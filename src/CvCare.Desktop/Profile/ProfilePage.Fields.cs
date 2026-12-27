@@ -14,7 +14,7 @@ public sealed partial class ProfilePage
         bool stacked = Below(OneColumn);
         using (Field(label, error, hint, id: label).FillWidth(stacked).Share(!stacked))
         {
-            TextField(editor).MinHeight(36).OnChange(EditedCommand);
+            TextField(editor).MinHeight(40).OnChange(EditedCommand);
         }
     }
 

@@ -14,28 +14,58 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
     private ProfileForm _form = new(CareerProfile.Empty);
     private bool _edited;
     private bool _saving;
+    private bool _savingEvidence;
     private int _revision;
+
+    internal bool Busy => _saving || _savingEvidence || _importing;
+
+    internal async Task SaveEvidenceAsync(CareerProfile updated, CancellationToken cancellation)
+    {
+        _savingEvidence = true;
+        try
+        {
+            await workspace.SaveProfileAsync(updated, cancellation);
+            ShowSaved();
+        }
+        finally
+        {
+            _savingEvidence = false;
+        }
+    }
 
     /// <summary>Fills the form from the saved profile.</summary>
     public void ShowSaved()
     {
         _form = new ProfileForm(workspace.Profile);
         _open = null;
-        _edited = _imported = false;
+        _edited = _imported = _editing = false;
         Measure();
     }
 
     protected override void Render()
     {
+        if (_savingEvidence)
+        {
+            Spinner(label: "Saving your evidence");
+            return;
+        }
+
         using (Content("Profile - CV Care").OnFileDrop(DropCommand))
         {
-            using (Header("Profile", "What is true about you. Every CV is made from this, and nothing else."))
+            using (Header("Profile", Below(620) ? "" : "Your experience, skills and contact details for every CV."))
             {
                 if (workspace.ProfileProblem is null && !_importing)
                 {
-                    Button(Symbols.Import, "Import CV", ImportCommand, ButtonKind.Ghost);
-                    Button("Save", SaveCommand, ButtonKind.Primary).Bold().Shortcut(Keys.S, KeyModifiers.Ctrl)
-                        .Disabled(!_edited || _saving);
+                    Button(Symbols.Import, "Import CV", ImportCommand).MinHeight(36);
+                    if (Overview)
+                    {
+                        Button(Symbols.Sparkle, "Tailor a CV", LeaveCommand, ButtonKind.Primary).Bold().MinHeight(36);
+                    }
+                    else
+                    {
+                        Button("Save", SaveCommand, ButtonKind.Primary).Bold().Shortcut(Keys.S, KeyModifiers.Ctrl)
+                            .Disabled(!_edited || _saving).MinHeight(36);
+                    }
                 }
             }
 
@@ -60,12 +90,41 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
 
     private void About()
     {
-        using (Panel("Contact", "Goes at the top of your CV. The AI never changes it."))
+        if (Overview)
         {
+            ProfileOverview();
+            return;
+        }
+
+        if (_missing.Count == Needs && !_imported)
+        {
+            using (Row().Gap(14).ItemsCenter().Pad(16).Radius(Colors.CardRadius).Fill(Colors.Well))
+            {
+                Icon(Symbols.Import, role: CushtyUI.Role.Decoration).Size(26).TextColor(Colors.AccentText);
+                using (Column().Share().Gap(4))
+                {
+                    Text("Already have a CV?").Bold();
+                    Text("Drop it here to review your details, or start typing below.").Small().Muted().Wrap();
+                }
+            }
+        }
+
+        using (Sheet("contact-details"))
+        {
+            using (Row().Gap(12).ItemsCenter().WrapItems())
+            {
+                Heading(Symbols.Person, "Contact details");
+                Spacer();
+                if (_editing && !_edited)
+                {
+                    Button("Cancel", EndEditCommand, ButtonKind.Link);
+                }
+            }
+
             using (Pair("name"))
             {
                 Input("Full name", _form.FullName, error: _form.NameError);
-                Input("Headline", _form.Headline, hint: "The job you do, such as Backend engineer");
+                Input("Headline", _form.Headline);
             }
 
             using (Pair("contact"))
@@ -81,17 +140,18 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
             }
         }
 
-        using (Panel("Summary", "A few sentences on what you do."))
+        using (Sheet("summary"))
         {
-            Lines("Your summary", _form.Summary, "Used as it is if no better one can be written from your facts");
+            Lines("Your summary", _form.Summary, "Describe your work in a few sentences, in your own voice.");
         }
     }
 
     private void Skills()
     {
-        using (Panel("Skills", "The tools, languages and abilities you'd be happy to be asked about."))
+        using (Sheet("skills"))
         {
-            Lines("Your skills", _form.Skills, "One a line", height: 260);
+            Heading(Symbols.Sparkle, "Skills", "Add tools, languages and other abilities you can discuss in an interview.");
+            Lines("Your skills", _form.Skills, "One skill per line", height: 260);
         }
     }
 
@@ -120,7 +180,7 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
             Measure();
             if (_revision == revision)
             {
-                _edited = _imported = false;
+                _edited = _imported = _editing = false;
                 _source.Value = "";
             }
 

@@ -23,6 +23,7 @@ public sealed class ChatTests
         (HttpRequestMessage post, string body) = Assert.Single(server.Sent);
         Assert.Equal("Bearer sample-key", post.Headers.Authorization?.ToString());
         using JsonDocument sent = JsonDocument.Parse(body);
+        Assert.Equal("low", sent.RootElement.GetProperty("reasoning_effort").GetString());
         JsonElement messages = sent.RootElement.GetProperty("messages");
         Assert.Equal("system", messages[0].GetProperty("role").GetString());
         Assert.Equal("untrusted", messages[1].GetProperty("content").GetString());
@@ -40,6 +41,15 @@ public sealed class ChatTests
     {
         using HttpClient http = new(new FakeAnthropic(() => Json(json)));
         Assert.True(await Model(http).AskAsync(Request, Token) is AiFailure);
+    }
+
+    [Fact]
+    public async Task Auto_does_not_force_reasoning_on_non_reasoning_endpoints()
+    {
+        FakeAnthropic server = new(() => Json("""{"choices":[{"finish_reason":"stop","message":{"content":"{}"}}]}"""));
+        using HttpClient http = new(server);
+        await Model(http).AskAsync(Request with { AutomaticEffort = true }, Token);
+        Assert.DoesNotContain("reasoning_effort", Assert.Single(server.Sent).Body);
     }
 
     [Fact]

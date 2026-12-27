@@ -1,4 +1,5 @@
 using System.Text;
+using CvCare.Domain.Common;
 using CvCare.Domain.Evidence;
 using CvCare.Domain.Tailoring;
 
@@ -21,8 +22,16 @@ internal sealed class PromptInput
     public PromptInput Section(string tag, IEnumerable<string> lines) => Section(tag, string.Join('\n', lines));
 
     /// <summary>Facts a claim may cite, each after its id.</summary>
-    public PromptInput Facts(IEnumerable<Fact> facts) =>
+    public PromptInput Facts(IEnumerable<Fact> facts, IReadOnlySet<FactId>? highlights = null)
+    {
         Section("facts", facts.Select(fact => $"[{fact.Id}] {Kind(fact)}: {OneLine(fact.Text)}"));
+        if (highlights is { Count: > 0 })
+        {
+            Section("priority_ids", facts.Where(f => highlights.Contains(f.Id)).Select(f => $"[{f.Id}]"));
+        }
+
+        return this;
+    }
 
     /// <summary>What the job asks for, most important first, with how well the candidate answers it.</summary>
     public PromptInput Matches(IEnumerable<RequirementMatch> matches) =>

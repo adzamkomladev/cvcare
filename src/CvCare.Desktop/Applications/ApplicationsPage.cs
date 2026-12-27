@@ -10,13 +10,16 @@ namespace CvCare.Desktop.Applications;
 
 /// <summary>The jobs gone after, and the CV made for each: a list, and the one opened from it.</summary>
 public sealed partial class ApplicationsPage(
-    Workspace workspace, ToastState toasts, Action<JobApplication> edit, Action<Section> open) : SectionPage
+    Workspace workspace, ToastState toasts, Action<JobApplication> edit, Action<Section> open,
+    Func<JobApplication, string?, bool> revise, Action start, IPaper paper) : SectionPage, IDisposable
 {
-    private readonly CvReview _review = new();
+    private readonly CvReview _review = new(paper);
     private JobApplicationId? _openId;
     private JobApplicationId? _doomedId;
 
     protected override bool Wide => Find(_openId) is not null;
+
+    public void Dispose() => _review.Dispose();
 
     protected override void Render()
     {
@@ -84,15 +87,27 @@ public sealed partial class ApplicationsPage(
     private JobApplication? Find(JobApplicationId? id) =>
         id is null ? null : workspace.Applications.FirstOrDefault(application => application.Id == id);
 
+    private void Revise(string? requirement)
+    {
+        if (Find(_openId) is { } application && revise(application, requirement))
+        {
+            open(Section.Tailor);
+        }
+    }
+
     [Command]
-    private void New() => open(Section.Tailor);
+    private void New()
+    {
+        open(Section.Tailor);
+        start();
+    }
 
     [Command]
     private void Copy()
     {
         if (Find(_openId) is { } application)
         {
-            Copy(application.Edition is { } draft ? Editions.Markdown(draft) : Editions.Markdown(application.Cv));
+            Copy(Editions.Markdown(application.Edition ?? Editions.Create(application.Cv, _review.Layout)));
         }
     }
 
