@@ -5,8 +5,8 @@
 
 # CvCare
 
-Build a general CV or tailor one to a job in a native C# desktop app. CvCare starts
-offline. Your saved profile is the source of facts, and application drafts are separate
+Build a general CV or tailor one to a job in a native C# desktop app. CV editing
+works offline. Your saved profile is the source of facts, and application drafts are separate
 from both the profile and the original checked CV.
 
 ## Install
@@ -35,6 +35,28 @@ your download for corruption.
 Close the app before upgrading. Windows installs under `%LOCALAPPDATA%\Programs\CvCare`
 for the current user. Remove it through **Settings → Apps → Installed apps**.
 Uninstalling leaves your saved documents and system credentials intact.
+
+## Update CV Care
+
+If your version has no **App updates** section in Settings, install the
+[latest release](https://github.com/adzamkomladev/cvcare/releases/latest) once to get it.
+CV Care checks for stable releases at startup and every hour while open.
+In **Settings → App updates**, switch off **Check automatically** to stop these
+requests. **Check for updates** works at any time, including after choosing **Later**.
+Checks contact GitHub without sending your CV, profile, AI credentials or installed version.
+The sample workspace skips update checks.
+
+When a new version appears, choose **View update → Download update**.
+CV Care selects the package for your operating system and CPU. Linux users
+keep their existing format (Debian package or portable archive). The download
+goes to a temporary folder. CV Care checks its size and SHA-256 against the
+GitHub release and verifies the file again before opening it. These checks
+detect corruption and rely on the security of the GitHub release.
+
+Save your work, open the verified file from CV Care, then close CV Care
+and follow the [installation steps](#install) for your system. Relaunch the
+app to use the new version. If your desktop has no handler for the file,
+use **Copy file path** to locate it.
 
 ## Try the sample
 
@@ -156,6 +178,10 @@ The app, packages and tag share version `1.1.<workflow run number>` (tagged
 `v1.1.<number>`). Failed builds and manual runs can leave gaps. Keep the run
 counter when changing the workflow. Bump the version prefix if resetting
 the counter and revise the numbering before the MSI build limit of 65535.
+The updater reads the latest public release from `adzamkomladev/cvcare`.
+Keep the `vMAJOR.MINOR.PATCH` tags and the `CvCare-<version>-<rid>.<extension>`
+filenames. It requires a matching uploaded asset with a GitHub SHA-256 digest
+and a size of at most 128 MiB.
 
 Once the workflow is on `main`, try a build without publishing via **Actions → Desktop installers
 → Run workflow**. Download the build artifacts from the run for seven days.

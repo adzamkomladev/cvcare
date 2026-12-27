@@ -4,6 +4,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="CvCare.Tests" />
     <ProjectReference Include="..\CvCare.Application\CvCare.Application.csproj" />
     <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
     <PackageReference Include="CushtyUI" IncludeAssets="compile;runtime" />

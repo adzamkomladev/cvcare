@@ -113,6 +113,7 @@ internal static class UnixPackages
               <key>CFBundleShortVersionString</key><string>{version}</string>
               <key>CFBundleVersion</key><string>{version}</string>
               <key>NSHighResolutionCapable</key><true/>
+              <key>LSFileQuarantineEnabled</key><true/>
             </dict>
             </plist>
             """);

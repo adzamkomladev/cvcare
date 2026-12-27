@@ -14,6 +14,16 @@ public sealed class StoreTests : IDisposable
     public void Dispose() => _folder.Dispose();
 
     [Fact]
+    public async Task Preferences_from_before_update_checks_keep_their_settings_and_receive_notifications()
+    {
+        string path = Path.Combine(_folder.Data.Path, "preferences.json");
+        await File.WriteAllTextAsync(path, """{"version":1,"data":{"appearance":"Dark"}}""", Cancellation);
+        Preferences preferences = await new PreferencesStore(_folder.Data).LoadAsync(Cancellation);
+        Assert.Equal(Appearance.Dark, preferences.Appearance);
+        Assert.True(preferences.CheckForUpdates);
+    }
+
+    [Fact]
     public async Task Saving_twice_leaves_one_file_and_no_drafts()
     {
         ProfileStore store = new(_folder.Data);

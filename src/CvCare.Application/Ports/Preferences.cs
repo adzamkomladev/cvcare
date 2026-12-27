@@ -15,6 +15,7 @@ public enum Appearance
 public sealed record Preferences
 {
     public Appearance Appearance { get; init; }
+    public bool CheckForUpdates { get; init; } = true;
 
     public Connection Connection { get; init; } = Connection.Default(Provider.Offline);
     public IReadOnlyList<Connection> OtherProviders { get; init; } = [];

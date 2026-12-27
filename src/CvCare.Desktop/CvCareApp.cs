@@ -71,11 +71,13 @@ public sealed partial class CvCareApp : App, IDisposable
         using (Column().Grow().FillWidth().Fill(Colors.Surface).OnContextMenu(AskMenuCommand))
         {
             TopBar(narrow);
+            UpdateNotice();
             Desk(narrow);
         }
 
         Toasts(_toasts, ToastCommand);
         Questions();
+        UpdateDialog();
         EditingMenu();
         CommandPalette(_palette, _finds, CloseCommand, "Search or jump to");
         Shortcut(Keys.K, KeyModifiers.Ctrl, FindCommand);
@@ -111,6 +113,7 @@ public sealed partial class CvCareApp : App, IDisposable
 
     public void Dispose()
     {
+        _settings.Dispose();
         _profile.Stop();
         _tailor.Dispose();
         _workspace.Dispose();

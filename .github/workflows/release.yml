@@ -92,6 +92,9 @@ jobs:
             | Debian or Ubuntu | `linux-x64.deb` or `linux-arm64.deb` |
             | Other glibc Linux desktops | `linux-x64.tar.gz` or `linux-arm64.tar.gz` |
 
+            Install this version to get in-app notifications for future releases.
+            You can check manually or turn off automatic checks in **Settings → App updates**.
+
             The MSI has no publisher signature. The Mac app is ad hoc signed and has no Apple notarization.
             Windows or macOS may warn or block launch. Each matching `.sha256` is a checksum.
             [Installation instructions](${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/README.md#install)

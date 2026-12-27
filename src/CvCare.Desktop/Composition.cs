@@ -1,9 +1,11 @@
 using CvCare.Application;
+using CvCare.Desktop.Look;
 using CvCare.Infrastructure.Chat;
 using CvCare.Infrastructure.Import;
 using CvCare.Infrastructure.Paper;
 using CvCare.Infrastructure.Security;
 using CvCare.Infrastructure.Storage;
+using CvCare.Infrastructure.Updates;
 
 namespace CvCare.Desktop;
 
@@ -28,6 +30,7 @@ internal static class Composition
         Workspace workspace = new(
             new ProfileStore(folder), new ApplicationStore(folder), new PreferencesStore(folder), TimeProvider.System);
         return new CvCareApp(workspace, new DesktopServices(new Providers(http, demo), new Paper(), new ResumeReader(),
-            new AdvertReader(), new PictureReader(), folder.Path, folder.Cipher is not null));
+            new AdvertReader(), new PictureReader(), folder.Path, folder.Cipher is not null,
+            demo ? null : new GitHubUpdates(BuildInfo.Version)));
     }
 }

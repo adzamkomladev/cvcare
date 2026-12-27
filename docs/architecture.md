@@ -39,9 +39,11 @@ src/
     Pdf/                    shared PDFium lifecycle for imports and exports
     Storage/                versioned documents and authenticated encryption
     Security/               Windows Credential Manager, macOS Keychain and Linux Secret Service
+    Updates/                public GitHub releases, package selection, verification and opening
   CvCare.Desktop/           what is seen
     Profile/ Studio/ Tailoring/ Templates/ Applications/ Settings/     a folder a feature
     Components/             what features share
+    Updates/                update checks, notification state and download progress
     Composition.cs          the one place that picks adapters
 tests/CvCare.Tests/         mirrors src/, plus Architecture/ and Support/
 eng/drive.cs                runs the app with made-up data and a stand-in for Claude

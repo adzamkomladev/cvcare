@@ -9,7 +9,7 @@ namespace CvCare.Desktop.Settings;
 /// <summary>Default connection and layout are applied together. Theme and credential actions are immediate.</summary>
 public sealed partial class SettingsPage(
     Workspace workspace, DesktopServices services, ToastState toasts, Action<Appearance> wear,
-    Action<Connection> applied) : SectionPage
+    Action<Connection> applied) : SectionPage, IDisposable
 {
     private readonly TextEditor _model = new();
     private readonly TextEditor _endpoint = new();
@@ -63,6 +63,7 @@ public sealed partial class SettingsPage(
 
                 LayoutDefaults();
                 AppearanceOptions();
+                UpdateSettings();
                 Storage();
             }
         }
