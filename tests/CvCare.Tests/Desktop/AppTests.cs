@@ -1,4 +1,5 @@
 using CvCare.Application;
+using CvCare.Application.Ports;
 using CvCare.Desktop;
 using CvCare.Infrastructure.Chat;
 using CvCare.Infrastructure.Import;
@@ -66,10 +67,11 @@ public sealed class AppTests : IDisposable
         host.Settle();
         host.Click("Tailor my CV", Role.Button);
         host.WaitFor(() => host.FindAll("Save application").Count > 0);
+        host.Settle();
         Assert.Empty(host.Check());
 
         host.Click("Save application", Role.Button);
-        host.WaitFor(() => host.FindAll("Saved").Count > 0);
+        host.WaitFor(() => host.FindAll("Edit and export").Count > 0);
         Assert.Single(Directory.GetFiles(_folder.Data.ApplicationsFolder));
     }
 
@@ -129,10 +131,60 @@ public sealed class AppTests : IDisposable
         Assert.NotEmpty(host.FindAll("New application"));
     }
 
+    [Fact]
+    public async Task Search_goes_to_a_section_and_the_theme_chosen_there_is_kept()
+    {
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = Open(fonts);
+        host.Click("Search", Role.Button);
+        host.Settle();
+        host.Type("dark");
+        host.Settle();
+        host.Key(Keys.Enter);
+        host.WaitFor(() => File.Exists(Path.Combine(_folder.Data.Path, "preferences.json")));
+        host.Settle();
+        host.Click("Search", Role.Button);
+        host.Settle();
+        host.Type("settings");
+        host.Settle();
+        host.Key(Keys.Enter);
+        host.Settle();
+        Assert.NotEmpty(host.FindAll("Your data"));
+        Preferences kept = await new PreferencesStore(_folder.Data).LoadAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(Appearance.Dark, kept.Appearance);
+        Assert.Empty(host.Check());
+    }
+
+    [Fact]
+    public async Task What_a_profile_lacks_is_gone_to_and_the_mistake_in_a_folded_entry_is_opened()
+    {
+        CvCare.Domain.Profiles.Role silent = Sample.Acme with { Achievements = [] };
+        await new ProfileStore(_folder.Data).SaveAsync(
+            Sample.Profile with { Roles = [silent] }, TestContext.Current.CancellationToken);
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = Open(fonts);
+        host.Click("Go to it", Role.Button);
+        host.Settle();
+        host.Click("What you did", Role.TextField);
+        host.Type("Built a billing API");
+        host.Click("Employer", Role.TextField);
+        host.Key(Keys.A, KeyModifiers.Ctrl);
+        host.Key(Keys.Delete);
+        host.Click(silent.Title, Role.Button);
+        host.Settle();
+        Assert.Empty(host.FindAll("Enter the employer"));
+
+        host.Click("Save", Role.Button);
+        host.Settle();
+
+        Assert.NotEmpty(host.FindAll("Enter the employer"));
+        Assert.Empty(host.Check());
+    }
+
     private HeadlessHost Open(FontLibrary? fonts)
     {
-        Workspace workspace =
-            new(new ProfileStore(_folder.Data), new ApplicationStore(_folder.Data), TimeProvider.System);
+        Workspace workspace = new(new ProfileStore(_folder.Data), new ApplicationStore(_folder.Data),
+            new PreferencesStore(_folder.Data), TimeProvider.System);
         CvCareApp app = new(workspace, new DesktopServices(new Providers(Http), new Paper(), new ResumeReader(),
             new AdvertReader(), _folder.Data.Path));
         HeadlessHost host = new(

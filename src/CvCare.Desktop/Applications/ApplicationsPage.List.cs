@@ -1,46 +1,38 @@
+using CvCare.Desktop.Components;
 using CvCare.Desktop.Look;
 using CvCare.Domain.Applications;
+using CvCare.Domain.Tailoring;
 
 namespace CvCare.Desktop.Applications;
 
 /// <summary>The part of the page that lists the applications and narrows them down.</summary>
 public sealed partial class ApplicationsPage
 {
-    /// <summary>The window's width below which the columns no longer fit, and each application is a card.</summary>
-    private const float NoTable = 680;
+    /// <summary>The window's width below which a row has no room for its date.</summary>
+    private const float Tight = 680;
 
     private readonly TextEditor _search = new();
-    private readonly TableState _table = new(
-        new TableColumn("Role and company", 220, Sortable: false, Share: 1),
-        new TableColumn("Added", 120, Sortable: false),
-        new TableColumn("Status", 130, Sortable: false),
-        new TableColumn("Actions", 190, MinWidth: 190, Sortable: false, Align: TextAlign.End))
-    {
-        RowHeight = 68,
-        FitRows = true,
-        Selectable = false,
-    };
-
     private ApplicationStatus? _filter;
 
     private void List()
     {
+        bool none = workspace.Applications.Count == 0;
         using (Header("Applications", "Every job you've gone after, with the CV you made for it."))
         {
-            if (workspace.Applications.Count > 0)
+            if (!none)
             {
                 Button(Icons.Plus, "New application", NewCommand, ButtonKind.Primary).Bold();
             }
         }
 
-        using (Body("applications"))
+        using (Body("applications", gap: 20))
         {
             foreach (string problem in workspace.ApplicationProblems)
             {
                 Banner(NoticeKind.Warning, problem).Id(problem);
             }
 
-            if (workspace.Applications.Count == 0)
+            if (none)
             {
                 using (Empty(Symbols.Briefcase, "Nothing here yet", "Tailor a CV to a job, then save it to keep track of how it goes."))
                 {
@@ -51,46 +43,18 @@ public sealed partial class ApplicationsPage
             }
 
             Filters();
-            JobApplication[] shown = [.. workspace.Applications.Where(IsShown)];
-            if (shown.Length == 0)
+            using (Column(id: "list", role: Role.List, label: "Applications").Gap(2))
             {
-                Text("No applications match.").Muted();
-                return;
-            }
-
-            if (Below(NoTable))
-            {
-                foreach (JobApplication application in shown)
+                bool any = false;
+                foreach (JobApplication application in workspace.Applications.Where(IsShown))
                 {
-                    using (Card(Axis.Column, id: application.Id.Value).Pad(16).Gap(12))
-                    {
-                        Job(application);
-                        using (Row().Gap(8).ItemsCenter())
-                        {
-                            Status(application);
-                            Spacer();
-                            Actions(application);
-                        }
-                    }
+                    any = true;
+                    Application(application);
                 }
 
-                return;
-            }
-
-            using (Card(Axis.Column, id: "table").Pad(0).PadTop(4).Clip())
-            {
-                using (Container<Command> list = Table(_table, shown.Length))
+                if (!any)
                 {
-                    foreach (int row in list.RowsOnScreen)
-                    {
-                        using (TableRow(_table, row, id: shown[row].Id.Value))
-                        {
-                            Job(shown[row]);
-                            Text($"{shown[row].CreatedAt.LocalDateTime:d MMM yyyy}").Muted();
-                            Status(shown[row]);
-                            Actions(shown[row]);
-                        }
-                    }
+                    Text("No applications match.").Muted().PadX(12);
                 }
             }
         }
@@ -100,15 +64,15 @@ public sealed partial class ApplicationsPage
     {
         using (Row(id: "filters").Gap(12).ItemsCenter().WrapItems())
         {
-            using (Row(role: Role.Group, label: "Show").Gap(6).WrapItems().Grow())
+            using (CurrentUi.Options("Show").Grow())
             {
-                Filter("All", null, workspace.Applications.Count);
+                Segment($"All {workspace.Applications.Count}", _filter is null, FilterCommand(null), id: "All");
                 foreach (ApplicationStatus status in Enum.GetValues<ApplicationStatus>())
                 {
                     int count = workspace.Applications.Count(application => application.Status == status);
                     if (count > 0)
                     {
-                        Filter(status.ToString(), status, count);
+                        Segment($"{status} {count}", _filter == status, FilterCommand(status), id: (int)status);
                     }
                 }
             }
@@ -117,40 +81,52 @@ public sealed partial class ApplicationsPage
         }
     }
 
-    private void Filter(string name, ApplicationStatus? status, int count) =>
-        Button($"{name} ({count})", FilterByCommand(status), _filter == status ? ButtonKind.Primary : ButtonKind.Standard)
-            .Id(name).PadX(12).PadY(5).Radius(999).Small();
-
-    private void Job(JobApplication application)
-    {
-        using (Column().Gap(2))
-        {
-            Text(application.Brief.Title).Bold().Ellipsis();
-            Text(application.Brief.Company).Small().Muted().Ellipsis();
-        }
-    }
-
-    private void Status(JobApplication application) =>
-        Badge(application.Status.ToString(), application.Status.Kind);
-
-    private void Actions(JobApplication application)
+    private void Application(JobApplication application)
     {
         string id = application.Id.Value;
-        using (Row().Gap(4).ItemsCenter().JustifyEnd())
+        string title = application.Brief.Title;
+        using (Row(id: id, role: Role.ListItem).Gap(4).ItemsCenter().PadEnd(8).Radius(Colors.CardRadius).HoverFill(Colors.Hover))
         {
-            Button("Open CV", OpenCommand(id), label: $"Open the CV for {application.Brief.Title}");
-            Button(Symbols.Bin, AskDeleteCommand(id), ButtonKind.Ghost, label: $"Delete {application.Brief.Title}")
-                .Tooltip("Delete");
+            using (Row(role: Role.Button, label: $"Open the CV for {title}").OnClick(OpenCommand(id)).Grow().MinWidth(0)
+                .Gap(16).ItemsCenter().PadX(12).PadY(14).Radius(Colors.CardRadius))
+            {
+                TailoredCv cv = application.Cv;
+                (int shown, int asked) = (cv.Shown, cv.Matches.Count);
+                float whole = Math.Max(asked, 1);
+                using (CurrentUi.Ring(42, Format($"{shown} of {asked} asked for are shown"),
+                    new Arc(Colors.Warning, shown / whole), new Arc(Colors.Success, cv.ShownInFull / whole)))
+                {
+                    Text($"{shown}/{asked}").Role(Role.Decoration).Caption().Bold();
+                }
+
+                using (Column().Grow().MinWidth(0).Gap(2))
+                {
+                    Text(title).Bold().Ellipsis();
+                    Text(application.Brief.Company).Small().Muted().Ellipsis();
+                }
+
+                if (!Below(Tight))
+                {
+                    Text($"{application.CreatedAt.LocalDateTime:d MMM yyyy}").Small().Muted();
+                }
+
+                Badge(application.Status.ToString(), application.Status.Kind);
+            }
+
+            Button(Symbols.Bin, AskDeleteCommand(id), ButtonKind.Ghost, label: $"Delete {title}").Tooltip("Delete").ShowOnHover();
         }
     }
 
-    private bool IsShown(JobApplication application) =>
-        (_filter is null || application.Status == _filter)
-        && (application.Brief.Title.Contains(_search.Value.Trim(), StringComparison.CurrentCultureIgnoreCase)
-            || application.Brief.Company.Contains(_search.Value.Trim(), StringComparison.CurrentCultureIgnoreCase));
+    private bool IsShown(JobApplication application)
+    {
+        string sought = _search.Value.Trim();
+        return (_filter is null || application.Status == _filter)
+            && (application.Brief.Title.Contains(sought, StringComparison.CurrentCultureIgnoreCase)
+                || application.Brief.Company.Contains(sought, StringComparison.CurrentCultureIgnoreCase));
+    }
 
     [Command]
-    private void FilterBy(ApplicationStatus? status) => _filter = status;
+    private void Filter(ApplicationStatus? status) => _filter = status;
 
     // The list reads what was typed. The command is what makes it render again.
     [Command]

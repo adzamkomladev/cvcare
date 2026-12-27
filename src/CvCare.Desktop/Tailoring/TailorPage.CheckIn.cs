@@ -1,6 +1,5 @@
 using CvCare.Application.Ports;
 using CvCare.Application.Tailoring;
-using CvCare.Desktop.Look;
 using CvCare.Domain.Common;
 using CvCare.Domain.Profiles;
 
@@ -17,14 +16,10 @@ public sealed partial class TailorPage
 
     private void JobLink()
     {
-        using (Field("Job link", null, "Optional. Fetches a public HTTPS page for you to look over below").FillWidth())
+        using (Row(id: "link").Gap(8).ItemsCenter().FillWidth())
         {
-            using (Row().Gap(8).ItemsCenter().FillWidth())
-            {
-                TextField(_url, "https://", label: "Job link").MinHeight(36).Grow();
-                Button("Fetch advert", FetchCommand).Disabled(_fetching || string.IsNullOrWhiteSpace(_url.Value)
-                    || _running is not null || _advert.Value.Length > 0);
-            }
+            TextField(_url, "Or fetch it from a link: https://", label: "Job link").MinHeight(36).Grow();
+            Button("Fetch advert", FetchCommand).Disabled(_fetching || string.IsNullOrWhiteSpace(_url.Value));
         }
     }
 
@@ -41,11 +36,10 @@ public sealed partial class TailorPage
             return;
         }
 
-        using (Panel(
-            "Which of these do you know?",
-            "The advert names them and your profile doesn't. Pick only what you could talk about.",
-            Symbols.CheckedSheet))
+        using (Column(id: "skills").Gap(14).Pad(20).Radius(Colors.CardRadius).Fill(Colors.Well))
         {
+            Text("Which of these do you know?").Lead().Bold();
+            Text("The advert names them and your profile doesn't. Pick only what you could talk about.").Muted().Wrap();
             using (Row().Gap(12).WrapItems())
             {
                 foreach (string term in terms)
@@ -54,10 +48,7 @@ public sealed partial class TailorPage
                 }
             }
 
-            using (Row())
-            {
-                Button("Add to my profile", AddSkillsCommand).Disabled(_selected.Count == 0 || _adding);
-            }
+            Button("Add to my profile", AddSkillsCommand).AlignSelf(Align.Start).Disabled(_selected.Count == 0 || _adding);
         }
     }
 

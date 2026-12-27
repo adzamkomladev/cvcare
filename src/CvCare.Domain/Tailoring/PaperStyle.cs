@@ -28,8 +28,12 @@ public sealed record PaperStyle
     public static PaperStyle Classic { get; } = new();
     public static PaperStyle Modern { get; } = new()
     {
-        Columns = Columns.Left, Typeface = Typeface.Sans, Header = HeaderStyle.Banner,
-        Headings = HeadingStyle.Capitals, Accent = "#175652", Skills = SkillLayout.List,
+        Columns = Columns.Left,
+        Typeface = Typeface.Sans,
+        Header = HeaderStyle.Banner,
+        Headings = HeadingStyle.Capitals,
+        Accent = "#175652",
+        Skills = SkillLayout.List,
     };
 
     public bool Valid => Points is >= 9 and <= 14 && Spacing is >= 2 and <= 10 && Readable(Accent)

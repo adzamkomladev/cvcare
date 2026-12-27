@@ -48,7 +48,7 @@ public sealed partial class CvCareApp
     {
         if (_initialized && job?.Id == _editing?.Id && (_studio.Changed || job is not null))
         {
-            _section = Section.Studio;
+            Go(Section.Studio);
             return;
         }
 
@@ -67,7 +67,7 @@ public sealed partial class CvCareApp
         _initialized = true;
         _editing = _next;
         _studio.Open(_editing);
-        _section = Section.Studio;
+        Go(Section.Studio);
     }
 
     [Command]

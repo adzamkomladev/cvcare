@@ -24,15 +24,12 @@ internal sealed class SummaryWriter(StageRunner runner, ClaimGrounder grounder)
             StageOutput<ClaimsAnswer>(var answer) => FromClaims(ownSummary, await grounder.GroundAsync(
                 answer.Claims, facts.All, checker.Check, cancellation)),
             AiFailure failure =>
-                new WrittenSummary(Own(ownSummary), [], $"The summary is your own: {failure.Message}"),
+                new WrittenSummary(CvLine.OfSummary(ownSummary), [], $"The summary is your own: {failure.Message}"),
         };
     }
 
     private static WrittenSummary FromClaims(string ownSummary, GroundedClaims grounded) => new(
-        grounded.Lines.Count > 0 ? grounded.Lines : Own(ownSummary),
+        grounded.Lines.Count > 0 ? grounded.Lines : CvLine.OfSummary(ownSummary),
         [.. grounded.Rejected.Select(rejected => rejected.Why)],
         null);
-
-    private static CvLine[] Own(string summary) =>
-        string.IsNullOrWhiteSpace(summary) ? [] : [new CvLine(summary.Trim(), LineOrigin.Original, [])];
 }

@@ -11,6 +11,8 @@ public sealed partial class CvReview : View
 
     private readonly CvPaper _paper = new();
     private Pane _pane = Pane.Match;
+    private bool _onwards;
+    private bool _fresh;
 
     private enum Pane
     {
@@ -25,7 +27,7 @@ public sealed partial class CvReview : View
     public void Show(TailoredCv cv)
     {
         (Cv, _paper.Cv) = (cv, cv);
-        _pane = Pane.Match;
+        (_pane, _fresh) = (Pane.Match, true);
     }
 
     protected override void Render()
@@ -37,15 +39,23 @@ public sealed partial class CvReview : View
 
         // Side by side each half scrolls by itself. One over the other, they scroll as one.
         bool stacked = Below(Stacked);
+        float side = SectionPage.SideOf(Below(SectionPage.Stacked));
         ScrollMode half = stacked ? ScrollMode.None : ScrollMode.Vertical;
         using (Row(id: "review").Grow().Direction(stacked ? Axis.Column : Axis.Row)
             .Scroll(stacked ? ScrollMode.Vertical : ScrollMode.None))
         {
-            using (Column(id: "evidence").Share(stacked ? 0 : 43).FillWidth(stacked)
-                .Border(stacked ? default : new Edges(End: 1), Colors.Border))
+            using (Column(id: "evidence").Share(stacked ? 0 : 43).FillWidth(stacked).Clip())
             {
-                Panes(cv);
-                using (TabPanel(id: (int)_pane, label: "Evidence").Share(!stacked).Gap(16).Pad(20).Scroll(half).Scrollbars())
+                using (Row().PadX(side).PadBottom(8))
+                using (CurrentUi.TabStrip("Evidence"))
+                {
+                    Tab("Match", _pane is Pane.Match, ShowPaneCommand(Pane.Match), id: (int)Pane.Match);
+                    Tab("Sources", _pane is Pane.Sources, ShowPaneCommand(Pane.Sources), id: (int)Pane.Sources);
+                    Tab("Kept out", _pane is Pane.KeptOut, ShowPaneCommand(Pane.KeptOut), count: cv.Rejected.Count, id: (int)Pane.KeptOut);
+                }
+
+                using (TabPanel(id: (int)_pane, label: "Evidence").Share(!stacked).Gap(24).PadX(side).PadTop(16).PadBottom(32)
+                    .Scroll(half).Scrollbars().Morph("pane").Transition(Moves.Part(_onwards)))
                 {
                     Open(cv);
                 }
@@ -59,16 +69,13 @@ public sealed partial class CvReview : View
         }
     }
 
-    private void Panes(TailoredCv cv)
+    [Command]
+    private void ShowPane(Pane pane)
     {
-        using (Tabs(label: "Evidence").PadX(12).PadTop(4).BorderBottom(1, Colors.Border))
-        {
-            Tab("Match", _pane is Pane.Match, ShowPaneCommand(Pane.Match), id: (int)Pane.Match);
-            Tab("Sources", _pane is Pane.Sources, ShowPaneCommand(Pane.Sources), id: (int)Pane.Sources);
-            Tab("Kept out", _pane is Pane.KeptOut, ShowPaneCommand(Pane.KeptOut), count: cv.Rejected.Count, id: (int)Pane.KeptOut);
-        }
+        _onwards = pane > _pane;
+        _pane = pane;
     }
 
     [Command]
-    private void ShowPane(Pane pane) => _pane = pane;
+    private void Settled() => _fresh = false;
 }

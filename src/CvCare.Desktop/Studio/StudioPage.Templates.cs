@@ -1,4 +1,5 @@
 using CvCare.Application.Ai;
+using CvCare.Desktop.Components;
 using CvCare.Desktop.Look;
 using CvCare.Domain.Tailoring;
 
@@ -7,6 +8,8 @@ namespace CvCare.Desktop.Studio;
 /// <summary>The part of the studio that says how the CV looks.</summary>
 public sealed partial class StudioPage
 {
+    private const float SettingWidth = 92;
+
     private readonly TextEditor _name = new();
     private readonly TextEditor _color = new();
     private readonly TextEditor _prompt = new();
@@ -16,15 +19,15 @@ public sealed partial class StudioPage
     {
         PaperStyle style = _form.Style;
         Starts();
-        Layout(style);
         Colour(style);
+        Layout(style);
         Request();
         Naming();
     }
 
     private void Starts()
     {
-        using (Panel("Templates", "A place to start from. Your words stay as they are."))
+        using (Group("Templates", "A place to start from. Your words stay as they are."))
         {
             using (Row().Gap(8).WrapItems())
             {
@@ -48,7 +51,7 @@ public sealed partial class StudioPage
 
     private void Layout(PaperStyle style)
     {
-        using (Panel("Layout", "How the page is set out."))
+        using (Group("Layout", "How the page is set out."))
         {
             Choice("Paper", style.Size, value => style with { Size = value });
             Choice("Sidebar", style.Columns, value => style with { Columns = value });
@@ -65,7 +68,7 @@ public sealed partial class StudioPage
 
     private void Colour(PaperStyle style)
     {
-        using (Panel("Colour", "One accent, dark enough to read in print."))
+        using (Group("Colour", "One accent, dark enough to read in print."))
         {
             using (Row().Gap(10).WrapItems())
             {
@@ -73,8 +76,8 @@ public sealed partial class StudioPage
                 {
                     bool on = style.Accent == swatch.Accent;
                     Button(Icons.Check, UseCommand(style with { Accent = swatch.Accent }), ButtonKind.Ghost, id: swatch.Name, label: swatch.Name)
-                        .Size(32).Pad(0).Radius(16).Fill(swatch.Ink).HoverFill(swatch.Ink)
-                        .TextColor(on ? ColorF.FromRgb(0xFFFFFF) : swatch.Ink).Tooltip(swatch.Name);
+                        .Size(30).Pad(0).Radius(15).Border(1, Colors.Border).Fill(swatch.Ink).HoverFill(swatch.Ink).Scale(on ? 1.15f : 1).Animate(Moves.Glide)
+                        .TextColor(on ? ColorF.White : swatch.Ink).Tooltip(swatch.Name);
                 }
             }
 
@@ -92,7 +95,7 @@ public sealed partial class StudioPage
 
     private void Request()
     {
-        using (Panel("Describe a style", "Say what you want and the settings above follow.", Symbols.Sparkle))
+        using (Group("Describe a style", "Say what you want and the settings above follow."))
         {
             TextField(_prompt, "Compact, teal, serif, right sidebar", label: "Describe a style").MinHeight(36).FillWidth();
             using (Row().Gap(8).WrapItems())
@@ -109,7 +112,7 @@ public sealed partial class StudioPage
 
     private void Naming()
     {
-        using (Panel("Keep this style", "Use it again for the next CV."))
+        using (Group("Keep this style", "Use it again for the next CV."))
         {
             using (Field("Template name").FillWidth())
             {
@@ -127,29 +130,44 @@ public sealed partial class StudioPage
         }
     }
 
+    private Container<Command> Group(string title, string about)
+    {
+        Container<Command> group = Column(id: title, role: Role.Group, label: title).Gap(14);
+        using (Column().Gap(2))
+        {
+            Text(title).AsHeading();
+            Text(about).Small().Muted().Wrap();
+        }
+
+        return group;
+    }
+
     private void Choice<T>(string title, T selected, Func<T, PaperStyle> change) where T : struct, Enum
     {
-        using (Column(id: title).Gap(6))
+        using (Setting(title))
+        using (CurrentUi.Options(title).Share())
         {
-            Text(title).Small().Bold();
-            using (Segmented(label: title).WrapItems().AlignSelf(Align.Start))
+            foreach (T item in Enum.GetValues<T>())
             {
-                foreach (T item in Enum.GetValues<T>())
-                {
-                    Segment($"{item}", selected.Equals(item), UseCommand(change(item)), id: item.GetHashCode());
-                }
+                Segment($"{item}", selected.Equals(item), UseCommand(change(item)), id: item.GetHashCode());
             }
         }
     }
 
     private void Scale(string title, int value, int min, int max, Func<int, PaperStyle> change)
     {
-        using (Row(id: title).Gap(8).ItemsCenter())
+        using (Setting(title))
         {
-            Text(title).Small().Bold().Grow();
-            Button(Icons.Minus, UseCommand(change(value - 1)), label: $"Reduce {title}").Disabled(value == min);
+            Button(Icons.Minus, UseCommand(change(value - 1)), ButtonKind.Ghost, label: $"Reduce {title}").Disabled(value == min);
             Text($"{value}").Bold().Width(28).TextAlign(TextAlign.Center);
-            Button(Icons.Plus, UseCommand(change(value + 1)), label: $"Increase {title}").Disabled(value == max);
+            Button(Icons.Plus, UseCommand(change(value + 1)), ButtonKind.Ghost, label: $"Increase {title}").Disabled(value == max);
         }
+    }
+
+    private Container<Command> Setting(string title)
+    {
+        Container<Command> setting = Row(id: title).Gap(8).ItemsCenter();
+        Text(title).Small().Muted().Width(SettingWidth);
+        return setting;
     }
 }

@@ -41,7 +41,8 @@ internal sealed record BrowserGrant(string Code, string Client, string Redirect,
         query["code_challenge_method"] = "S256";
         query["code_challenge"] = Base64Url.EncodeToString(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
         using Process? browser = Process.Start(new ProcessStartInfo(
-            $"https://auth.openai.com/api/accounts/authorize?{query}") { UseShellExecute = true });
+            $"https://auth.openai.com/api/accounts/authorize?{query}")
+        { UseShellExecute = true });
         while (true)
         {
             HttpListenerContext context = await listener.GetContextAsync().WaitAsync(cancellation);

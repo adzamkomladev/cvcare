@@ -24,8 +24,8 @@ internal static class Composition
         {
             Timeout = Timeout.InfiniteTimeSpan,
         };
-        Workspace workspace = new(new ProfileStore(folder), new ApplicationStore(folder), TimeProvider.System,
-            new PreferencesStore(folder));
+        Workspace workspace = new(
+            new ProfileStore(folder), new ApplicationStore(folder), new PreferencesStore(folder), TimeProvider.System);
         return new CvCareApp(workspace, new DesktopServices(new Providers(http, demo), new Paper(), new ResumeReader(),
             new AdvertReader(), folder.Path));
     }

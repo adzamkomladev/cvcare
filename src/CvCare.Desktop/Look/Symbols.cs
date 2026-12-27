@@ -44,9 +44,12 @@ internal static class Symbols
 
     public static VectorPath Down { get; } = Draw(path => path.Path("M12 5v13.5M6.5 13l5.5 5.5 5.5-5.5"));
 
-    public static VectorPath Key { get; } = Draw(path => path
-        .Circle(8, 15.5f, 4.5f)
-        .Path("M11.2 12.3L20.5 3M16 7.5l3 3"));
+    public static VectorPath Sun { get; } = Draw(path => path
+        .Circle(12, 12, 4.25f)
+        .Path("M12 1.5v2.75M12 19.75v2.75M1.5 12h2.75M19.75 12h2.75")
+        .Path("M4.6 4.6l1.9 1.9M17.5 17.5l1.9 1.9M4.6 19.4l1.9-1.9M17.5 6.5l1.9-1.9"));
+
+    public static VectorPath Moon { get; } = Draw(path => path.Path("M20.5 12.8A8.6 8.6 0 1 1 11.2 3.5a6.7 6.7 0 0 0 9.3 9.3z"));
 
     public static VectorPath Folder { get; } = Draw(path => path
         .Path("M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2.2 2.5h8.2A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z"));

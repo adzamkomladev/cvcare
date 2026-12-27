@@ -8,9 +8,11 @@ namespace CvCare.Desktop.Components;
 /// <summary>A CV as a sheet of paper. It is black on white in every theme, since that is how it is read.</summary>
 public sealed partial class CvPaper : View
 {
+    /// <summary>What turns into this paper has it as its morph key.</summary>
+    public const string Sheet = "paper";
+
     private const float SheetWidth = 720;
     private const float BodySize = 13;
-    private static readonly ColorF Sheet = ColorF.FromRgb(0xFFFFFF);
     private static readonly ColorF Ink = ColorF.FromRgb(0x111827);
     private static readonly ColorF Faded = ColorF.FromRgb(0x4B5563);
     private static readonly ColorF Rule = ColorF.FromRgb(0xD1D5DB);
@@ -26,8 +28,8 @@ public sealed partial class CvPaper : View
 
         float margin = Below(700) ? 24 : 48;
         using (Column(role: Role.Article, label: "Your CV").FillWidth().MaxWidth(SheetWidth).MinHeight(900).AlignSelf(Align.Center)
-            .Pad(margin).Gap(18).Fill(Sheet).Border(1, Colors.Border).Radius(3)
-            .Shadow(Colors.App<Shades>().PaperShadow))
+            .Pad(margin).Gap(18).Fill(ColorF.White).Radius(3)
+            .Shadow(Colors.App<Shades>().PaperShadow).Morph(Sheet).Animate(Moves.Arrive))
         {
             Heading(cv);
             if (cv.Summary.Count > 0)

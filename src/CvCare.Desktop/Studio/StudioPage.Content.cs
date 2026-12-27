@@ -1,4 +1,3 @@
-using CvCare.Desktop.Components;
 using CvCare.Desktop.Look;
 using CvCare.Domain.Evidence;
 using CvCare.Domain.Tailoring;
@@ -8,102 +7,113 @@ namespace CvCare.Desktop.Studio;
 /// <summary>The part of the studio that says what is on the CV, in what words and in what order.</summary>
 public sealed partial class StudioPage
 {
+    private int? _open;
+
     private void Entries()
     {
         Text("Changes here are to this CV alone. Your profile stays as it is.").Small().Muted().Wrap();
-        using (Card(Axis.Column, id: "header").AsPanel().Gap(12))
+        using (Column(id: "header").Gap(12))
         {
-            Text("Top of the page").AsHeading();
-            foreach ((int index, LineForm head) in _form.Header.Index())
+            foreach (LineForm line in _form.Header)
             {
-                using (Column(id: index))
+                using (Column(id: line.Key))
                 {
-                    EditLine(head, head.Read().Kind.ToString());
+                    Line(line, line.Read().Kind.ToString());
                 }
             }
         }
 
-        foreach ((int index, SectionForm section) in _form.Sections.Index())
+        using (Column(id: "sections").Gap(4))
         {
-            using (Card(Axis.Column, id: index).AsPanel().Gap(12))
+            foreach ((int index, SectionForm section) in _form.Sections.Index())
             {
-                using (Row().Gap(4).ItemsCenter())
+                using (Column(id: section.Key))
                 {
-                    Checkbox(section.Title, section.Visible, ToggleSectionCommand(section)).Bold().Grow();
-                    Sort(_form.Sections, index, section.Title);
-                }
-
-                if (section.Visible)
-                {
-                    Entries(section);
+                    Section(section, index);
                 }
             }
         }
     }
 
-    private void Entries(SectionForm section)
+    private void Section(SectionForm section, int index)
     {
-        if (_form.Style.Columns != Columns.Full)
+        bool open = _open == section.Key;
+        using (Row(id: "head").ItemsCenter())
         {
-            Checkbox("Place in sidebar", section.Sidebar, SidebarCommand(section));
+            Switch("", section.Visible, ToggleCommand(section), label: $"Show {section.Title}");
+            FoldHead(section.Title, "", open, FoldCommand(section.Key));
+            Sort(_form.Sections, index, section.Title);
         }
 
-        foreach ((int number, ItemForm item) in section.Items.Index())
+        if (open)
         {
-            using (Column(id: number).Gap(8).PadTop(12).Border(new Edges(Top: 1), Colors.Border))
+            using (Column(id: "items").Gap(20).PadTop(8).PadBottom(24))
             {
-                using (Row().Gap(4).ItemsCenter())
+                if (_form.Style.Columns != Columns.Full)
                 {
-                    Checkbox($"{section.Title} {number + 1}", item.Visible, ToggleItemCommand(item)).Grow();
-                    Sort(section.Items, number, section.Title);
+                    Checkbox("Place in sidebar", section.Sidebar, SidebarCommand(section));
                 }
 
-                if (item.Visible)
+                foreach ((int number, ItemForm item) in section.Items.Index())
                 {
-                    Lines(item);
+                    using (Column(id: item.Key).Gap(8))
+                    {
+                        Item(section, item, number);
+                    }
                 }
             }
         }
     }
 
-    private void Lines(ItemForm item)
+    private void Item(SectionForm section, ItemForm item, int number)
     {
+        using (Row(id: "head").Gap(4).ItemsCenter())
+        {
+            Checkbox($"{section.Title} {number + 1}", item.Visible, ToggleCommand(item)).Bold().Grow();
+            Sort(section.Items, number, section.Title);
+        }
+
+        if (!item.Visible)
+        {
+            return;
+        }
+
         int first = item.Lines.FindIndex(line => line.Read().Kind == Ink.Bullet);
-        foreach ((int i, LineForm line) in item.Lines.Index())
+        foreach ((int index, LineForm line) in item.Lines.Index())
         {
-            Ink kind = line.Read().Kind;
-            string label = kind switch
+            string label = line.Read().Kind switch
             {
                 Ink.Body => "Summary text",
                 Ink.Title => "Title",
                 Ink.Detail => "Details",
                 Ink.Skill => "Skill",
-                _ => $"Bullet {i - first + 1}",
+                _ => $"Bullet {index - first + 1}",
             };
-            using (Column(id: i).Gap(4))
+            using (Column(id: line.Key))
             {
-                EditLine(line, label, kind == Ink.Bullet ? () => Sort(item.Lines, i, label, first) : null);
+                Line(line, label, line.Read().Kind == Ink.Bullet ? () => Sort(item.Lines, index, label, first) : null);
             }
         }
     }
 
-    private void EditLine(LineForm line, string label, Action? order = null)
+    private void Line(LineForm line, string label, Action? order = null)
     {
+        Paragraph paragraph = line.Read();
+        CvLine? reworded = paragraph.Source is { Origin: LineOrigin.Tailored } source ? source : null;
         using (Column(id: label).Gap(4))
         {
-            Paragraph p = line.Read();
             using (Row().Gap(8).ItemsCenter())
             {
-                if (p.Kind is Ink.Bullet or Ink.Detail)
+                if (paragraph.Kind is Ink.Bullet or Ink.Detail)
                 {
-                    Checkbox(label, line.Visible, ToggleLineCommand(line)).Grow();
+                    Checkbox(label, line.Visible, ToggleCommand(line)).Grow();
                 }
                 else
                 {
                     Text(label).Small().Bold().Grow();
                 }
 
-                if (p.Source is { Origin: LineOrigin.Tailored })
+                if (reworded is not null)
                 {
                     Badge("Reworded", NoticeKind.Info);
                 }
@@ -111,19 +121,15 @@ public sealed partial class StudioPage
                 order?.Invoke();
             }
 
-            if (line.Visible)
+            if (!line.Visible)
             {
-                TextField(line.Editor, label: label).OnChange(TypedCommand).MinHeight(line.Editor.Multiline ? 70 : 36);
-                if (p.Source is { Origin: LineOrigin.Tailored } source)
-                {
-                    using (Column(id: "sources").Gap(4).PadStart(10).Border(new Edges(Start: 2), Colors.App<Shades>().AccentEdge))
-                    {
-                        foreach (Citation citation in source.Evidence)
-                        {
-                            Text(citation.Text).Id(citation.Id.Value).Small().Muted().Wrap();
-                        }
-                    }
-                }
+                return;
+            }
+
+            TextField(line.Editor, label: label).OnChange(TypedCommand).MinHeight(line.Editor.Multiline ? 70 : 36);
+            foreach (Citation citation in reworded?.Evidence ?? [])
+            {
+                Text($"From: {citation.Text}").Id(citation.Id.Value).Small().Muted().Wrap();
             }
         }
     }
@@ -144,6 +150,9 @@ public sealed partial class StudioPage
     private static void Swap<T>(List<T> values, int a, int b) => (values[a], values[b]) = (values[b], values[a]);
 
     [Command]
+    private void Fold(int key) => _open = _open == key ? null : key;
+
+    [Command]
     private void Move(Action move)
     {
         move();
@@ -151,9 +160,9 @@ public sealed partial class StudioPage
     }
 
     [Command]
-    private void ToggleSection(SectionForm section)
+    private void Toggle(EntryForm entry)
     {
-        section.Visible = !section.Visible;
+        entry.Visible = !entry.Visible;
         Refresh();
     }
 
@@ -161,20 +170,6 @@ public sealed partial class StudioPage
     private void Sidebar(SectionForm section)
     {
         section.Sidebar = !section.Sidebar;
-        Refresh();
-    }
-
-    [Command]
-    private void ToggleItem(ItemForm item)
-    {
-        item.Visible = !item.Visible;
-        Refresh();
-    }
-
-    [Command]
-    private void ToggleLine(LineForm line)
-    {
-        line.Visible = !line.Visible;
         Refresh();
     }
 }

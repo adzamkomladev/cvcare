@@ -60,17 +60,28 @@ public static class Editions
         }
     }
 
+    /// <summary>A CV that hasn't been edited, as Markdown.</summary>
+    public static string Markdown(TailoredCv cv) => Markdown(Create(cv, PaperStyle.Classic));
+
+    /// <summary>Plain enough to paste anywhere.</summary>
     public static string Markdown(CvDocument document)
     {
         StringBuilder text = new();
+        bool inList = false;
         foreach (Paragraph p in document.Header.Where(line => line.Printed)
             .Concat(Body(document, false)).Concat(Body(document, true)))
         {
+            bool item = p.Kind is Ink.Bullet or Ink.Skill;
             string prefix = p.Kind switch
             {
-                Ink.Name => "# ", Ink.Heading => "## ", Ink.Title => "### ", Ink.Bullet or Ink.Skill => "- ", _ => "",
+                Ink.Name => "# ",
+                Ink.Heading => "## ",
+                Ink.Title => "### ",
+                Ink.Bullet or Ink.Skill => "- ",
+                _ => "",
             };
-            text.Append(prefix).Append(p.Text).Append(p.Kind is Ink.Bullet or Ink.Skill ? "\n" : "\n\n");
+            text.Append(inList && !item ? "\n" : "").Append(prefix).Append(p.Text).Append(item ? "\n" : "\n\n");
+            inList = item;
         }
 
         return text.ToString().TrimEnd() + "\n";

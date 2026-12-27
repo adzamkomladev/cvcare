@@ -17,7 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CvCare.Application\CvCare.Application.csproj" />
-    <!-- Used by Composition only; ArchitectureTests holds the pages to that. -->
+    <!-- Used by Composition only; LayerTests holds the pages to that. -->
     <ProjectReference Include="..\CvCare.Infrastructure\CvCare.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

@@ -32,13 +32,9 @@ public sealed partial class ProfilePage
         {
             using (Panel(
                 "Import a CV",
-                "Drop a PDF, DOCX, text or Markdown file here, or paste the words. It is read on this computer.",
-                Symbols.Import))
+                "Drop a PDF, DOCX, text or Markdown file here, or paste the words. It is read on this computer."))
             {
-                using (Row())
-                {
-                    Button(Symbols.Folder, "Choose a file", BrowseCommand).Disabled(_reading);
-                }
+                Button(Symbols.Folder, "Choose a file", BrowseCommand).AlignSelf(Align.Start).Disabled(_reading);
 
                 using (Field("Source text", null, "Next you check every field against this before saving").FillWidth())
                 {
@@ -83,12 +79,10 @@ public sealed partial class ProfilePage
     private async void Browse()
     {
         FileDialogResult answer = await ShowFileDialog(new FileDialog { Kind = FileDialogKind.Open });
-        if (answer.Path is not { } path)
+        if (answer.Path is { } path)
         {
-            return;
+            ReadFile(path);
         }
-
-        ReadFile(path);
     }
 
     private async void ReadFile(string path)

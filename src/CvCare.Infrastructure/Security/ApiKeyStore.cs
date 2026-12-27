@@ -8,8 +8,6 @@ namespace CvCare.Infrastructure.Security;
 public sealed class ApiKeyStore(string? variable = "ANTHROPIC_API_KEY", string credentialName = "CvCare/AnthropicApiKey")
     : IApiKeyStore
 {
-    public const string Variable = "ANTHROPIC_API_KEY";
-
     public bool CanSave => OperatingSystem.IsWindows() || SecretService.Available;
 
     public ApiKeySource Source => FromEnvironment() is not null

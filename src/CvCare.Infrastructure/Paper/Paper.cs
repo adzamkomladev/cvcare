@@ -113,7 +113,9 @@ public sealed class Paper : IPaper
         float extra = line.Width - line.Indent - line.Font.MeasureText(line.Text);
         float x = line.X + line.Indent + (line.Alignment switch
         {
-            Alignment.Center => extra / 2, Alignment.Right => extra, _ => 0,
+            Alignment.Center => extra / 2,
+            Alignment.Right => extra,
+            _ => 0,
         });
         if (line.Prefix.Length > 0)
         {

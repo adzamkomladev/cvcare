@@ -15,7 +15,16 @@ public enum LineOrigin
 }
 
 /// <summary>A line of a CV and the facts it stands on.</summary>
-public sealed record CvLine(string Text, LineOrigin Origin, IReadOnlyList<Citation> Evidence);
+public sealed record CvLine(string Text, LineOrigin Origin, IReadOnlyList<Citation> Evidence)
+{
+    /// <summary>Something done, as the candidate put it.</summary>
+    public static CvLine Of(Achievement achievement) =>
+        new(achievement.Text, LineOrigin.Original, [new Citation(achievement.Id, achievement.Text)]);
+
+    /// <summary>The candidate's own summary, which may be none.</summary>
+    public static IReadOnlyList<CvLine> OfSummary(string summary) =>
+        string.IsNullOrWhiteSpace(summary) ? [] : [new CvLine(summary.Trim(), LineOrigin.Original, [])];
+}
 
 /// <summary>A role as the CV shows it. Everything but the lines is copied from the profile, never from a
 /// model.</summary>
@@ -25,7 +34,11 @@ public sealed record CvRole(
     string Employer,
     string Location,
     Period Period,
-    IReadOnlyList<CvLine> Lines);
+    IReadOnlyList<CvLine> Lines)
+{
+    public static CvRole Of(Role role, IEnumerable<CvLine> lines) =>
+        new(role.Id, role.Title, role.Employer, role.Location, role.Period, [.. lines]);
+}
 
 public enum Coverage
 {
@@ -53,4 +66,10 @@ public sealed record TailoredCv(
     IReadOnlyList<string> Notes)
 {
     public IReadOnlyList<ProfileSection> Sections { get; init; } = [];
+
+    /// <summary>How many of the job's requirements the profile answers, in full or in part.</summary>
+    public int Shown => Matches.Count(match => match.Coverage is not Coverage.None);
+
+    /// <summary>How many of them it answers in full.</summary>
+    public int ShownInFull => Matches.Count(match => match.Coverage is Coverage.Strong);
 }

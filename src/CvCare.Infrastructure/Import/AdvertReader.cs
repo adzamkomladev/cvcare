@@ -33,9 +33,13 @@ public sealed partial class AdvertReader : IAdvertReader
 
         using HttpClient client = new(new SocketsHttpHandler
         {
-            UseProxy = false, UseCookies = false, AllowAutoRedirect = false, ConnectCallback = ConnectAsync,
+            UseProxy = false,
+            UseCookies = false,
+            AllowAutoRedirect = false,
+            ConnectCallback = ConnectAsync,
             AutomaticDecompression = DecompressionMethods.All,
-        }) { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = 1_000_000 };
+        })
+        { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = 1_000_000 };
         try
         {
             using HttpResponseMessage response = await client.GetAsync(url, cancellation);

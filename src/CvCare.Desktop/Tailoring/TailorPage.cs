@@ -4,7 +4,6 @@ using CvCare.Application.Export;
 using CvCare.Application.Ports;
 using CvCare.Application.Tailoring;
 using CvCare.Desktop.Components;
-using CvCare.Desktop.Look;
 using CvCare.Desktop.Profile;
 using CvCare.Domain.Applications;
 using CvCare.Domain.Jobs;
@@ -28,8 +27,10 @@ public sealed partial class TailorPage(
     private TailoredJob? _job;
     private JobApplication? _saved;
     private bool _reviewing;
-    private bool _tracked;
+    private bool _saving;
     private string? _error;
+
+    protected override bool Wide => _reviewing && _job is not null;
 
     protected override void Render()
     {
@@ -48,29 +49,16 @@ public sealed partial class TailorPage(
 
     private void Result(TailoredJob job)
     {
-        using (HeaderBar())
+        using (Header(job.Brief.Title, job.Brief.Company, back: LeaveCommand))
         {
-            Button(Icons.Back, "Advert", LeaveCommand);
-            using (Column().Grow().MinWidth(TitleWidth).Gap(3))
+            CopyButton(CopyCommand);
+            if (_saved is { } saved)
             {
-                Text(job.Brief.Title).AsTitle();
-                if (job.Brief.Company.Length > 0)
-                {
-                    Text(job.Brief.Company).Muted().Wrap();
-                }
+                Button("Edit and export", EditCommand(saved), ButtonKind.Primary).Bold();
             }
-
-            using (Row(id: "actions").Gap(12).ItemsCenter().Bold())
+            else
             {
-                Button(Icons.Copy, Below(Stacked) ? "Copy" : "Copy as Markdown", CopyCommand, label: "Copy as Markdown");
-                Button(
-                    _tracked ? "Saved" : "Save application",
-                    TrackCommand,
-                    _tracked ? ButtonKind.Standard : ButtonKind.Primary).Bold().Disabled(_tracked);
-                if (_saved is { } saved)
-                {
-                    Button("Edit and export", EditCommand(saved), ButtonKind.Primary).Bold();
-                }
+                Button("Save application", TrackCommand, ButtonKind.Primary).Bold().Disabled(_saving);
             }
         }
 
@@ -83,6 +71,7 @@ public sealed partial class TailorPage(
         using CancellationTokenSource running = new();
         _running = running;
         _error = null;
+        _step = TailoringStep.ReadingAdvert;
         JobPosting posting = new(_advert.Value);
         try
         {
@@ -109,8 +98,7 @@ public sealed partial class TailorPage(
         switch (result)
         {
             case TailoredJob job:
-                _saved = null;
-                (_posting, _job, _tracked, _reviewing) = (posting, job, false, true);
+                (_posting, _job, _saved, _reviewing) = (posting, job, null, true);
                 _review.Show(job.Cv);
                 break;
             case AiFailure failure:
@@ -132,14 +120,7 @@ public sealed partial class TailorPage(
     private void Review() => _reviewing = true;
 
     [Command]
-    private void Copy()
-    {
-        if (_job is { } job)
-        {
-            SetClipboard(MarkdownCv.Render(job.Cv));
-            toasts.Show("Copied", NoticeKind.Success);
-        }
-    }
+    private void Copy() => Copy(Editions.Markdown(_job!.Cv));
 
     [Command]
     private void Edit(JobApplication saved) => edit(saved);
@@ -147,15 +128,15 @@ public sealed partial class TailorPage(
     [Command]
     private async void Track()
     {
-        if (_job is not { } job || _posting is not { } posting || _tracked)
+        if (_job is not { } job || _posting is not { } posting || _saving)
         {
             return;
         }
 
-        _tracked = true;
+        _saving = true;
         try
         {
-            var saved = await workspace.TrackAsync(posting, job, CancellationToken.None);
+            JobApplication saved = await workspace.TrackAsync(posting, job, CancellationToken.None);
             if (job == _job)
             {
                 _saved = saved;
@@ -165,8 +146,11 @@ public sealed partial class TailorPage(
         }
         catch (StorageException problem)
         {
-            _tracked = false;
             toasts.Show(problem.Message, NoticeKind.Error);
+        }
+        finally
+        {
+            _saving = false;
         }
     }
 }

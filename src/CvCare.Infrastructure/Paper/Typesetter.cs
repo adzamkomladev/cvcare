@@ -63,7 +63,10 @@ internal sealed class Typesetter(PaperStyle style) : IDisposable
             ? paragraph.Text.ToUpperInvariant() : paragraph.Text;
         string prefix = kind == Ink.Bullet ? _style.Marker switch
         {
-            Marker.Dot => "•", Marker.Square => "▪", Marker.Dash => "–", _ => "",
+            Marker.Dot => "•",
+            Marker.Square => "▪",
+            Marker.Dash => "–",
+            _ => "",
         } : "";
         float indent = prefix.Length > 0 ? 13 : kind == Ink.Heading && _style.Headings == HeadingStyle.Bar ? 9 : 0;
         bool header = kind is Ink.Name or Ink.Headline or Ink.Contact;
@@ -113,8 +116,15 @@ internal sealed class Typesetter(PaperStyle style) : IDisposable
             _faces.Add(resource, face);
         }
 
-        int delta = kind switch { Ink.Name => 17, Ink.Headline => 3, Ink.Heading => 3, Ink.Title => 1,
-            Ink.Detail or Ink.Contact => -1, _ => 0 };
+        int delta = kind switch
+        {
+            Ink.Name => 17,
+            Ink.Headline => 3,
+            Ink.Heading => 3,
+            Ink.Title => 1,
+            Ink.Detail or Ink.Contact => -1,
+            _ => 0
+        };
         font = new SKFont(face, _style.Points + delta);
         _fonts.Add(kind, font);
         return font;

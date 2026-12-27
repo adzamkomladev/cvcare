@@ -73,6 +73,18 @@ public sealed class WorkspaceTests : IDisposable
         Assert.Empty(workspace.Applications);
     }
 
+    [Fact]
+    public async Task The_chosen_theme_is_there_the_next_time()
+    {
+        await Open().UpdateAsync(p => p with { Appearance = Appearance.Dark }, Cancellation);
+
+        Workspace next = Open();
+        await next.LoadAsync(Cancellation);
+
+        Assert.Equal(Appearance.Dark, next.Preferences.Appearance);
+    }
+
     private Workspace Open() =>
-        new(new ProfileStore(_folder.Data), new ApplicationStore(_folder.Data), TimeProvider.System);
+        new(new ProfileStore(_folder.Data), new ApplicationStore(_folder.Data), new PreferencesStore(_folder.Data),
+            TimeProvider.System);
 }

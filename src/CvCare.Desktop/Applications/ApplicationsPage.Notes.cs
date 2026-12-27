@@ -1,5 +1,4 @@
 using System.Globalization;
-using CvCare.Desktop.Look;
 using CvCare.Domain.Applications;
 using CvCare.Domain.Common;
 
@@ -17,6 +16,7 @@ public sealed partial class ApplicationsPage
     private readonly TextEditor _title = new();
     private readonly TextEditor _company = new();
     private Part _part = Part.Cv;
+    private bool _onwards;
     private bool _leaving;
 
     private enum Part
@@ -29,6 +29,16 @@ public sealed partial class ApplicationsPage
     /// <summary>Whether there are details typed and not saved.</summary>
     public bool Changed { get; private set; }
 
+    /// <summary>Opens an application from elsewhere, once any unsaved details are dealt with.</summary>
+    public void Visit(JobApplication application)
+    {
+        _leaving = Changed;
+        if (!_leaving)
+        {
+            Open(application.Id.Value);
+        }
+    }
+
     private void OpenPart(JobApplication application)
     {
         switch (_part)
@@ -36,9 +46,9 @@ public sealed partial class ApplicationsPage
             case Part.Cv:
                 if (application.Edition is not null)
                 {
-                    using (Row(id: "edited").Pad(12).BorderBottom(1, Colors.Border))
+                    using (Row(id: "edited").PadX(24).PadBottom(12))
                     {
-                        Banner(NoticeKind.Info, "This is the CV as it was tailored. Edit and export has your edited one.");
+                        Banner(NoticeKind.Info, "This is the CV as it was tailored. Edit and export has your edited one.").Grow();
                     }
                 }
 
@@ -54,7 +64,7 @@ public sealed partial class ApplicationsPage
             default:
                 using (Body("advert"))
                 {
-                    using (Panel("The advert", "As it was when you tailored this CV.", Symbols.Briefcase))
+                    using (Panel("The advert", "As it was when you tailored this CV."))
                     {
                         Text(application.Posting.Text).Wrap().LineHeight(1.5f);
                     }
@@ -66,7 +76,7 @@ public sealed partial class ApplicationsPage
 
     private void Details()
     {
-        using (Panel("Details", "For you alone. None of this goes in your CV.", Symbols.Sheet))
+        using (Panel("Details", "For you alone. None of this goes in your CV."))
         {
             using (Field("Role").FillWidth())
             {
@@ -88,10 +98,8 @@ public sealed partial class ApplicationsPage
                 TextField(_notes).Height(140).OnChange(EditedCommand);
             }
 
-            using (Row())
-            {
-                Button("Save details", SaveDetailsCommand).Disabled(!Changed || string.IsNullOrWhiteSpace(_title.Value));
-            }
+            Button("Save details", SaveDetailsCommand).AlignSelf(Align.Start)
+                .Disabled(!Changed || string.IsNullOrWhiteSpace(_title.Value));
         }
     }
 
@@ -140,7 +148,11 @@ public sealed partial class ApplicationsPage
     private void Stay() => _leaving = false;
 
     [Command]
-    private void Show(Part part) => _part = part;
+    private void Show(Part part)
+    {
+        _onwards = part > _part;
+        _part = part;
+    }
 
     [Command]
     private void Edited() => Changed = true;

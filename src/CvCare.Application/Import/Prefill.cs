@@ -8,87 +8,96 @@ namespace CvCare.Application.Import;
 /// <summary>Extract only text present in the source. Preserve ambiguous entries in a section for review.</summary>
 public static partial class Prefill
 {
+    private const StringSplitOptions Tidy = StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries;
+
     public static CareerProfile Read(string text)
     {
-        string[] lines = text.ReplaceLineEndings("\n").Split('\n',
-            StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        List<(string Title, List<string> Lines)> groups = [("", [])];
-        foreach ((int index, string raw) in lines.Index())
-        {
-            string line = raw.TrimStart('#', '*', '•', '-', ' ').TrimEnd(':', ' ').Replace("**", "", StringComparison.Ordinal);
-            if (line.Length == 0)
-            {
-                continue;
-            }
-
-            if (raw.StartsWith("## ", StringComparison.Ordinal) || Heading().IsMatch(line)
-                || (index > 0 && line.Length is > 2 and < 40 && line.Any(char.IsLetter)
-                && !line.Any(char.IsLower) && !line.Contains(',') && !line.Contains('@') && line.Contains(' ')))
-            {
-                groups.Add((line, []));
-            }
-            else
-            {
-                groups[^1].Lines.Add(line);
-            }
-        }
-
-        List<string> header = groups[0].Lines;
-        string email = Email().Match(string.Join('\n', header)).Value;
-        string phone = Phone().Match(string.Join('\n', header)).Value;
-        string website = Website().Match(string.Join('\n', header)).Value;
-        string location = header.Where(l => l.Contains('·')).SelectMany(l => l.Split('·', StringSplitOptions.TrimEntries))
-            .FirstOrDefault(l => l.Length > 0 && !Email().IsMatch(l) && !Phone().IsMatch(l) && !Website().IsMatch(l)) ?? "";
-        string name = header.FirstOrDefault() ?? "";
-        string headline = header.Skip(1).FirstOrDefault(l => !Email().IsMatch(l)
-            && !Website().IsMatch(l) && !Phone().IsMatch(l)) ?? "";
+        List<Part> parts = Parts(text);
+        List<string> header = parts[0].Lines;
+        ContactDetails contact = Contact(header);
+        string headline = header.Skip(1).FirstOrDefault(line => !IsContact(line)) ?? "";
         List<Role> roles = [];
         List<Skill> skills = [];
         List<Education> education = [];
         List<ProfileSection> sections = [];
         List<string> summary = [];
-        foreach ((string title, List<string> body) in groups.Skip(1))
+        foreach ((string title, List<string> lines) in parts.Skip(1))
         {
             switch (title.ToLowerInvariant())
             {
                 case "profile" or "summary" or "professional summary" or "about me" or "objective":
-                    summary.AddRange(body);
+                    summary.AddRange(lines);
                     break;
                 case "skills" or "technical skills" or "core competencies":
-                    skills.AddRange(body.SelectMany(l => l.Split([',', ';', '·', '|'],
-                        StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    skills.AddRange(lines.SelectMany(line => line.Split([',', ';', '·', '|'], Tidy))
                         .Select(name => new Skill(FactId.New(), name)));
                     break;
                 case "education":
-                    foreach (string line in body)
-                    {
-                        string[] parts = Split(line);
-                        education.Add(new Education(FactId.New(), parts[0], parts.ElementAtOrDefault(1) ?? "", null));
-                    }
-
+                    education.AddRange(lines.Select(Split)
+                        .Select(names => new Education(FactId.New(), names[0], names.ElementAtOrDefault(1) ?? "", null)));
+                    break;
+                case var work when work == "employment" || work.Contains("experience", StringComparison.Ordinal):
+                    Keep(title, Work(lines, roles));
                     break;
                 default:
-                    List<string> remaining = title.Contains("experience", StringComparison.OrdinalIgnoreCase)
-                        || title.Equals("Employment", StringComparison.OrdinalIgnoreCase) ? Work(body, roles) : body;
-                    if (remaining.Count > 0)
-                    {
-                        sections.Add(new ProfileSection(title,
-                            [.. remaining.Select(line => new SectionEntry(FactId.New(), line))]));
-                    }
-
+                    Keep(title, lines);
                     break;
             }
         }
 
-        if (groups.Count == 1)
+        // With no headings at all, what follows the name is the best summary there is.
+        if (parts.Count == 1)
         {
-            summary.AddRange(header.Skip(1).Where(l => l != headline && !Email().IsMatch(l) && !Phone().IsMatch(l)));
+            summary.AddRange(header.Skip(1).Where(line => line != headline && !Email().IsMatch(line) && !Phone().IsMatch(line)));
         }
 
-        return new CareerProfile(new ContactDetails(name, email, phone, location, website), headline,
-            string.Join('\n', summary), roles, education,
-            [.. skills.DistinctBy(skill => skill.Name, StringComparer.OrdinalIgnoreCase)]) { Sections = sections };
+        return new CareerProfile(contact, headline, string.Join('\n', summary), roles, education,
+            [.. skills.DistinctBy(skill => skill.Name, StringComparer.OrdinalIgnoreCase)])
+        { Sections = sections };
+
+        void Keep(string title, List<string> lines)
+        {
+            if (lines.Count > 0)
+            {
+                sections.Add(new ProfileSection(title, [.. lines.Select(line => new SectionEntry(FactId.New(), line))]));
+            }
+        }
     }
+
+    // The lines under each heading. The first part has no title: it is what stands above them all.
+    private static List<Part> Parts(string text)
+    {
+        List<Part> parts = [new("", [])];
+        foreach ((int index, string raw) in text.ReplaceLineEndings("\n").Split('\n', Tidy).Index())
+        {
+            string line = raw.TrimStart('#', '*', '•', '-', ' ').TrimEnd(':', ' ').Replace("**", "", StringComparison.Ordinal);
+            if (line.Length > 0 && (raw.StartsWith("## ", StringComparison.Ordinal) || Heading().IsMatch(line) || (index > 0 && IsShouted(line))))
+            {
+                parts.Add(new Part(line, []));
+            }
+            else if (line.Length > 0)
+            {
+                parts[^1].Lines.Add(line);
+            }
+        }
+
+        return parts;
+    }
+
+    // A few words all in capitals.
+    private static bool IsShouted(string line) => line.Length is > 2 and < 40 && line.Contains(' ')
+        && line.Any(char.IsLetter) && !line.Any(char.IsLower) && !line.Contains(',') && !line.Contains('@');
+
+    private static ContactDetails Contact(List<string> header)
+    {
+        string all = string.Join('\n', header);
+        string location = header.Where(line => line.Contains('·')).SelectMany(line => line.Split('·', Tidy))
+            .FirstOrDefault(part => !IsContact(part)) ?? "";
+        return new ContactDetails(
+            header.FirstOrDefault() ?? "", Email().Match(all).Value, Phone().Match(all).Value, location, Website().Match(all).Value);
+    }
+
+    private static bool IsContact(string text) => Email().IsMatch(text) || Phone().IsMatch(text) || Website().IsMatch(text);
 
     private static List<string> Work(List<string> lines, List<Role> roles)
     {
@@ -152,4 +161,6 @@ public static partial class Prefill
 
     [GeneratedRegex(@"([A-Za-z]{3,9} \d{4}|\d{4}-\d{2})\s*[-–—]\s*([A-Za-z]{3,9} \d{4}|\d{4}-\d{2}|present)", RegexOptions.IgnoreCase)]
     private static partial Regex Dates();
+
+    private sealed record Part(string Title, List<string> Lines);
 }

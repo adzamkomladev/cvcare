@@ -39,6 +39,7 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
     public void Open(JobApplication? job = null)
     {
         _application = job?.Id;
+        _open = null;
         _preview = _design = false;
         Load(job is null ? workspace.Preferences.General : job.Edition);
         Changed = false;
@@ -58,31 +59,24 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
         Refresh();
     }
 
+    protected override bool Wide => true;
+
     protected override void Render()
     {
         using (Content("CV studio - CV Care"))
         {
-            bool deleted = _application is not null && Application is null;
-            using (Header(
-                Application?.Brief.Title ?? "General CV",
-                "Choose what's on it and how it looks, then export it as a PDF."))
+            if (_application is not null && Application is null)
             {
-                if (!deleted)
-                {
-                    Actions();
-                }
+                Empty(Symbols.Sheet, "This application has been deleted", "Its CV went with it. Your general CV is still here.").Dispose();
+                return;
             }
 
-            if (deleted)
+            using (Header(Application?.Brief.Title ?? "General CV", Application?.Brief.Company ?? "What's on it, and how it looks."))
             {
-                using (Body("deleted"))
-                {
-                    using (Empty(Symbols.Sheet, "This application has been deleted", "Its CV went with it. Your general CV is still here."))
-                    {
-                    }
-                }
-
-                return;
+                Button("Reset", AskResetCommand, ButtonKind.Ghost);
+                CopyButton(CopyCommand);
+                Button("Save draft", SaveCommand).Shortcut(Keys.S, KeyModifiers.Ctrl).Disabled(!Changed || _saving);
+                Button("Export PDF", ExportCommand, ButtonKind.Primary).Bold();
             }
 
             bool compact = Below(Stacked);
@@ -109,17 +103,6 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
                 ResetCommand,
                 CancelResetCommand,
                 kind: ButtonKind.Destructive);
-        }
-    }
-
-    private void Actions()
-    {
-        using (Row(id: "actions").Gap(8).ItemsCenter().Bold().WrapItems())
-        {
-            Button("Reset", AskResetCommand, ButtonKind.Ghost);
-            Button(Icons.Copy, "Copy", CopyCommand, label: "Copy as Markdown");
-            Button("Save draft", SaveCommand).Disabled(!Changed || _saving);
-            Button("Export PDF", ExportCommand, ButtonKind.Primary).Bold();
         }
     }
 

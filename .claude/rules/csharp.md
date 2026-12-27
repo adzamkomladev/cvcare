@@ -32,7 +32,7 @@ return await runner.RunAsync(Stage.ReadJob, input, cancellation) switch
 
 - **Primary constructors** for dependencies; use the parameter itself. Write a constructor out only when it does more than assign (`CvTailor`), and a field only for state or for something worked out once.
 - **Collection expressions** everywhere: `[]`, `[.. items.Where(...)]`, `[first, .. rest]`, and `[with(StringComparer.Ordinal), ...]` when a set needs a comparer or a list a capacity. Return `IReadOnlyList<T>` from anything public.
-- **`extension` blocks** for what reads as a member of a type but isn't its business: `issue.Describe()`, `requirements[id]`, `container.AsPanel()`. One block a receiver, in a static class named for what it adds. On a type we own, prefer a real member unless it would drag a concern into the wrong layer.
+- **`extension` blocks** for what reads as a member of a type but isn't its business: `issue.Describe()`, `requirements[id]`, `text.AsHeading()`. One block a receiver, in a static class named for what it adds. On a type we own, prefer a real member unless it would drag a concern into the wrong layer.
 - **Patterns** over chains of checks: `is { Length: > 0 } text`, `is not { } key`, list patterns.
 - **Raw strings** for JSON and text blocks. **`params ReadOnlySpan<T>`** for a helper that takes a few items. **`field`** for a property with a little logic.
 

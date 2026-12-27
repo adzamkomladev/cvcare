@@ -16,13 +16,13 @@ internal sealed class EducationForm(Education? saved = null)
 
     public string? QualificationError { get; private set; }
 
+    public bool HasError => (QualificationError ?? Period.Error) is not null;
+
     /// <summary>The qualification, or null with the errors set. Its dates may be left out.</summary>
     public Education? Read()
     {
         QualificationError = FormText.Required(Qualification, "Enter the qualification");
         Period? period = Period.Read(required: false);
-        return QualificationError is null && Period.Error is null
-            ? new Education(Id, FormText.Of(Qualification), FormText.Of(Institution), period)
-            : null;
+        return HasError ? null : new Education(Id, FormText.Of(Qualification), FormText.Of(Institution), period);
     }
 }

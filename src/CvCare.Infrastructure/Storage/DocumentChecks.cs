@@ -21,7 +21,7 @@ internal static class DocumentChecks
                 && m.Evidence.All(e => e is not null) && Enum.IsDefined(m.Coverage))
             && job.Cv.Rejected.All(r => r is not null && r.Reasons.All(s => s is not null))
             && Draft(job.Edition),
-        Preferences p => p.DefaultStyle.Valid && p.Connection.Valid && p.Templates.Count <= 50
+        Preferences p => Enum.IsDefined(p.Appearance) && p.DefaultStyle.Valid && p.Connection.Valid && p.Templates.Count <= 50
             && p.Templates.All(t => t is not null && t.Style.Valid && !string.IsNullOrWhiteSpace(t.Name))
             && p.Templates.DistinctBy(t => t.Name, StringComparer.OrdinalIgnoreCase).Count() == p.Templates.Count
             && Draft(p.General),

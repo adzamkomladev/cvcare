@@ -17,6 +17,22 @@ public sealed record CareerProfile(
 
     public bool HasEvidence => Roles.Any(role => role.Achievements.Count > 0)
         || Sections.Any(section => section.Entries.Count > 0) || Education.Count > 0 || Skills.Count > 0;
+
+    /// <summary>What a good CV still lacks, the most useful to add first. One of each is enough: it never asks for more
+    /// than there is to say.</summary>
+    public IReadOnlyList<ProfileNeed> Missing => [.. Enum.GetValues<ProfileNeed>().Where(need => !Has(need))];
+
+    private bool Has(ProfileNeed need) => need switch
+    {
+        ProfileNeed.Contact => IsSaid(Contact.FullName) && (IsSaid(Contact.Email) || IsSaid(Contact.Phone)),
+        ProfileNeed.Experience => Roles.Count > 0 || Sections.Any(section => section.Entries.Count > 0),
+        ProfileNeed.Achievements => Has(ProfileNeed.Experience) && Roles.All(role => role.Achievements.Count > 0),
+        ProfileNeed.Skills => Skills.Count > 0,
+        ProfileNeed.Headline => IsSaid(Headline),
+        _ => IsSaid(Summary),
+    };
+
+    private static bool IsSaid(string text) => !string.IsNullOrWhiteSpace(text);
 }
 
 public sealed record ContactDetails(string FullName, string Email, string Phone, string Location, string Website)

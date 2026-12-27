@@ -27,7 +27,7 @@ internal sealed record ContentBlock(string Type);
 
 internal sealed record StreamDelta(string? Type, string? Text, string? StopReason);
 
-internal sealed record ApiError(string Type, string Message);
+internal sealed record ApiError(string Type);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
 [JsonSerializable(typeof(MessagesRequest))]

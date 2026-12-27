@@ -19,8 +19,11 @@ internal static class SecretService
     {
         ProcessStartInfo info = new(Tool)
         {
-            UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true,
-            RedirectStandardError = true, CreateNoWindow = true,
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true,
         };
         info.ArgumentList.Add(verb);
         if (value is not null)

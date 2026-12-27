@@ -8,16 +8,16 @@ namespace CvCare.Infrastructure.Anthropic;
 internal static class Failures
 {
     public static AiFailure FromResponse(HttpResponseMessage response) => (int)response.StatusCode switch
-        {
-            (int)HttpStatusCode.Unauthorized or (int)HttpStatusCode.Forbidden =>
-                new(AiFailureReason.RejectedKey, "Anthropic didn't accept the API key. Check it in Settings."),
-            (int)HttpStatusCode.PaymentRequired =>
-                new(AiFailureReason.OutOfCredit, "The Anthropic account has a billing problem. Check it in the Console."),
-            (int)HttpStatusCode.TooManyRequests or >= 500 => Busy(),
-            _ => new(
-                AiFailureReason.InvalidRequest,
-                $"Anthropic couldn't process the request (HTTP {(int)response.StatusCode}). Check the model in Settings."),
-        };
+    {
+        (int)HttpStatusCode.Unauthorized or (int)HttpStatusCode.Forbidden =>
+            new(AiFailureReason.RejectedKey, "Anthropic didn't accept the API key. Check it in Settings."),
+        (int)HttpStatusCode.PaymentRequired =>
+            new(AiFailureReason.OutOfCredit, "The Anthropic account has a billing problem. Check it in the Console."),
+        (int)HttpStatusCode.TooManyRequests or >= 500 => Busy(),
+        _ => new(
+            AiFailureReason.InvalidRequest,
+            $"Anthropic couldn't process the request (HTTP {(int)response.StatusCode}). Check the model in Settings."),
+    };
 
     public static AiFailure FromStream(ApiError error) => error.Type switch
     {

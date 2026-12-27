@@ -2,12 +2,12 @@ using CvCare.Application;
 using CvCare.Application.Ai;
 using CvCare.Application.Ports;
 using CvCare.Desktop.Components;
-using CvCare.Desktop.Look;
 
 namespace CvCare.Desktop.Settings;
 
 /// <summary>What writes the CVs and the key it needs, and where the user's data is.</summary>
-public sealed partial class SettingsPage(Workspace workspace, DesktopServices services, ToastState toasts) : SectionPage
+public sealed partial class SettingsPage(
+    Workspace workspace, DesktopServices services, ToastState toasts, Action<Appearance> wear) : SectionPage
 {
     private readonly TextEditor _model = new();
     private readonly TextEditor _endpoint = new();
@@ -21,20 +21,29 @@ public sealed partial class SettingsPage(Workspace workspace, DesktopServices se
     {
         using (Content("Settings - CV Care"))
         {
-            using (Header("Settings", "What writes your CVs, and where your files are."))
-            {
-            }
+            Header("Settings", "How the app looks, what writes your CVs, and where your files are.").Dispose();
 
             using (Body("settings"))
             {
+                using (Panel("Appearance", "System goes light and dark with your computer."))
+                using (CurrentUi.Options("Theme"))
+                {
+                    foreach (Appearance appearance in Enum.GetValues<Appearance>())
+                    {
+                        Segment(
+                            appearance.ToString(),
+                            workspace.Preferences.Appearance == appearance,
+                            WearCommand(appearance),
+                            id: (int)appearance);
+                    }
+                }
+
                 Tailoring();
-                using (Panel(
-                    "Your data",
-                    "Saved here, encrypted with your system keyring. Keep that key to restore a backup. Exported files are readable.",
-                    Symbols.Folder))
+                using (Panel("Your data", "Encrypted with your system keyring. Keep that key to restore a backup."))
                 {
                     Text(services.DataPath).Small().Font(FontId.Monospace).Wrap()
-                        .PadX(12).PadY(10).Radius(Colors.Radius).Fill(Colors.Well);
+                        .PadX(14).PadY(12).Radius(Colors.Radius).Fill(Colors.Well);
+                    Text("Files you export are not encrypted.").Small().Muted().Wrap();
                 }
             }
         }
@@ -42,9 +51,9 @@ public sealed partial class SettingsPage(Workspace workspace, DesktopServices se
 
     private void Tailoring()
     {
-        using (Panel("Tailoring", "Which AI writes for you, or none at all.", Symbols.Sparkle))
+        using (Panel("Tailoring", "Which AI writes for you, or none at all."))
         {
-            using (Segmented(label: "Provider").WrapItems().AlignSelf(Align.Start))
+            using (CurrentUi.Options("Provider"))
             {
                 foreach (Provider provider in Enum.GetValues<Provider>())
                 {
@@ -54,23 +63,16 @@ public sealed partial class SettingsPage(Workspace workspace, DesktopServices se
 
             if (_choice == Provider.Offline)
             {
-                Text("Ranks your own words by relevance. No model, key or network request is needed.").Wrap();
+                Text("Ranks your own words by relevance. No model, key or network request is needed.").Muted().Wrap();
             }
             else
             {
                 Text("Tailoring sends the advert and relevant profile facts to this provider. "
                     + "Template design sends only your request and style settings.").Muted().Wrap();
-                using (Field("Model ID").FillWidth())
-                {
-                    TextField(_model).MinHeight(36);
-                }
-
+                Input("Model ID", _model);
                 if (Draft.Custom)
                 {
-                    using (Field("API base URL", null, "Include /v1. Use HTTPS or local loopback.").FillWidth())
-                    {
-                        TextField(_endpoint).MinHeight(36).OnChange(EndpointCommand);
-                    }
+                    Input("API base URL", _endpoint, "Include /v1. Use HTTPS or local loopback.").OnChange(EndpointCommand);
                 }
 
                 Credentials();
@@ -83,6 +85,17 @@ public sealed partial class SettingsPage(Workspace workspace, DesktopServices se
             }
         }
     }
+
+    private Element<Command> Input(string label, TextEditor editor, string? hint = null)
+    {
+        using (Field(label, null, hint, id: label).FillWidth())
+        {
+            return TextField(editor).MinHeight(36);
+        }
+    }
+
+    [Command]
+    private void Wear(Appearance appearance) => wear(appearance);
 
     [Command]
     private void Choose(Provider provider)

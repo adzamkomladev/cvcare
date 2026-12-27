@@ -36,6 +36,20 @@ internal sealed class ProfileForm(CareerProfile saved)
 
     public string? NameError { get; private set; }
 
+    /// <summary>The first entry that <see cref="Read"/> found something wrong in.</summary>
+    public object? Mistaken =>
+        NameError is not null ? null
+        : Roles.Find(role => role.HasError)
+        ?? Education.Find(entry => entry.HasError)
+        ?? (object?)Sections.Find(section => section.Error is not null);
+
+    public void Remove(object entry)
+    {
+        Roles.RemoveAll(role => role == entry);
+        Education.RemoveAll(education => education == entry);
+        Sections.RemoveAll(section => section == entry);
+    }
+
     /// <summary>The profile, or null with the errors set on what is wrong.</summary>
     public CareerProfile? Read()
     {
@@ -60,7 +74,8 @@ internal sealed class ProfileForm(CareerProfile saved)
             FormText.Of(Summary),
             [.. roles.OfType<Role>()],
             [.. education.OfType<Education>()],
-            ReadSkills()) { Sections = [.. sections.OfType<ProfileSection>()] };
+            ReadSkills())
+        { Sections = [.. sections.OfType<ProfileSection>()] };
     }
 
     // A skill keeps its id for as long as it keeps its name.

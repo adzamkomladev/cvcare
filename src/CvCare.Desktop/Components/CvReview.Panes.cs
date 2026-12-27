@@ -31,41 +31,66 @@ public sealed partial class CvReview
             Banner(NoticeKind.Warning, note).Id(note);
         }
 
-        int shown = cv.Matches.Count(match => match.Coverage is not Coverage.None);
-        using (Card(Axis.Column).AsPanel())
+        Score(cv);
+        foreach (RequirementMatch match in cv.Matches)
         {
-            using (Column().Gap(10))
+            Requirement(match);
+        }
+    }
+
+    private void Score(TailoredCv cv)
+    {
+        int all = cv.Matches.Count;
+        int strong = cv.ShownInFull;
+        int shown = cv.Shown;
+        float whole = _fresh || all == 0 ? float.PositiveInfinity : all;
+        if (_fresh)
+        {
+            // The ring starts empty and fills, so that the score is seen to be counted.
+            At(Now, SettledCommand);
+        }
+
+        using (Row(id: "score").Gap(24).ItemsCenter())
+        {
+            using (CurrentUi.Ring(116, Format($"{shown} of {all} asked for are shown"),
+                new Arc(Colors.Warning, shown / whole), new Arc(Colors.Success, strong / whole)))
             {
-                Text("What the job asks for").AsHeading();
-                Text($"Your profile shows evidence for {shown} of {cv.Matches.Count}.").Muted().Wrap();
-                Progress(cv.Matches.Count == 0 ? 0 : (float)shown / cv.Matches.Count).Height(6).Radius(3).Label("Asked for and shown");
+                Text($"{shown}").Role(Role.Decoration).AsTitle();
+                Text($"of {all}").Role(Role.Decoration).Small().Muted();
             }
 
-            foreach (RequirementMatch match in cv.Matches)
+            using (Column().Share().Gap(6))
             {
-                Requirement(match);
+                Text("What you can show").AsHeading();
+                Tally(Colors.Success, strong, "shown");
+                Tally(Colors.Warning, shown - strong, "partly shown");
+                Tally(Colors.Track, all - shown, "not in your profile");
             }
+        }
+    }
+
+    private void Tally(ColorF color, int count, string what)
+    {
+        using (Row(id: what).Gap(10).ItemsCenter())
+        {
+            Box(role: Role.Decoration).Size(8).KeepSize().Radius(4).Fill(color);
+            Text($"{count} {what}").Small().Muted().Wrap();
         }
     }
 
     private void Requirement(RequirementMatch match)
     {
-        using (Column(id: match.Requirement.Id.Value).Gap(4).PadTop(14).Border(new Edges(Top: 1), Colors.Border))
+        (string label, NoticeKind kind) = match.Coverage switch
         {
-            using (Row().Gap(8).ItemsStart().WrapItems())
+            Coverage.Strong => ("Shown", NoticeKind.Success),
+            Coverage.Partial => ("Partly", NoticeKind.Warning),
+            _ => ("Not shown", NoticeKind.Neutral),
+        };
+        using (Column(id: match.Requirement.Id.Value).Gap(4))
+        {
+            using (Row().Gap(12).ItemsStart())
             {
-                Text(match.Requirement.Quote).Bold().Wrap().Grow().MinWidth(140);
-                if (match.Requirement.Importance is Importance.NiceToHave)
-                {
-                    Badge("Nice to have", NoticeKind.Neutral);
-                }
-
-                (string label, NoticeKind kind) = match.Coverage switch
-                {
-                    Coverage.Strong => ("Shown", NoticeKind.Success),
-                    Coverage.Partial => ("Partly", NoticeKind.Warning),
-                    _ => ("Not shown", NoticeKind.Error),
-                };
+                Text(match.Requirement.Quote).Bold().Wrap().Grow();
                 Badge(label, kind);
             }
 
@@ -76,64 +101,54 @@ public sealed partial class CvReview
 
             if (match.Coverage is Coverage.None)
             {
-                Text("Not in your CV. If you do have this, add it to your profile.").Small().Muted().Wrap();
+                Text(match.Requirement.Importance is Importance.NiceToHave
+                    ? "Nice to have. If you do have it, add it to your profile."
+                    : "If you do have this, add it to your profile.").Small().Muted().Wrap();
             }
         }
     }
 
     private void Sources(TailoredCv cv)
     {
-        Checked();
+        using (Row(id: "checked").Gap(10).ItemsStart())
+        {
+            Icon(Symbols.Shield, role: Role.Decoration).Size(18).TextColor(Colors.Success);
+            Text("Each reworded line was checked against the facts under it. Read them through before you send your CV.")
+                .Muted().Wrap().Grow();
+        }
+
         if (cv.Summary.Count > 0)
         {
-            using (Card(Axis.Column, id: "summary").AsPanel())
-            {
-                Text("Profile").AsHeading();
-                Lines(cv.Summary);
-            }
+            Lines("summary", "Profile", cv.Summary);
         }
 
         foreach (CvRole role in cv.Roles)
         {
-            using (Card(Axis.Column, id: role.RoleId.Value).AsPanel())
-            {
-                Text($"{role.Title}, {role.Employer}").AsHeading();
-                Lines(role.Lines);
-            }
+            Lines(role.RoleId.Value, Format($"{role.Title}, {role.Employer}"), role.Lines);
         }
     }
 
-    private void Checked()
+    private void Lines(string id, ReadOnlySpan<char> title, IReadOnlyList<CvLine> lines)
     {
-        using (Row(id: "checked").Gap(10).ItemsStart().Pad(14).Radius(Colors.Radius).Fill(Colors.Tint(Colors.Success)))
+        using (Column(id: id).Gap(14))
         {
-            Icon(Symbols.Shield, role: Role.Decoration).Size(18).TextColor(Colors.Success);
-            Text("Each reworded line was checked against the facts under it. Read them through before you send your CV.")
-                .Small().Wrap().Grow();
-        }
-    }
-
-    private void Lines(IReadOnlyList<CvLine> lines)
-    {
-        for (int index = 0; index < lines.Count; index++)
-        {
-            CvLine line = lines[index];
-            bool tailored = line.Origin is LineOrigin.Tailored;
-            using (Column(id: index).Gap(6))
+            Text(title).AsHeading();
+            foreach ((int index, CvLine line) in lines.Index())
             {
-                using (Row().Gap(12).ItemsStart())
+                bool reworded = line.Origin is LineOrigin.Tailored;
+                using (Column(id: index).Gap(4))
                 {
-                    Text(line.Text).Wrap().Grow();
-                    Badge(tailored ? "Reworded" : "Your words", tailored ? NoticeKind.Info : NoticeKind.Neutral);
-                }
+                    using (Row().Gap(12).ItemsStart())
+                    {
+                        Text(line.Text).Wrap().Grow();
+                        Badge(reworded ? "Reworded" : "Your words", reworded ? NoticeKind.Info : NoticeKind.Neutral);
+                    }
 
-                if (tailored)
-                {
-                    using (Column().Gap(4).PadStart(10).Border(new Edges(Start: 2), Colors.App<Shades>().AccentEdge))
+                    if (reworded)
                     {
                         foreach (Citation citation in line.Evidence)
                         {
-                            Text(citation.Text).Id(citation.Id.Value).Small().Muted().Wrap();
+                            Text($"From: {citation.Text}").Id(citation.Id.Value).Small().Muted().Wrap();
                         }
                     }
                 }
@@ -143,19 +158,15 @@ public sealed partial class CvReview
 
     private void KeptOut(TailoredCv cv)
     {
-        if (cv.Rejected.Count == 0)
+        Text(cv.Rejected.Count == 0
+            ? "Nothing was kept out. All the AI wrote is backed up by your profile."
+            : "The AI wrote these, and your profile doesn't back them up. None of them are in your CV.").Muted().Wrap();
+        foreach ((int index, RejectedClaim line) in cv.Rejected.Index())
         {
-            Text("Nothing was kept out. All the AI wrote is backed up by your profile.").Muted().Wrap();
-            return;
-        }
-
-        Text("The AI wrote these, and your profile doesn't back them up. None of them are in your CV.").Muted().Wrap();
-        for (int index = 0; index < cv.Rejected.Count; index++)
-        {
-            using (Card(Axis.Column, id: index).AsPanel().Gap(6))
+            using (Column(id: index).Gap(6))
             {
-                Text(cv.Rejected[index].Text).Bold().Wrap();
-                foreach (string reason in cv.Rejected[index].Reasons)
+                Text(line.Text).Bold().Wrap();
+                foreach (string reason in line.Reasons)
                 {
                     Text(reason).Id(reason).Small().Muted().Wrap();
                 }

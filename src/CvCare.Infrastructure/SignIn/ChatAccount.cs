@@ -32,23 +32,26 @@ public sealed class ChatAccount(HttpClient http) : IChatAccount
                     await RevokeAsync(existing, token);
                 }
 
-                return new AccountState(false, "Signed out", []);
+                return new AccountState("Signed out", []);
             }
 
             if (await BrowserGrant.RequestAsync(existing, token) is not { } pending)
             {
-                return new AccountState(false, "Sign-in cancelled or callback invalid.", []);
+                return new AccountState("Sign-in cancelled or callback invalid.", []);
             }
 
             Grant? grant = await GrantAsync(new()
             {
-                ["client_id"] = pending.Client, ["code"] = pending.Code, ["grant_type"] = "authorization_code",
-                ["code_verifier"] = pending.Verifier, ["redirect_uri"] = pending.Redirect,
+                ["client_id"] = pending.Client,
+                ["code"] = pending.Code,
+                ["grant_type"] = "authorization_code",
+                ["code_verifier"] = pending.Verifier,
+                ["redirect_uri"] = pending.Redirect,
             }, token);
             if (grant is not { IdToken.Length: > 0, AccessToken.Length: > 0, RefreshToken.Length: > 0, ExpiresIn: > 0 }
                 || grant.Scope?.Split(' ').Contains(Permission) != true)
             {
-                return new AccountState(false, "Check your ChatGPT plan and allow plan usage during sign-in.", []);
+                return new AccountState("Check your ChatGPT plan and allow plan usage during sign-in.", []);
             }
 
             using JsonDocument keys = await GetAsync(Auth + "/.well-known/jwks.json", null, token);
@@ -56,7 +59,7 @@ public sealed class ChatAccount(HttpClient http) : IChatAccount
                 keys.RootElement, DateTimeOffset.UtcNow);
             if (string.IsNullOrEmpty(subject) || (existing is not null && subject != existing.Subject))
             {
-                return new AccountState(false, "Couldn't verify the selected ChatGPT account.", []);
+                return new AccountState("Couldn't verify the selected ChatGPT account.", []);
             }
 
             SessionVault.Save(new Session(pending.Client, subject, grant.AccessToken, grant.RefreshToken,
@@ -65,13 +68,13 @@ public sealed class ChatAccount(HttpClient http) : IChatAccount
             string[] models = [.. catalog.RootElement.GetProperty("models").EnumerateArray()
                 .Where(m => m.GetProperty("visibility").GetString() == "list")
                 .Select(m => m.GetProperty("slug").GetString()).OfType<string>().Take(20)];
-            return new AccountState(true, "Connected. Choose a model and apply settings.", models);
+            return new AccountState("Connected. Choose a model and apply settings.", models);
         }
         catch (Exception e) when (e is HttpRequestException or IOException or JsonException or StorageException
             or InvalidOperationException or KeyNotFoundException or Win32Exception or OperationCanceledException
             or SocketException or HttpListenerException or PlatformNotSupportedException)
         {
-            return new AccountState(false, "Couldn't complete the request. Check the browser, connection and keyring.", []);
+            return new AccountState("Couldn't complete the request. Check the browser, connection and keyring.", []);
         }
         finally
         {
@@ -92,7 +95,9 @@ public sealed class ChatAccount(HttpClient http) : IChatAccount
 
             Grant? renewal = await GrantAsync(new()
             {
-                ["client_id"] = session.Client, ["grant_type"] = "refresh_token", ["refresh_token"] = session.Refresh,
+                ["client_id"] = session.Client,
+                ["grant_type"] = "refresh_token",
+                ["refresh_token"] = session.Refresh,
             }, cancellation);
             if (renewal is not { AccessToken.Length: > 0, ExpiresIn: > 0 }
                 || renewal.Scope?.Split(' ').Contains(Permission) == false)
@@ -102,7 +107,8 @@ public sealed class ChatAccount(HttpClient http) : IChatAccount
 
             SessionVault.Save(session with
             {
-                Access = renewal.AccessToken, Refresh = renewal.RefreshToken ?? session.Refresh,
+                Access = renewal.AccessToken,
+                Refresh = renewal.RefreshToken ?? session.Refresh,
                 Expires = DateTimeOffset.UtcNow.AddSeconds(renewal.ExpiresIn),
             });
             return renewal.AccessToken;
@@ -146,7 +152,9 @@ public sealed class ChatAccount(HttpClient http) : IChatAccount
 
         using FormUrlEncodedContent body = new(new Dictionary<string, string>
         {
-            ["client_id"] = session.Client, ["token"] = session.Refresh, ["token_type_hint"] = "refresh_token",
+            ["client_id"] = session.Client,
+            ["token"] = session.Refresh,
+            ["token_type_hint"] = "refresh_token",
         });
         using HttpResponseMessage response = await http.PostAsync(address, body, cancellation);
         response.EnsureSuccessStatusCode();

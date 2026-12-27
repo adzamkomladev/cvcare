@@ -7,11 +7,7 @@ namespace CvCare.Desktop.Studio;
 public sealed partial class StudioPage
 {
     [Command]
-    private void Copy()
-    {
-        SetClipboard(Editions.Markdown(_form.Read()));
-        toasts.Show("Markdown copied", NoticeKind.Success);
-    }
+    private void Copy() => Copy(Editions.Markdown(_form.Read()));
 
     [Command]
     private async void Export()

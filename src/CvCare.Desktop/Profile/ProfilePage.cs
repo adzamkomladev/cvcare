@@ -8,7 +8,8 @@ namespace CvCare.Desktop.Profile;
 
 /// <summary>Where the candidate says what is true about them. Every CV is made from what is here and nothing
 /// else.</summary>
-public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, IResumeReader imports) : SectionPage
+public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, IResumeReader imports, Action<Section> open)
+    : SectionPage
 {
     private ProfileForm _form = new(CareerProfile.Empty);
     private bool _edited;
@@ -19,65 +20,47 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
     public void ShowSaved()
     {
         _form = new ProfileForm(workspace.Profile);
-        _edited = false;
-        _imported = false;
+        _open = null;
+        _edited = _imported = false;
+        Measure();
     }
 
     protected override void Render()
     {
         using (Content("Profile - CV Care").OnFileDrop(DropCommand))
         {
+            using (Header("Profile", "What is true about you. Every CV is made from this, and nothing else."))
+            {
+                if (workspace.ProfileProblem is null && !_importing)
+                {
+                    Button(Symbols.Import, "Import CV", ImportCommand, ButtonKind.Ghost);
+                    Button("Save", SaveCommand, ButtonKind.Primary).Bold().Shortcut(Keys.S, KeyModifiers.Ctrl)
+                        .Disabled(!_edited || _saving);
+                }
+            }
+
             if (workspace.ProfileProblem is { } problem)
             {
-                using (Header("Profile", "What is true about you."))
-                {
-                }
-
                 using (Body("problem"))
                 {
                     Banner(NoticeKind.Error, problem);
-                    Text("Repair or move that file, then open CV Care again. Until then the profile can't be changed.")
-                        .Wrap();
-                }
-
-                return;
-            }
-
-            using (Header("Profile", "What is true about you. Every CV is made from this, and nothing else."))
-            {
-                if (_edited)
-                {
-                    Text("Not saved yet").Small().Muted();
-                }
-
-                if (!_importing)
-                {
-                    Button(Symbols.Import, "Import CV", ImportCommand);
-                    Button("Save", SaveCommand, ButtonKind.Primary).Bold().Disabled(!_edited || _saving);
+                    Text("Repair or move that file, then open CV Care again. Until then the profile can't be changed.").Wrap();
                 }
             }
-
-            if (_importing)
+            else if (_importing)
             {
                 ImportPanel();
-                return;
             }
-
-            Parts();
-            using (TabPanel(id: (int)_part, label: "Part").Grow())
+            else
             {
-                using (Body("profile"))
-                {
-                    ImportNotice();
-                    OpenPart();
-                }
+                Parts();
             }
         }
     }
 
     private void About()
     {
-        using (Panel("Contact", "Shown at the top of your CV. The AI never changes these.", Symbols.Person))
+        using (Panel("Contact", "Goes at the top of your CV. The AI never changes it."))
         {
             using (Pair("name"))
             {
@@ -106,9 +89,9 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
 
     private void Skills()
     {
-        using (Panel("Skills", "The tools, languages and abilities you'd be happy to be asked about.", Symbols.Sparkle))
+        using (Panel("Skills", "The tools, languages and abilities you'd be happy to be asked about."))
         {
-            Lines("Your skills", _form.Skills, "One a line", height: 240);
+            Lines("Your skills", _form.Skills, "One a line", height: 260);
         }
     }
 
@@ -124,7 +107,7 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
     {
         if (_form.Read() is not { } profile)
         {
-            _part = PartToMend();
+            ShowWhatToMend();
             toasts.Show("Some fields need another look", NoticeKind.Error);
             return;
         }
@@ -134,6 +117,7 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
         try
         {
             await workspace.SaveProfileAsync(profile, CancellationToken.None);
+            Measure();
             if (_revision == revision)
             {
                 _edited = _imported = false;

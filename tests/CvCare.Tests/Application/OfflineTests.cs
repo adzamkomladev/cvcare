@@ -25,7 +25,7 @@ public sealed class OfflineTests
         if (result is TailoredJob job)
         {
             Assert.Equal(["Kubernetes", "Go"], job.Cv.Skills.Select(skill => skill.Name));
-            Assert.DoesNotContain("Terraform", MarkdownCv.Render(job.Cv));
+            Assert.DoesNotContain("Terraform", Editions.Markdown(job.Cv));
             Assert.Contains(job.Cv.Matches, match => match.Coverage == Coverage.None
                 && match.Requirement.Importance == Importance.NiceToHave);
             Assert.All(job.Cv.Roles.SelectMany(role => role.Lines), line =>
@@ -44,14 +44,14 @@ public sealed class OfflineTests
     [Fact]
     public void Check_in_excludes_known_tools_and_preserves_technical_punctuation()
     {
-        string[] terms = OfflineTailor.MissingSkills(Sample.Profile, "Run Kubernetes with C# and C++ or .NET.");
+        string[] terms = OfflineTailor.MissingSkills(Sample.Profile, "Run Kubernetes with C# and C++ or .NET wanted.");
         Assert.Equal(["C++", ".NET"], terms);
         Assert.False(JobTerms.Contains("JavaScript", "Java"));
         Assert.False(JobTerms.Contains("C++", "C"));
     }
 
     [Fact]
-    public void Custom_sections_are_citable_and_appear_in_both_exports()
+    public void Custom_sections_are_citable_and_appear_in_every_style()
     {
         CareerProfile profile = Sample.Profile with
         {
@@ -59,7 +59,7 @@ public sealed class OfflineTests
         };
         Assert.Equal("German B2", FactBook.From(profile)[new FactId("f1")]?.Text);
         TailoredCv cv = OfflineTailor.General(profile);
-        Assert.Contains("German B2", MarkdownCv.Render(cv));
+        Assert.Contains("German B2", Editions.Markdown(cv));
         Assert.Contains("German B2", Editions.Markdown(Editions.Create(cv, PaperStyle.Modern)));
     }
 

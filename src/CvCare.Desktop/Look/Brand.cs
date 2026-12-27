@@ -14,6 +14,9 @@ internal static class Brand
 
     public static ImageSource Logo(bool dark) => dark ? OnDark : OnLight;
 
+    /// <summary>The folded page with its heart, on its own.</summary>
+    public static ImageSource Mark { get; } = ImageSource.FromEncoded(Icon());
+
     /// <summary>The window's icon.</summary>
     public static byte[] Icon() => Read("cv-care-app.svg");
 

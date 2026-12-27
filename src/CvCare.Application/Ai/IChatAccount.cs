@@ -1,6 +1,6 @@
 namespace CvCare.Application.Ai;
 
-public sealed record AccountState(bool Connected, string Message, IReadOnlyList<string> Models);
+public sealed record AccountState(string Message, IReadOnlyList<string> Models);
 
 public interface IChatAccount
 {

@@ -16,6 +16,8 @@ public sealed partial class ApplicationsPage(
     private JobApplicationId? _openId;
     private JobApplicationId? _doomedId;
 
+    protected override bool Wide => Find(_openId) is not null;
+
     protected override void Render()
     {
         using (Content("Applications - CV Care"))
@@ -54,29 +56,16 @@ public sealed partial class ApplicationsPage(
 
     private void Details(JobApplication application)
     {
-        using (HeaderBar())
+        using (Header(application.Brief.Title, application.Brief.Company, back: BackCommand))
         {
-            Button(Icons.Back, "Back", BackCommand);
-            using (Column().Grow().MinWidth(TitleWidth).Gap(3))
-            {
-                Text(application.Brief.Title).AsTitle();
-                if (application.Brief.Company.Length > 0)
-                {
-                    Text(application.Brief.Company).Muted().Wrap();
-                }
-            }
-
-            using (Row(id: "actions").Gap(12).ItemsCenter().Bold())
-            {
-                Button(Icons.Copy, Below(Stacked) ? "Copy" : "Copy as Markdown", CopyCommand, label: "Copy as Markdown");
-                Button(Symbols.Bin, AskDeleteCommand(application.Id.Value), label: "Delete").Tooltip("Delete");
-                Button("Edit and export", EditCommand(application), ButtonKind.Primary).Bold();
-            }
+            Button(Symbols.Bin, AskDeleteCommand(application.Id.Value), ButtonKind.Ghost, label: "Delete").Tooltip("Delete");
+            CopyButton(CopyCommand);
+            Button("Edit and export", EditCommand(application), ButtonKind.Primary).Bold();
         }
 
-        using (Row(id: "bar").PadX(12).PadTop(4).Gap(12).ItemsCenter().BorderBottom(1, Colors.Border))
+        using (Bar())
         {
-            using (Tabs(label: "Application").Grow())
+            using (CurrentUi.TabStrip("Application").Grow())
             {
                 Tab("CV", _part is Part.Cv, ShowCommand(Part.Cv), id: (int)Part.Cv);
                 Tab("Details", _part is Part.Details, ShowCommand(Part.Details), id: (int)Part.Details);
@@ -86,7 +75,7 @@ public sealed partial class ApplicationsPage(
             Select(_status, Statuses, MovedCommand, label: "Status").Width(150);
         }
 
-        using (TabPanel(id: (int)_part, label: "Application").Grow())
+        using (TabPanel(id: (int)_part, label: "Application").Grow().Morph("part").Transition(Moves.Part(_onwards)))
         {
             OpenPart(application);
         }
@@ -103,8 +92,7 @@ public sealed partial class ApplicationsPage(
     {
         if (Find(_openId) is { } application)
         {
-            SetClipboard(application.Edition is { } draft ? Editions.Markdown(draft) : MarkdownCv.Render(application.Cv));
-            toasts.Show("Copied", NoticeKind.Success);
+            Copy(application.Edition is { } draft ? Editions.Markdown(draft) : Editions.Markdown(application.Cv));
         }
     }
 

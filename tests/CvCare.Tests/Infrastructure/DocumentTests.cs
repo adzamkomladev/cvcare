@@ -92,7 +92,7 @@ public sealed class DocumentTests : IDisposable
     {
         DataFolder data = _folder.Data with { Cipher = new DocumentCipher(new FakeKeys(Convert.ToBase64String(new byte[32]))) };
         using CvCare.Application.Workspace workspace = new(new ProfileStore(data), new ApplicationStore(data),
-            TimeProvider.System, new PreferencesStore(data));
+            new PreferencesStore(data), TimeProvider.System);
         CvDocument draft = Editions.Create(Sample.Cv, PaperStyle.Modern);
         await workspace.UpdateAsync(p => p with { General = draft, Templates = [new Template("Mine", draft.Style)] }, Token);
         JobApplication job = await workspace.TrackAsync(new JobPosting("Advert"), new TailoredJob(Sample.Brief, Sample.Cv), Token);

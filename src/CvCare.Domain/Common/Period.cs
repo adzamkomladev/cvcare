@@ -7,8 +7,6 @@ public readonly record struct Period(DateOnly Start, DateOnly? End)
 {
     private const string MonthFormat = "yyyy-MM";
 
-    public bool IsCurrent => End is null;
-
     public override string ToString() => $"{Label(Start)} – {(End is { } end ? Label(end) : "Present")}";
 
     /// <summary>Reads two <c>yyyy-MM</c> months; an empty end is "present". Null when either can't be read, or the

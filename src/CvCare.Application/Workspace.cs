@@ -7,41 +7,13 @@ using CvCare.Domain.Profiles;
 
 namespace CvCare.Application;
 
-/// <summary>What the user is working with: their profile and applications, in memory and in step with what is saved.
-/// Memory changes only once a save has succeeded. Used from one thread.</summary>
-public sealed class Workspace(IProfileStore profiles, IApplicationStore store, TimeProvider time,
-    IPreferencesStore? settings = null) : IDisposable
+/// <summary>What the user is working with: their profile, applications and preferences, in memory and in step with what
+/// is saved. Memory changes only once a save has succeeded. Used from one thread.</summary>
+public sealed class Workspace(
+    IProfileStore profiles, IApplicationStore store, IPreferencesStore settings, TimeProvider time) : IDisposable
 {
-    private readonly SemaphoreSlim _writes = new(1, 1);
-
-    public void Dispose() => _writes.Dispose();
-
-    public Preferences Preferences { get; private set; } = new();
-    public string? PreferencesProblem { get; private set; }
-
-    public async Task UpdateAsync(Func<Preferences, Preferences> change, CancellationToken cancellation)
-    {
-        if (PreferencesProblem is { } problem)
-        {
-            throw new StorageException(problem);
-        }
-
-        await _writes.WaitAsync(cancellation);
-        try
-        {
-            Preferences next = change(Preferences);
-            if (settings is not null)
-            {
-                await settings.SaveAsync(next, cancellation);
-            }
-
-            Preferences = next;
-        }
-        finally
-        {
-            _writes.Release();
-        }
-    }
+    // One change at a time, so that each starts from what the last one saved.
+    private readonly SemaphoreSlim _turn = new(1, 1);
 
     public CareerProfile Profile { get; private set; } = CareerProfile.Empty;
 
@@ -55,53 +27,48 @@ public sealed class Workspace(IProfileStore profiles, IApplicationStore store, T
     /// <summary>What couldn't be read of the applications, a line each.</summary>
     public IReadOnlyList<string> ApplicationProblems { get; private set; } = [];
 
+    public Preferences Preferences { get; private set; } = new();
+
+    /// <summary>Why the preferences couldn't be read. They can't be saved while this is set, as with the
+    /// profile.</summary>
+    public string? PreferencesProblem { get; private set; }
+
+    public void Dispose() => _turn.Dispose();
+
     public async Task LoadAsync(CancellationToken cancellation)
     {
-        if (settings is not null)
-        {
-            try
-            {
-                Preferences = await settings.LoadAsync(cancellation);
-                PreferencesProblem = null;
-            }
-            catch (StorageException problem)
-            {
-                PreferencesProblem = problem.Message;
-            }
-        }
-
-        try
-        {
-            Profile = await profiles.LoadAsync(cancellation);
-            ProfileProblem = null;
-        }
-        catch (StorageException problem)
-        {
-            ProfileProblem = problem.Message;
-        }
-
-        try
+        PreferencesProblem = await ProblemOf(async () => Preferences = await settings.LoadAsync(cancellation));
+        ProfileProblem = await ProblemOf(async () => Profile = await profiles.LoadAsync(cancellation));
+        string? problem = await ProblemOf(async () =>
         {
             ApplicationList list = await store.ListAsync(cancellation);
             Applications = list.Applications;
             ApplicationProblems = [.. list.Unreadable.Select(path => $"{path} couldn't be read.")];
-        }
-        catch (StorageException problem)
+        });
+        if (problem is not null)
         {
-            ApplicationProblems = [problem.Message];
+            ApplicationProblems = [problem];
         }
     }
 
     /// <exception cref="StorageException">It couldn't be saved.</exception>
     public async Task SaveProfileAsync(CareerProfile profile, CancellationToken cancellation)
     {
-        if (ProfileProblem is { } problem)
-        {
-            throw new StorageException(problem);
-        }
-
+        RefuseWhile(ProfileProblem);
         await profiles.SaveAsync(profile, cancellation);
         Profile = profile;
+    }
+
+    /// <exception cref="StorageException">They couldn't be saved.</exception>
+    public Task UpdateAsync(Func<Preferences, Preferences> change, CancellationToken cancellation)
+    {
+        RefuseWhile(PreferencesProblem);
+        return InTurnAsync(async () =>
+        {
+            Preferences next = change(Preferences);
+            await settings.SaveAsync(next, cancellation);
+            Preferences = next;
+        }, cancellation);
     }
 
     /// <summary>Starts tracking an application for a job a CV was made for.</summary>
@@ -115,43 +82,64 @@ public sealed class Workspace(IProfileStore profiles, IApplicationStore store, T
     }
 
     /// <exception cref="StorageException">It couldn't be saved.</exception>
-    public Task MoveAsync(JobApplicationId id, ApplicationStatus status, CancellationToken cancellation) =>
-        ChangeAsync(id, current => current.Status == status ? current : current.MoveTo(status, time.GetUtcNow()), cancellation);
+    public Task MoveAsync(JobApplicationId id, ApplicationStatus status, CancellationToken cancellation) => ChangeAsync(
+        id, current => current.Status == status ? current : current.MoveTo(status, time.GetUtcNow()), cancellation);
 
-    public async Task ChangeAsync(JobApplicationId id, Func<JobApplication, JobApplication> change,
-        CancellationToken cancellation)
-    {
-        await _writes.WaitAsync(cancellation);
-        try
+    /// <summary>Changes an application, if it is still there and the change makes a difference.</summary>
+    /// <exception cref="StorageException">It couldn't be saved.</exception>
+    public Task ChangeAsync(
+        JobApplicationId id, Func<JobApplication, JobApplication> change, CancellationToken cancellation) =>
+        InTurnAsync(async () =>
         {
-            if (Applications.FirstOrDefault(application => application.Id == id) is not { } current
-                || change(current) is not { } edited || edited == current)
+            JobApplication? current = Applications.FirstOrDefault(application => application.Id == id);
+            if (current is null || change(current) is var changed && changed == current)
             {
                 return;
             }
 
-            JobApplication moved = edited with { UpdatedAt = time.GetUtcNow() };
-            await store.SaveAsync(moved, cancellation);
-            Applications = [moved, .. Applications.Where(application => application.Id != id)];
+            changed = changed with { UpdatedAt = time.GetUtcNow() };
+            await store.SaveAsync(changed, cancellation);
+            Applications = [changed, .. Applications.Where(application => application.Id != id)];
+        }, cancellation);
+
+    /// <exception cref="StorageException">It couldn't be deleted.</exception>
+    public Task DeleteAsync(JobApplicationId id, CancellationToken cancellation) => InTurnAsync(async () =>
+    {
+        await store.DeleteAsync(id, cancellation);
+        Applications = [.. Applications.Where(application => application.Id != id)];
+    }, cancellation);
+
+    private async Task InTurnAsync(Func<Task> change, CancellationToken cancellation)
+    {
+        await _turn.WaitAsync(cancellation);
+        try
+        {
+            await change();
         }
         finally
         {
-            _writes.Release();
+            _turn.Release();
         }
     }
 
-    /// <exception cref="StorageException">It couldn't be deleted.</exception>
-    public async Task DeleteAsync(JobApplicationId id, CancellationToken cancellation)
+    private static async Task<string?> ProblemOf(Func<Task> load)
     {
-        await _writes.WaitAsync(cancellation);
         try
         {
-            await store.DeleteAsync(id, cancellation);
-            Applications = [.. Applications.Where(application => application.Id != id)];
+            await load();
+            return null;
         }
-        finally
+        catch (StorageException problem)
         {
-            _writes.Release();
+            return problem.Message;
+        }
+    }
+
+    private static void RefuseWhile(string? problem)
+    {
+        if (problem is not null)
+        {
+            throw new StorageException(problem);
         }
     }
 }

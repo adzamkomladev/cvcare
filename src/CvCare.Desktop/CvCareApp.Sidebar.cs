@@ -1,3 +1,4 @@
+using CvCare.Desktop.Components;
 using CvCare.Desktop.Look;
 
 namespace CvCare.Desktop;
@@ -6,55 +7,60 @@ namespace CvCare.Desktop;
 public sealed partial class CvCareApp
 {
     private const float Cramped = 620;
-    private const float LogoHeight = 38;
 
     private void Sidebar()
     {
-        using (Column(id: "sidebar").Width(232).KeepSize().PadX(12).PadY(20)
-            .Fill(Colors.App<Shades>().Quiet).Border(new Edges(End: 1), Colors.Border))
+        using (Column(id: "sidebar").Width(220).KeepSize().PadX(14).PadTop(8).PadBottom(10))
         {
-            using (Row().PadX(8).PadBottom(20))
+            using (CurrentUi.TabStrip("Sections", Axis.Column))
             {
-                Image(Brand.Logo(Colors.IsDark), label: Brand.Name).Size(LogoHeight * Brand.LogoShape, LogoHeight);
-            }
-
-            using (Tabs(TabLook.Sidebar, label: "Sections").Gap(4))
-            {
-                Sections(sidebar: true);
+                Sections();
             }
 
             Spacer();
-            using (Row().Gap(8).ItemsCenter().PadX(10).PadTop(14).Border(new Edges(Top: 1), Colors.Border))
+            Privacy();
+        }
+    }
+
+    // Where the user's files are and that they are safe there. It leads to the page that says more.
+    private void Privacy()
+    {
+        using (Row(id: "privacy", role: Role.Button, label: "Your files are encrypted. See where they are")
+            .OnClick(OpenCommand(Section.Settings)).Gap(12).ItemsCenter().PadX(14).PadY(12).Radius(Colors.CardRadius)
+            .Fill(Colors.Surface).Border(1, Colors.Border).HoverFill(Colors.Well))
+        {
+            Icon(Symbols.Shield, role: Role.Decoration).Size(22).KeepSize().TextColor(Colors.Success);
+            using (Column().Share().Gap(1))
             {
-                Box().Size(7).Radius(4).Fill(Colors.Success);
-                Text("Encrypted on this computer").Caption().Muted().Wrap().Grow();
+                Text("Encrypted").Small().Bold();
+                Text("Kept on this computer").Caption().Muted().Wrap();
             }
         }
     }
 
-    private void Sections(bool sidebar)
+    private void Tabs()
+    {
+        using (Row(id: "tabs").PadX(20).PadY(8))
+        {
+            using (CurrentUi.TabStrip("Sections"))
+            {
+                Sections();
+            }
+        }
+    }
+
+    private void Sections()
     {
         bool cramped = Below(Cramped);
         foreach (Section section in Enum.GetValues<Section>())
         {
-            bool open = _section == section;
-            int count = section is Section.Applications ? _workspace.Applications.Count : 0;
-            Element<Command> tab = Tab(
+            Tab(
                 cramped ? ShortNameOf(section) : NameOf(section),
-                open,
+                _section == section,
                 OpenCommand(section),
                 cramped ? null : IconOf(section),
-                count,
+                section is Section.Applications ? _workspace.Applications.Count : 0,
                 id: (int)section);
-            if (sidebar)
-            {
-                tab.Border(1, open ? Colors.App<Shades>().AccentEdge : ColorF.Transparent);
-            }
-
-            if (sidebar && open)
-            {
-                tab.Fill(Colors.App<Shades>().AccentSoft).HoverFill(Colors.App<Shades>().AccentSoft);
-            }
         }
     }
 

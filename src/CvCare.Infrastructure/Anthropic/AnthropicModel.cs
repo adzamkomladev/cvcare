@@ -63,11 +63,8 @@ public sealed class AnthropicModel(HttpClient http, IApiKeyStore keys, Anthropic
             await using Stream body = await response.Content.ReadAsStreamAsync(either.Token);
             return (await ReplyReader.ReadAsync(body, () => silence.CancelAfter(options.Silence), either.Token), null);
         }
-        catch (Exception problem) when (problem is HttpRequestException or IOException or JsonException)
-        {
-            return (Failures.ConnectionLost(), null);
-        }
-        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+        catch (Exception problem) when (problem is HttpRequestException or IOException or JsonException
+            || (problem is OperationCanceledException && !cancellation.IsCancellationRequested))
         {
             return (Failures.ConnectionLost(), null);
         }

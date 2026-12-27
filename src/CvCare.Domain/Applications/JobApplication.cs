@@ -35,7 +35,6 @@ public sealed record JobApplication(
         this with
         {
             Status = status,
-            UpdatedAt = now,
             AppliedOn = status == ApplicationStatus.Applied && AppliedOn is null
                 ? DateOnly.FromDateTime(now.DateTime) : AppliedOn,
         };

@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using CvCare.Application.Ports;
 using CvCare.Desktop.Look;
 
 namespace CvCare.Tests.Desktop;
@@ -14,7 +15,7 @@ public sealed class BrandTests
     {
         using JsonDocument tokens = JsonDocument.Parse(File.ReadAllText(TokensFile()));
         JsonElement kit = tokens.RootElement.GetProperty(mode);
-        Theme theme = Palette.System.Resolve(mode == "dark" ? SystemTheme.Dark : SystemTheme.Light);
+        Theme theme = Palette.For(Appearance.System).Resolve(mode == "dark" ? SystemTheme.Dark : SystemTheme.Light);
 
         Assert.Equal(Named(kit, "canvas"), theme.Background);
         Assert.Equal(Named(kit, "surface"), theme.Surface);

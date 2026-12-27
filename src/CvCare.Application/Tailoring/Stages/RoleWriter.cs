@@ -19,7 +19,7 @@ internal sealed class RoleWriter(StageRunner runner, ClaimGrounder grounder)
     {
         if (role.Achievements.Count == 0)
         {
-            return new WrittenRole(ToCvRole(role, []), [], null);
+            return new WrittenRole(CvRole.Of(role, []), [], null);
         }
 
         Fact[] citable =
@@ -32,14 +32,14 @@ internal sealed class RoleWriter(StageRunner runner, ClaimGrounder grounder)
             StageOutput<ClaimsAnswer>(var answer) => FromClaims(role, await grounder.GroundAsync(
                 answer.Claims, citable, claim => checker.Check(claim, role), cancellation)),
             AiFailure failure => new WrittenRole(
-                ToCvRole(role, Originals(role.Achievements)),
+                CvRole.Of(role, role.Achievements.Select(CvLine.Of)),
                 [],
                 $"{role.Title} at {role.Employer} is in your own words: {failure.Message}"),
         };
     }
 
     private static WrittenRole FromClaims(Role role, GroundedClaims grounded) => new(
-        ToCvRole(role, WithOriginals(role, grounded)), [.. grounded.Rejected.Select(rejected => rejected.Why)], null);
+        CvRole.Of(role, WithOriginals(role, grounded)), [.. grounded.Rejected.Select(rejected => rejected.Why)], null);
 
     // Where a claim was refused, what it was about goes in as the candidate wrote it, unless another line covers it.
     private static CvLine[] WithOriginals(Role role, GroundedClaims grounded)
@@ -48,16 +48,7 @@ internal sealed class RoleWriter(StageRunner runner, ClaimGrounder grounder)
         IEnumerable<Achievement> dropped = role.Achievements.Where(achievement =>
             !covered.Contains(achievement.Id.Value)
             && grounded.Rejected.Any(rejected => rejected.Claim.FactIds.Contains(achievement.Id)));
-        CvLine[] lines = [.. grounded.Lines, .. Originals(dropped)];
-        return lines.Length > 0 ? lines : Originals(role.Achievements);
+        CvLine[] lines = [.. grounded.Lines, .. dropped.Select(CvLine.Of)];
+        return lines.Length > 0 ? lines : [.. role.Achievements.Select(CvLine.Of)];
     }
-
-    private static CvLine[] Originals(IEnumerable<Achievement> achievements) =>
-    [
-        .. achievements.Select(achievement =>
-            new CvLine(achievement.Text, LineOrigin.Original, [new Citation(achievement.Id, achievement.Text)])),
-    ];
-
-    private static CvRole ToCvRole(Role role, IReadOnlyList<CvLine> lines) =>
-        new(role.Id, role.Title, role.Employer, role.Location, role.Period, lines);
 }

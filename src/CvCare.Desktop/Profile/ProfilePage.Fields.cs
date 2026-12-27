@@ -22,7 +22,7 @@ public sealed partial class ProfilePage
     {
         using (Field(label, null, hint, id: label).FillWidth())
         {
-            TextField(editor).MinHeight(height).OnChange(EditedCommand);
+            TextField(editor).MinHeight(height).PadY(10).OnChange(EditedCommand);
         }
     }
 }

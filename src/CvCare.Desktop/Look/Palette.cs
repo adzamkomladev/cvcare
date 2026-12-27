@@ -1,3 +1,5 @@
+using CvCare.Application.Ports;
+
 namespace CvCare.Desktop.Look;
 
 /// <summary>The brand's colours: burgundy to act on, coral for small touches, and a warm, quiet page around the CV.
@@ -8,8 +10,15 @@ internal static class Palette
     private static readonly ColorF LightInk = ColorF.FromRgb(0x271A20);
     private static readonly ColorF DarkInk = ColorF.FromRgb(0xFFF8F0);
 
-    /// <summary>Light or dark, as the system is.</summary>
-    public static Theme System { get; } = Theme.Follow(Shape(Light()), Shape(Dark()));
+    private static readonly Theme Day = Shape(Light());
+    private static readonly Theme Night = Shape(Dark());
+
+    public static Theme For(Appearance appearance) => appearance switch
+    {
+        Appearance.Light => Day,
+        Appearance.Dark => Night,
+        _ => Theme.Follow(Day, Night),
+    };
 
     private static Theme Light() => Theme.Light with
     {
@@ -39,7 +48,6 @@ internal static class Palette
         AppColors = new Shades(
             Quiet: ColorF.FromRgb(0xF5EFED),
             AccentSoft: ColorF.FromRgb(0xFFE1DC),
-            AccentEdge: Coral.WithAlpha(0.45f),
             PaperShadow: new BoxShadow(0, 4, 22, LightInk.WithAlpha(0.10f))),
     };
 
@@ -67,9 +75,8 @@ internal static class Palette
         Tooltip = DarkInk,
         TooltipText = LightInk,
         AppColors = new Shades(
-            Quiet: ColorF.FromRgb(0x231F22),
+            Quiet: ColorF.FromRgb(0x191619),
             AccentSoft: ColorF.FromRgb(0x49202B),
-            AccentEdge: Coral.WithAlpha(0.45f),
             PaperShadow: new BoxShadow(0, 4, 22, ColorF.FromRgb(0x000000).WithAlpha(0.40f))),
     };
 
@@ -81,12 +88,12 @@ internal static class Palette
         CaptionSize = 12,
         HeadingSize = 20,
         TitleSize = 28,
+        KeyCaps = true,
     };
 }
 
 /// <summary>The app's own colours beside the theme's.</summary>
-/// <param name="Quiet">Behind what frames the page: the sidebar, an empty page, the desk a sheet of paper lies on.</param>
-/// <param name="AccentSoft">Behind what is open, and behind an icon.</param>
-/// <param name="AccentEdge">The border of something filled with it.</param>
+/// <param name="Quiet">The desk that everything lies on.</param>
+/// <param name="AccentSoft">Behind what is picked: the open page, the open tab, the value of a setting.</param>
 /// <param name="PaperShadow">Under a sheet of paper.</param>
-internal sealed record Shades(ColorF Quiet, ColorF AccentSoft, ColorF AccentEdge, BoxShadow PaperShadow);
+internal sealed record Shades(ColorF Quiet, ColorF AccentSoft, BoxShadow PaperShadow);
