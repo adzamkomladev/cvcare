@@ -42,6 +42,32 @@ public sealed class BrandTests
         Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts", "Manrope-Bold.ttf")));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Without_its_typefaces_the_app_uses_the_systems(bool emptyFiles)
+    {
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("cvcare-fonts-");
+        try
+        {
+            if (emptyFiles)
+            {
+                File.WriteAllBytes(Path.Combine(folder.FullName, "Inter.ttf"), []);
+                File.WriteAllBytes(Path.Combine(folder.FullName, "Manrope-Bold.ttf"), []);
+            }
+
+            using FontLibrary? fonts = FontLibrary.CreateDefault(Faces.InterfaceFrom(folder.FullName));
+
+            Assert.NotNull(fonts);
+            Assert.Equal(FontId.Bold, Faces.HeadingFrom(folder.FullName, fonts));
+            Assert.DoesNotContain(fonts.Paths, path => path.StartsWith(folder.FullName, StringComparison.Ordinal));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
     private static ColorF Named(JsonElement kit, string name) =>
         ColorF.FromRgb(Convert.ToUInt32(kit.GetProperty(name).GetString()![1..], 16));
 

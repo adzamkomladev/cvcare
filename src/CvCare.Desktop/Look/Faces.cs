@@ -1,24 +1,33 @@
 namespace CvCare.Desktop.Look;
 
-/// <summary>The brand's two typefaces, shipped beside the app: Inter to read, Manrope for headings.</summary>
+/// <summary>The brand's two typefaces, shipped beside the app: Inter to read, Manrope for headings.
+/// One that is missing or empty is no reason not to start: the system's face takes its place.</summary>
 internal static class Faces
 {
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts");
 
     /// <summary>The faces of the interface, one variable file at two weights.</summary>
-    public static UiFontFiles Interface { get; } = new()
-    {
-        Regular = Path.Combine(Folder, "Inter.ttf"),
-        Bold = Path.Combine(Folder, "Inter.ttf"),
-        Weight = 400,
-        BoldWeight = 600,
-    };
+    public static UiFontFiles Interface { get; } = InterfaceFrom(Folder);
 
     /// <summary>The face of a heading. It is the interface's bold until <see cref="Add"/> has been called.</summary>
     public static FontId Heading { get; private set; } = FontId.Bold;
 
     /// <summary>Adds what the interface's faces leave out. Called once, as the app starts.</summary>
-    public static void Add(FontLibrary fonts) => Heading = fonts.Add(Path.Combine(Folder, "Manrope-Bold.ttf"));
+    public static void Add(FontLibrary fonts) => Heading = HeadingFrom(Folder, fonts);
+
+    internal static UiFontFiles InterfaceFrom(string folder) => new()
+    {
+        Regular = Shipped(folder, "Inter.ttf"),
+        Bold = Shipped(folder, "Inter.ttf"),
+        Weight = 400,
+        BoldWeight = 600,
+    };
+
+    internal static FontId HeadingFrom(string folder, FontLibrary fonts) =>
+        Shipped(folder, "Manrope-Bold.ttf") is { } path ? fonts.Add(path) : FontId.Bold;
+
+    private static string? Shipped(string folder, string name) =>
+        new FileInfo(Path.Combine(folder, name)) is { Exists: true, Length: > 0 } file ? file.FullName : null;
 
     extension(Element<Command> text)
     {
