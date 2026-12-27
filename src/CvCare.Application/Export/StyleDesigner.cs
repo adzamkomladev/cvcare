@@ -34,7 +34,7 @@ public static class StyleDesigner
             if (AnswerShape.Accepts(result.RootElement, Schema)
                 && result.RootElement.Deserialize(StyleJson.Default.PaperStyle) is { Valid: true } style)
             {
-                return style;
+                return style with { SocialIcons = current.SocialIcons };
             }
         }
         catch (JsonException)
@@ -59,6 +59,7 @@ public static class StyleDesigner
             Size = Has("letter") ? PaperSize.Letter : Has("a4") ? PaperSize.A4 : basis.Size,
             Points = Has("large") ? 13 : Has("compact") ? 10 : basis.Points,
             Spacing = Has("compact") ? 2 : Has("airy") ? 9 : basis.Spacing,
+            SocialIcons = current.SocialIcons,
             Accent = Has("green") ? "#21523E" : Has("blue") ? "#163C77" : Has("plum") ? "#69335B" :
                 Has("teal") ? "#175652" : Has("red") ? "#922F2D" : Has("black") ? "#222222" : basis.Accent,
         };

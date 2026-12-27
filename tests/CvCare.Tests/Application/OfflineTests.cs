@@ -138,4 +138,11 @@ public sealed class OfflineTests
         Assert.False(PaperStyle.Readable("#F0F0F0"));
         Assert.False(PaperStyle.Readable("<script>"));
     }
+
+    [Fact]
+    public void Local_style_presets_preserve_the_social_icon_preference()
+    {
+        PaperStyle current = PaperStyle.Classic with { SocialIcons = true };
+        Assert.True(StyleDesigner.Local(current, "modern teal").SocialIcons);
+    }
 }

@@ -71,7 +71,7 @@ internal sealed class Typesetter(PaperStyle style, FaceSet faces)
         bool header = kind is Ink.Name or Ink.Headline or Ink.Contact;
         Alignment alignment = header && _style.Header == HeaderStyle.Center ? Alignment.Center :
             kind is Ink.Bullet or Ink.Body ? _style.Alignment : Alignment.Left;
-        string[] lines = [.. Wrap(text, font, width - indent)];
+        string[] lines = [.. Wrap(text, font, width - indent, kind == Ink.Contact && _style.SocialIcons)];
         for (int i = 0; i < lines.Length; i++)
         {
             float keep = i == 0 && kind is Ink.Heading or Ink.Title ? advance * 2 : 0;
@@ -130,12 +130,18 @@ internal sealed class Typesetter(PaperStyle style, FaceSet faces)
         };
     }
 
-    private static IEnumerable<string> Wrap(string text, PrintFont font, float width)
+    private static IEnumerable<string> Wrap(string text, PrintFont font, float width, bool socialIcons)
     {
         foreach (string paragraph in text.ReplaceLineEndings("\n").Split('\n'))
         {
             StringBuilder line = new();
-            foreach (string word in paragraph.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            string[] words = paragraph.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (socialIcons)
+            {
+                ContactIcons.Add(words);
+            }
+
+            foreach (string word in words)
             {
                 if (line.Length > 0 && font.MeasureText($"{line} {word}") > width)
                 {

@@ -1,5 +1,7 @@
 # 12. Measure CVs with CushtyUI and export with PDFium
 
+[Decision 13](0013-export-font-maps.md) extends the font maps to the primary faces and records the follow-up timings.
+
 **Decision.** Adopt the [prototype](0011-prototype-pdfium.md) with shared font fallback. Keep the lightweight preview from [decision 9](0009-light-preview.md). Remove SkiaSharp from the package references, publish output and installer. The two remaining engines were already app dependencies.
 
 The four Liberation faces still determine ordinary text widths. CushtyUI reads their unhinted advances in font units. For lines that need more coverage, split at grapheme boundaries, resolve bidirectional runs, and shape fallback text with CushtyUI. Keep Arabic and Hebrew phrases together even in justified paragraphs. Those lines keep natural spacing. A fallback face can be regular even inside a bold heading. Emoji print in monochrome.

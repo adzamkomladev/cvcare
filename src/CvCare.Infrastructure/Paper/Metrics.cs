@@ -16,6 +16,14 @@ internal sealed class Metrics(byte[] bytes)
 
     public ReadOnlySpan<byte> Data => bytes;
 
+    public uint Glyph(char code)
+    {
+        lock (_gate)
+        {
+            return _font.GlyphIndex(code);
+        }
+    }
+
     public bool Covers(ReadOnlySpan<char> text)
     {
         lock (_gate)

@@ -1,21 +1,31 @@
-using System.Buffers.Binary;
-using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using CvCare.Application.Export;
-using CvCare.Application.Ports;
 using CvCare.Infrastructure.Pdf;
 
 namespace CvCare.Infrastructure.Paper;
 
-/// <summary>A PDF character code identifies both the drawn glyph and its original text. Only used for shaped runs.</summary>
+/// <summary>Assign a PDF character code to each glyph and source string used by this document.</summary>
 internal sealed class MappedFont(Metrics metrics)
 {
+    private readonly Dictionary<char, uint> _plain = [];
     private readonly Dictionary<(uint Glyph, string Source), uint> _codes = [];
     private readonly Dictionary<(string Text, float Size), GlyphRun> _runs = [];
 
+    public nint Handle { get; private set; }
+
     public void Include(PrintText text)
     {
+        if (!text.Face.NeedsShaping)
+        {
+            foreach (char c in text.Text)
+            {
+                _plain.TryAdd(c, (uint)_plain.Count + 1);
+            }
+
+            return;
+        }
+
         if (_runs.ContainsKey((text.Text, text.Size)))
         {
             return;
@@ -25,44 +35,40 @@ internal sealed class MappedFont(Metrics metrics)
         _runs.Add((text.Text, text.Size), run);
         foreach (Glyph glyph in run.Glyphs)
         {
-            if (glyph.Id is 0 or > ushort.MaxValue || _codes.Count >= ushort.MaxValue)
-            {
-                throw new StorageException("Couldn't encode all the characters in this PDF.");
-            }
-
             _codes.TryAdd((glyph.Id, glyph.Source), (uint)_codes.Count + 1);
         }
     }
 
-    public unsafe nint Load(nint document)
+    public unsafe bool SetPlain(nint obj, string text)
     {
-        // Identity-H uses two-byte character codes. Code zero is reserved for the missing glyph.
-        byte[] ids = new byte[2 * (_codes.Count + 1)];
-        StringBuilder cmap = new();
-        cmap.AppendLine("/CIDInit /ProcSet findresource begin 12 dict begin begincmap")
-            .AppendLine("/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def")
-            .AppendLine("/CMapName /Adobe-Identity-UCS def /CMapType 2 def")
-            .AppendLine("1 begincodespacerange <0000> <FFFF> endcodespacerange");
-        foreach (var group in _codes.Chunk(100))
+        Span<uint> codes = text.Length <= 256 ? stackalloc uint[text.Length] : new uint[text.Length];
+        for (int i = 0; i < text.Length; i++)
         {
-            cmap.Append(group.Length).AppendLine(" beginbfchar");
-            foreach (var ((glyph, source), code) in group)
-            {
-                BinaryPrimitives.WriteUInt16BigEndian(ids.AsSpan((int)code * 2), (ushort)glyph);
-                // Emit only hexadecimal UTF-16BE, never raw document text in a CMap program.
-                string hex = Convert.ToHexString(Encoding.BigEndianUnicode.GetBytes(source));
-                cmap.Append(CultureInfo.InvariantCulture, $"<{code:X4}> <{hex}>\n");
-            }
-
-            cmap.AppendLine("endbfchar");
+            codes[i] = _plain[text[i]];
         }
 
-        cmap.AppendLine("endcmap CMapName currentdict /CMap defineresource pop end end");
-        ReadOnlySpan<byte> data = metrics.Data;
-        fixed (byte* bytes = data, map = ids)
+        fixed (uint* data = codes)
         {
-            return PdfEditing.LoadMapped(document, bytes, (uint)data.Length, cmap.ToString(), map, (uint)ids.Length);
+            return PdfEditing.SetCodes(obj, data, (nuint)codes.Length) != 0;
         }
+    }
+
+    public bool Load(nint document)
+    {
+        PdfCharacterMap map = new(_plain.Count + _codes.Count);
+        foreach ((char c, uint code) in _plain)
+        {
+            map.Add(code, metrics.Glyph(c), [c]);
+        }
+
+        foreach (var ((glyph, source), code) in _codes)
+        {
+            // Keep decorative logo codes out of text copied from the PDF.
+            map.Add(code, glyph, source.Length == 1 && ContactIcons.IsIcon(source[0]) ? " " : source);
+        }
+
+        Handle = map.Load(document, metrics.Data);
+        return Handle != 0;
     }
 
     // The font subsetter rewrites ToUnicode and can lose multi-unit mappings. Preserve the original

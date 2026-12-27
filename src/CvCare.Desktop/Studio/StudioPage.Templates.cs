@@ -61,12 +61,26 @@ public sealed partial class StudioPage
             Choice("Sidebar", style.Columns, value => style with { Columns = value });
             Choice("Font", style.Typeface, value => style with { Typeface = value });
             Choice("Header", style.Header, value => style with { Header = value });
+            using (Setting("Links"))
+            {
+                SocialLinks(style);
+            }
             Choice("Headings", style.Headings, value => style with { Headings = value });
             Choice("Paragraphs", style.Alignment, value => style with { Alignment = value });
             Choice("Bullets", style.Marker, value => style with { Marker = value });
             Choice("Skills", style.Skills, value => style with { Skills = value });
             Scale("Font size", style.Points, 9, 14, points => style with { Points = points });
             Scale("Spacing", style.Spacing, 2, 10, spacing => style with { Spacing = spacing });
+        }
+    }
+
+    private void SocialLinks(PaperStyle style)
+    {
+        using (Row().Share().Gap(12).ItemsCenter().WrapItems())
+        {
+            Checkbox("Show social icons", style.SocialIcons, UseCommand(style with { SocialIcons = !style.SocialIcons }))
+                .Tooltip("Add GitHub, LinkedIn or other profile URLs to Contact. Separate links with spaces.");
+            Text("\uF09B  \uF08C  \uE61B", role: Role.Decoration).Font(Faces.Print(PrintFace.Social)).Muted();
         }
     }
 

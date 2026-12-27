@@ -10,6 +10,19 @@ namespace CvCare.Tests.Application;
 public sealed class PrefillTests
 {
     [Fact]
+    public void Social_links_in_a_header_survive_import_without_turning_profile_ids_into_phone_numbers()
+    {
+        CareerProfile profile = Prefill.Read("""
+            Ada Example
+            ada@example.com · github.com/ada linkedin.com/in/ada-123456789 · x.com/ada
+            github.com/ada · https://ada.example/work
+            """);
+        Assert.Equal("github.com/ada · linkedin.com/in/ada-123456789 · x.com/ada · https://ada.example/work",
+            profile.Contact.Website);
+        Assert.Empty(profile.Contact.Phone);
+    }
+
+    [Fact]
     public void A_shared_contact_line_and_consecutive_employers_are_not_merged()
     {
         CareerProfile p = Prefill.Read("""

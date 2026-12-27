@@ -21,6 +21,7 @@ public sealed record PaperStyle
     public Alignment Alignment { get; init; }
     public Marker Marker { get; init; }
     public SkillLayout Skills { get; init; }
+    public bool SocialIcons { get; init; }
     public string Accent { get; init; } = "#204C63";
     public int Points { get; init; } = 11;
     public int Spacing { get; init; } = 5;

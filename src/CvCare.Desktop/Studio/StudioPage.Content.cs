@@ -22,6 +22,12 @@ public sealed partial class StudioPage
                     TextField(line.Editor, label: label).OnChange(TypedCommand).MinHeight(36).Share();
                 }
             }
+
+            using (Row().Gap(12).ItemsCenter())
+            {
+                Text("Links").Small().Muted().Width(64 * CurrentUi.TextScale).KeepSize();
+                SocialLinks(_form.Style);
+            }
         }
 
         using (Column(id: "sections").Gap(2))

@@ -36,6 +36,7 @@ public sealed class PdfExportTests : IDisposable
     [Theory]
     [InlineData("Zoë ɛ ɔ ŋ • €")]
     [InlineData("Cafe\u0301 — résumé")]
+    [InlineData("C# / (R&D) <API> [A+B] 99% $10 \\")]
     [InlineData("Email ✉ Mobile 📱 Phone ☎")]
     [InlineData("Engineer 👩‍💻 😀 🚀")]
     [InlineData("東京 日本語")]
@@ -53,6 +54,18 @@ public sealed class PdfExportTests : IDisposable
         await paper.ExportAsync(document, path, Token);
         ReadResult result = await new ResumeReader().ReadAsync(path, Token);
         Assert.Equal(name, result is SourceText text ? text.Text.Trim() : "");
+    }
+
+    [Fact]
+    public async Task More_than_one_hundred_distinct_characters_share_a_searchable_font_map()
+    {
+        string path = Path.Combine(_folder.Data.Path, "many-symbols.pdf");
+        string text = string.Concat(Enumerable.Range('!', 94).Select(i => (char)i)) + "ÁÅÈŞßïçΩΛЖЯЯД";
+        CvDocument document = new([new Paragraph(Ink.Contact, text)], [], PaperStyle.Classic);
+        await new Paper().ExportAsync(document, path, Token);
+        ReadResult read = await new ResumeReader().ReadAsync(path, Token);
+        string result = read is SourceText source ? source.Text : "";
+        Assert.Equal(text, string.Concat(result.Where(c => !char.IsWhiteSpace(c))));
     }
 
     [Fact]

@@ -9,8 +9,6 @@ internal static unsafe partial class PdfEditing
     internal static partial nint Create();
     [LibraryImport("pdfium", EntryPoint = "FPDFPage_New")]
     internal static partial nint Page(nint document, int index, double width, double height);
-    [LibraryImport("pdfium", EntryPoint = "FPDFText_LoadFont")]
-    internal static partial nint LoadFont(nint document, byte* bytes, uint length, int type, int cid);
     [LibraryImport("pdfium", EntryPoint = "FPDFText_LoadCidType2Font", StringMarshalling = StringMarshalling.Utf8)]
     internal static partial nint LoadMapped(nint document, byte* bytes, uint length, string unicode, byte* ids, uint size);
     [LibraryImport("pdfium", EntryPoint = "FPDFText_SetCharcodes")]
@@ -23,8 +21,6 @@ internal static unsafe partial class PdfEditing
     internal static partial void CloseFont(nint font);
     [LibraryImport("pdfium", EntryPoint = "FPDFPageObj_CreateTextObj")]
     internal static partial nint Text(nint document, nint font, float size);
-    [LibraryImport("pdfium", EntryPoint = "FPDFText_SetText", StringMarshalling = StringMarshalling.Utf16)]
-    internal static partial int SetText(nint obj, string text);
     [LibraryImport("pdfium", EntryPoint = "FPDFText_SetPositions")]
     internal static partial int SetPositions(nint obj, float* positions, nuint count);
     [LibraryImport("pdfium", EntryPoint = "FPDFPageObj_SetMatrix")]

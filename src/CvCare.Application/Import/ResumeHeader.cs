@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using CvCare.Application.Export;
 using CvCare.Domain.Profiles;
 
 namespace CvCare.Application.Import;
@@ -12,7 +13,8 @@ internal sealed partial class ResumeHeader
     public ResumeHeader(List<string> lines)
     {
         string name = lines.FirstOrDefault() ?? "";
-        string email = "", location = "", url = "";
+        string email = "", location = "";
+        List<string> urls = [];
         List<string> numbers = [];
         foreach (string line in lines.Skip(1))
         {
@@ -25,24 +27,23 @@ internal sealed partial class ResumeHeader
             foreach (string field in fields)
             {
                 Match address = Email().Match(field);
-                Match site = Website().Match(field);
-                Match phone = Phone().Match(field);
+                Match[] sites = [.. Website().Matches(field).Where(m =>
+                    !m.Groups["social"].Success || ContactIcons.ForLink(m.Value) is not null)];
+                Match? phone = Phone().Matches(field).FirstOrDefault(number =>
+                    !Inside(number, address) && !sites.Any(site => Inside(number, site)));
                 if (address.Success && email.Length == 0)
                 {
                     email = address.Value;
                 }
 
-                if (site.Success && url.Length == 0)
-                {
-                    url = site.Value;
-                }
+                urls.AddRange(sites.Select(site => site.Value));
 
-                if (phone.Success && !Inside(phone, site) && !Inside(phone, address))
+                if (phone is not null)
                 {
                     numbers.Add(phone.Value);
                 }
 
-                if (address.Success || phone.Success || site.Success)
+                if (address.Success || phone is not null || sites.Length > 0)
                 {
                     continue;
                 }
@@ -64,7 +65,8 @@ internal sealed partial class ResumeHeader
             }
         }
 
-        Contact = new ContactDetails(name, email, string.Join(" | ", numbers.Distinct()), location, url);
+        Contact = new ContactDetails(name, email, string.Join(" | ", numbers.Distinct()), location,
+            string.Join(" · ", urls.Distinct(StringComparer.Ordinal)));
     }
 
     private static bool Inside(Match phone, Match other) =>
@@ -76,6 +78,6 @@ internal sealed partial class ResumeHeader
     [GeneratedRegex(@"(?<!\d)\+?\d[\d ()-]{7,24}\d")]
     private static partial Regex Phone();
 
-    [GeneratedRegex(@"(?:https?://|www\.|(?:linkedin|github)\.com/)\S+", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"(?<![\w.@-])(?:https?://|www\.|(?<social>[\w-]+\.[\w-]+/))\S+", RegexOptions.IgnoreCase)]
     private static partial Regex Website();
 }

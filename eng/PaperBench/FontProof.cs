@@ -40,8 +40,9 @@ internal static class FontProof
             items.Add(new PaperItem([new Paragraph(Ink.Title, label)]));
         }
 
-        await paper.ExportAsync(new CvDocument([new Paragraph(Ink.Name, "CV Care")],
-            [new PaperSection("Font samples", false, items)], PaperStyle.Classic with { Points = 16 }),
+        await paper.ExportAsync(new CvDocument([new Paragraph(Ink.Name, "CV Care"),
+            new Paragraph(Ink.Contact, "github.com/ada · linkedin.com/in/ada · x.com/ada")],
+            [new PaperSection("Font samples", false, items)], PaperStyle.Classic with { Points = 16, SocialIcons = true }),
             Path.Combine(folder, "all.pdf"), CancellationToken.None);
         return matches == samples.Length ? 0 : 1;
     }

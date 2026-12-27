@@ -8,6 +8,29 @@ namespace CvCare.Tests.Desktop;
 public sealed class PreviewTests
 {
     [Fact]
+    public void Link_icons_can_be_switched_on_and_off_without_editing_contact_text()
+    {
+        using TemporaryFolder folder = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        RecordingPaper paper = new();
+        using HeadlessHost host = folder.Open(fonts, paper);
+        host.Press("General CV", Role.Tab);
+        host.Click("Contact", Role.TextField);
+        host.Type("github.com/ada linkedin.com/in/ada");
+        host.Settle();
+        string? before = host.Find("Contact", Role.TextField).Value;
+        Assert.Equal(0, paper.Icons);
+        host.Click("Show social icons", Role.Checkbox);
+        host.Settle();
+        Assert.Equal(2, paper.Icons);
+        Assert.Empty(host.Check());
+        host.Click("Show social icons", Role.Checkbox);
+        host.Settle();
+        Assert.Equal(0, paper.Icons);
+        Assert.Equal(before, host.Find("Contact", Role.TextField).Value);
+    }
+
+    [Fact]
     public void A_missing_glyph_is_reported_on_the_preview_before_saving()
     {
         using TemporaryFolder folder = new();
@@ -44,12 +67,15 @@ public sealed class PreviewTests
     {
         public int RenderThread { get; private set; }
         public string? Headline { get; private set; }
+        public int Icons { get; private set; }
 
         public PrintPlan Plan(CvDocument document)
         {
             RenderThread = Environment.CurrentManagedThreadId;
             Headline = document.Header.Single(p => p.Kind == Ink.Headline).Text;
-            return new Paper().Plan(document);
+            PrintPlan plan = new Paper().Plan(document);
+            Icons = plan.Pages.SelectMany(p => p.Texts).Count(t => t.Face == PrintFace.Social);
+            return plan;
         }
 
         public Task WriteAsync(PrintPlan plan, string path, CancellationToken cancellation) =>

@@ -7,7 +7,6 @@ namespace CvCare.Infrastructure.Paper;
 /// <summary>Translate the shared layout's point coordinates into PDF's bottom-left system.</summary>
 internal sealed class PdfWriter(nint document, FaceSet faces)
 {
-    private readonly Dictionary<PrintFace, nint> _fonts = [];
     private readonly Dictionary<PrintFace, MappedFont> _mapped = [];
 
     public static void Write(PrintPlan plan, FaceSet faces, FileStream output, CancellationToken cancellation)
@@ -33,9 +32,12 @@ internal sealed class PdfWriter(nint document, FaceSet faces)
             }
             finally
             {
-                foreach (nint font in writer._fonts.Values)
+                foreach (MappedFont font in writer._mapped.Values)
                 {
-                    PdfEditing.CloseFont(font);
+                    if (font.Handle != 0)
+                    {
+                        PdfEditing.CloseFont(font.Handle);
+                    }
                 }
 
                 if (document != 0)
@@ -53,11 +55,6 @@ internal sealed class PdfWriter(nint document, FaceSet faces)
         foreach (PrintText text in plan.Pages.SelectMany(p => p.Texts))
         {
             cancellation.ThrowIfCancellationRequested();
-            if (text.Face < PrintFace.Extended)
-            {
-                continue;
-            }
-
             if (!_mapped.TryGetValue(text.Face, out MappedFont? font))
             {
                 font = new MappedFont(faces[text.Face]);
@@ -65,6 +62,12 @@ internal sealed class PdfWriter(nint document, FaceSet faces)
             }
 
             font.Include(text);
+        }
+
+        foreach (MappedFont font in _mapped.Values)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            Check(font.Load(document));
         }
     }
 
@@ -97,12 +100,13 @@ internal sealed class PdfWriter(nint document, FaceSet faces)
 
     private unsafe void AddText(nint page, PrintText text, float height)
     {
-        if (_mapped.TryGetValue(text.Face, out MappedFont? mapped))
+        MappedFont mapped = _mapped[text.Face];
+        if (text.Face.NeedsShaping)
         {
             nint mark = 0;
             foreach (var piece in mapped.Pieces(text))
             {
-                nint part = PdfEditing.Text(document, Font(text.Face), text.Size);
+                nint part = PdfEditing.Text(document, mapped.Handle, text.Size);
                 Check(part != 0);
                 Insert(page, part, text.Color, piece.Set(part, text.X, height - text.Baseline)
                     && mapped.Mark(document, part, text, ref mark));
@@ -115,12 +119,12 @@ internal sealed class PdfWriter(nint document, FaceSet faces)
         Span<float> offsets = count < 1 ? [] : count < 256 ? stackalloc float[count] : new float[count];
         Check(faces[text.Face].Measure(text.Text, text.Size, out _, offsets));
 
-        nint obj = PdfEditing.Text(document, Font(text.Face), text.Size);
+        nint obj = PdfEditing.Text(document, mapped.Handle, text.Size);
         Check(obj != 0);
         float* matrix = stackalloc float[] { 1, 0, 0, 1, text.X, height - text.Baseline };
         fixed (float* p = offsets)
         {
-            Insert(page, obj, text.Color, PdfEditing.SetText(obj, text.Text) != 0
+            Insert(page, obj, text.Color, mapped.SetPlain(obj, text.Text)
                 && (count < 1 || PdfEditing.SetPositions(obj, p, (nuint)count) != 0)
                 && PdfEditing.SetMatrix(obj, matrix) != 0);
         }
@@ -135,31 +139,6 @@ internal sealed class PdfWriter(nint document, FaceSet faces)
         }
 
         Check(PdfEditing.Insert(page, obj) != 0);
-    }
-
-    private unsafe nint Font(PrintFace face)
-    {
-        if (_fonts.TryGetValue(face, out nint font))
-        {
-            return font;
-        }
-
-        if (_mapped.TryGetValue(face, out MappedFont? mapped))
-        {
-            font = mapped.Load(document);
-            Check(font != 0);
-            return _fonts[face] = font;
-        }
-
-        ReadOnlySpan<byte> data = faces[face].Data;
-        fixed (byte* bytes = data)
-        {
-            const int TrueType = 2;
-            font = PdfEditing.LoadFont(document, bytes, (uint)data.Length, TrueType, 1);
-        }
-
-        Check(font != 0);
-        return _fonts[face] = font;
     }
 
     private static void Check(bool success)

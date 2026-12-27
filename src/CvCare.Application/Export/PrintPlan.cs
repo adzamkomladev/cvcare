@@ -21,13 +21,14 @@ public readonly record struct PrintBlock(float X, float Y, float Width, float He
 public readonly record struct PrintText(
     string Text, PrintFace Face, float Size, float X, float Baseline, float Width, Alignment Anchor, uint Color);
 
-public enum PrintFace { Sans, SansBold, Serif, SerifBold, Extended, Emoji, Devanagari, EastAsian }
+public enum PrintFace { Sans, SansBold, Serif, SerifBold, Extended, Emoji, Devanagari, EastAsian, Social }
 
 public static class PrintFaces
 {
     extension(PrintFace face)
     {
         public bool IsBold => face is PrintFace.SansBold or PrintFace.SerifBold;
+        public bool NeedsShaping => face is not (PrintFace.Sans or PrintFace.SansBold or PrintFace.Serif or PrintFace.SerifBold);
 
         /// <summary>The file beside the app that holds it. The preview and the PDF have to be set in the same one.</summary>
         public string FileName => face switch
@@ -40,6 +41,7 @@ public static class PrintFaces
             PrintFace.Emoji => "NotoEmoji.ttf",
             PrintFace.Devanagari => "NotoSansDevanagari-Regular.ttf",
             PrintFace.EastAsian => "DroidSansFallback.ttf",
+            PrintFace.Social => "fa-brands-400.ttf",
             _ => throw new ArgumentOutOfRangeException(nameof(face)),
         };
     }

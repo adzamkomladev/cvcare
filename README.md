@@ -44,6 +44,7 @@ The other remote models and browser login are disabled in the sample.
    **Write with AI** sorts a few sentences about your work into a profile instead. It keeps
    only what your words say, and nothing is saved until you do.
    Import reads visible text, so check links that appear as labels. Scans need OCR elsewhere.
+   Put multiple profile URLs in **Website**, separated by spaces or middle dots.
    **Save** replaces the profile. **Discard** restores the saved version.
    Add languages and custom sections as individual facts. A complete profile opens
    as an overview. Use **Edit details** for contact information and the summary, or
@@ -51,6 +52,9 @@ The other remote models and browser login are disabled in the sample.
 2. **General CV** opens a separate draft with a live paper preview. Click any words to edit
    them. Point at an entry to move or hide it. Save the draft to resume later. Reset pulls in the current
    profile, or the original snapshot when editing an application.
+   To show brand icons, enter profile links such as `github.com/ada` and `linkedin.com/in/ada`
+   in **Contact** and select **Show social icons**. The same option is available under
+   **Design → Layout** and saves with a template. Addresses stay visible and searchable.
 3. **Templates** previews Classic, Modern, Technical, Executive, Compact, Graduate,
    Editorial and Portfolio using the same layout as PDF export. Browse with your
    tailored CV, your profile or a sample if the profile is empty. Choose **Use for
@@ -157,7 +161,8 @@ library and the `Assets` and `licenses` folders beside the executable.
 The preview and PDF use the same layout and bundled fonts. CV Care checks the text
 before opening the save dialog. If a character is missing from all the fonts, the
 preview identifies its Unicode value so you can edit it before exporting. See the
-[font coverage and PDF checks](docs/decisions/0012-print-fonts.md).
+[font coverage and PDF checks](docs/decisions/0012-print-fonts.md) and the
+[supported sites and export timings](docs/decisions/0013-export-font-maps.md).
 
 Built with [CushtyUI](https://github.com/Geevo/CushtyUI).
 See [architecture](docs/architecture.md), [decisions](docs/decisions/) and

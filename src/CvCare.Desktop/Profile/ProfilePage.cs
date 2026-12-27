@@ -132,7 +132,7 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
             using (Pair("place"))
             {
                 Input("Location", _form.Location);
-                Input("Website", _form.Website);
+                Input("Website", _form.Website, "Separate portfolio and social links with spaces.");
             }
         }
 

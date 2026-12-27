@@ -101,7 +101,7 @@ internal sealed class PrintFont(FaceSet faces, PrintFace primary, float size)
                     Missing(first.Value);
                 }
 
-                width = shaped.Width;
+                width = shaped.Width + (current == PrintFace.Social ? Size * 0.28f : 0);
             }
 
             runs.Add(new Run(current, part, width, level));
@@ -117,6 +117,11 @@ internal sealed class PrintFont(FaceSet faces, PrintFace primary, float size)
         {
             Missing(code);
             return primary;
+        }
+
+        if (part.Length == 1 && ContactIcons.IsIcon(part[0]) && faces[PrintFace.Social].Covers(part))
+        {
+            return PrintFace.Social;
         }
 
         if (code is >= 0x900 and <= 0x97F && faces[PrintFace.Devanagari].Covers(part))

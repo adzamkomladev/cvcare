@@ -47,7 +47,7 @@
         <?foreach face in Sans-Regular;Sans-Bold;Serif-Regular;Serif-Bold ?>
           <File Source="$(Publish)\Assets\Fonts\Liberation$(face).ttf" DefaultLanguage="0" />
         <?endforeach?>
-        <?foreach fallback in DejaVuSans;NotoEmoji;NotoSansDevanagari-Regular;DroidSansFallback ?>
+        <?foreach fallback in DejaVuSans;NotoEmoji;NotoSansDevanagari-Regular;DroidSansFallback;fa-brands-400 ?>
           <File Source="$(Publish)\Assets\Fonts\$(fallback).ttf" DefaultLanguage="0" />
         <?endforeach?>
         <File Source="$(Publish)\Assets\Fonts\Inter-OFL.txt" />
@@ -55,7 +55,7 @@
         <RegistryValue Root="HKCU" Key="Software\CvCare\Installer" Name="Fonts" Type="integer" Value="1" KeyPath="yes" />
       </Component>
       <Component Id="Notices" Guid="B31B1908-A77E-4874-8061-10EF4769AB49" Directory="Licenses">
-        <?foreach licence in DejaVu;Droid;Noto;NotoEmoji ?>
+        <?foreach licence in DejaVu;Droid;Noto;NotoEmoji;FontAwesome ?>
           <File Source="$(Publish)\licenses\$(licence)-LICENSE.txt" />
         <?endforeach?>
         <?foreach file in Apache-2.txt;CushtyUI.txt;CushtyUI-notices.md;Dotnet.txt;Dotnet-notices.txt;Extensions.txt;Liberation.txt;MPL-1.1.txt;Pdfium-Binaries.txt;PDFium.txt ?>

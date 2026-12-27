@@ -47,7 +47,8 @@ internal static class Comparison
 
         File.WriteAllLines(Path.Combine(after, "comparison.csv"), results);
         Console.WriteLine($"plan_diffs={plans} text_diffs={texts} pages={pages} pixels={pixels} " +
-            $"changed_by_over_32={100d * changes / pixels:F4}% mean_channel_delta={totalDelta / (3d * pixels):F5}");
+            $"changed_by_over_32={100d * changes / pixels:F4}% mean_channel_delta={totalDelta / (3d * pixels):F5} " +
+            $"total_channel_delta={totalDelta}");
         return plans == 0 && texts == 0 ? 0 : 1;
     }
 

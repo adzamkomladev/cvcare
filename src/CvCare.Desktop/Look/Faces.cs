@@ -34,6 +34,7 @@ internal static class Faces
         PrintFace.Sans or PrintFace.SansBold => 0.905f,
         PrintFace.Serif or PrintFace.SerifBold => 0.891f,
         PrintFace.Devanagari => 0.896f,
+        PrintFace.Social => 0.875f,
         _ => 0.928f,
     };
 
