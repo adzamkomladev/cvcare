@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CvCare.Domain/CvCare.Domain.csproj" />
+    <Project Path="src/CvCare.Application/CvCare.Application.csproj" />
+    <Project Path="src/CvCare.Infrastructure/CvCare.Infrastructure.csproj" />
+    <Project Path="src/CvCare.Desktop/CvCare.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CvCare.Tests/CvCare.Tests.csproj" />
+  </Folder>
+</Solution>

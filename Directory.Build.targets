@@ -1,0 +1,14 @@
+<Project>
+  <!-- The house rule, enforced: a C# file longer than MaxLinesPerFile fails the build. Generated code in obj is exempt. -->
+  <Target Name="CheckFileLength" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_OwnSource Include="@(Compile)" Exclude="$(BaseIntermediateOutputPath)**" />
+      <_OwnSource Update="@(_OwnSource)">
+        <Lines>$([System.Text.RegularExpressions.Regex]::Matches($([System.IO.File]::ReadAllText('%(FullPath)').TrimEnd()), '\n').Count.CompareTo($(MaxLinesPerFile)))</Lines>
+      </_OwnSource>
+      <_TooLong Include="@(_OwnSource)" Condition="'%(_OwnSource.Lines)' != '-1'" />
+    </ItemGroup>
+    <Error Code="CVCARE001" File="%(_TooLong.FullPath)" Condition="'@(_TooLong)' != ''"
+           Text="File is longer than $(MaxLinesPerFile) lines. Split it by responsibility." />
+  </Target>
+</Project>

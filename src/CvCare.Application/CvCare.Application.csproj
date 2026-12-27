@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\CvCare.Domain\CvCare.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Each stage's prompt (.md) and answer schema (.json), readable and diffable as files, shipped inside the exe. -->
+    <EmbeddedResource Include="Tailoring\Stages\Assets\*.*" LogicalName="stages/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

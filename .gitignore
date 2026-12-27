@@ -1,0 +1,16 @@
+bin/
+obj/
+artifacts/
+TestResults/
+.vs/
+.idea/
+*.user
+# Personal data never belongs in the repository.
+.cvcare/
+# Written by the IDE, with paths that are only right on one computer.
+/.mcp.json
+/.codex/
+/opencode.json
+# Personal Claude Code settings; .claude/settings.json is the shared one.
+/.claude/settings.local.json
+/CLAUDE.local.md

@@ -1,0 +1,127 @@
+// Runs CvCare with a made-up profile and a stand-in for Claude: no API key, no cost, none of your own data.
+//
+//   dotnet run eng/drive.cs -- --window                       opens the app
+//   dotnet run eng/drive.cs -- "check; shot a.png"            drives it headless; pictures land in artifacts/drive
+//   dotnet run eng/drive.cs -- --keep "check"                 the same, with the data the last run left
+//
+// Paste an advert that mentions Kubernetes and Terraform. The stand-in answers with one good claim, and one that isn't
+// true, so that both ways through the checker can be seen. Build the app first: this runs what was last built.
+
+using System.Diagnostics;
+using System.Net;
+using System.Text;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+
+string root = Path.GetFullPath(Path.Combine(AppContext.GetData("EntryPointFileDirectoryPath") as string ?? ".", ".."));
+string app = Path.Combine(root, "src", "CvCare.Desktop", "bin", "Debug", "net11.0", "CvCare.dll");
+string work = Path.Combine(root, "artifacts", "drive");
+string data = Path.Combine(work, "data");
+bool window = args.Contains("--window");
+string script = args.LastOrDefault(argument => !argument.StartsWith("--", StringComparison.Ordinal)) ?? "check";
+if (!File.Exists(app))
+{
+    Console.Error.WriteLine("Build the app first: dotnet build");
+    return 1;
+}
+
+if (!args.Contains("--keep") && Directory.Exists(data))
+{
+    Directory.Delete(data, recursive: true);
+}
+
+Directory.CreateDirectory(data);
+string profile = Path.Combine(data, "profile.json");
+if (!File.Exists(profile))
+{
+    File.Copy(Path.Combine(root, "samples", "profile.json"), profile);
+}
+
+const string Address = "http://127.0.0.1:8917/";
+using HttpListener listener = new();
+listener.Prefixes.Add(Address);
+listener.Start();
+Task serving = Task.Run(ServeAsync);
+
+ProcessStartInfo start = new("dotnet") { WorkingDirectory = work };
+start.ArgumentList.Add(app);
+if (!window)
+{
+    start.ArgumentList.Add("--headless");
+    start.ArgumentList.Add("-c");
+    start.ArgumentList.Add(script);
+}
+
+start.Environment["CVCARE_DATA"] = data;
+start.Environment["ANTHROPIC_API_KEY"] = "stand-in";
+start.Environment["ANTHROPIC_BASE_URL"] = Address;
+using Process process = Process.Start(start)!;
+await process.WaitForExitAsync();
+listener.Stop();
+await serving;
+return process.ExitCode;
+
+async Task ServeAsync()
+{
+    while (listener.IsListening)
+    {
+        try
+        {
+            await ReplyAsync(await listener.GetContextAsync());
+        }
+        catch (Exception problem) when (problem is HttpListenerException or ObjectDisposedException)
+        {
+            // The app has closed, or it hung up on this reply.
+        }
+    }
+}
+
+static async Task ReplyAsync(HttpListenerContext context)
+{
+    using StreamReader reader = new(context.Request.InputStream);
+    JsonNode request = JsonNode.Parse(await reader.ReadToEndAsync())!;
+    string answer = Answer((string)request["system"]!, (string)request["messages"]![0]!["content"]!).ToJsonString();
+    JsonObject[] events =
+    [
+        new() { ["type"] = "content_block_start", ["content_block"] = new JsonObject { ["type"] = "text" } },
+        new()
+        {
+            ["type"] = "content_block_delta",
+            ["delta"] = new JsonObject { ["type"] = "text_delta", ["text"] = answer },
+        },
+        new() { ["type"] = "message_delta", ["delta"] = new JsonObject { ["stop_reason"] = "end_turn" } },
+        new() { ["type"] = "message_stop" },
+    ];
+    // Long enough for the progress line to be seen.
+    await Task.Delay(300);
+    context.Response.ContentType = "text/event-stream";
+    string body = string.Concat(events.Select(entry => $"data: {entry.ToJsonString()}\n\n"));
+    await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(body));
+    context.Response.Close();
+}
+
+// What each stage gets back, going by the opening words of its prompt and the first facts it was given.
+static JsonNode Answer(string instructions, string input)
+{
+    string[] done = [.. Regex.Matches(input, @"^\[(\w+)\] done as", RegexOptions.Multiline).Select(m => m.Groups[1].Value)];
+    string fact = done.FirstOrDefault() ?? "none";
+    string json = instructions switch
+    {
+        _ when instructions.StartsWith("You read job adverts", StringComparison.Ordinal) => """
+            {"title":"Platform engineer","company":"Globex","requirements":[
+              {"text":"Kubernetes","quote":"Kubernetes","names":["Kubernetes"],"importance":"MustHave"},
+              {"text":"Terraform","quote":"Terraform","names":["Terraform"],"importance":"NiceToHave"}]}
+            """,
+        _ when instructions.StartsWith("You compare", StringComparison.Ordinal) =>
+            $$"""{"matches":[{"requirementId":"q1","coverage":"Strong","factIds":["{{fact}}"]}]}""",
+        _ when instructions.StartsWith("You write the bullet", StringComparison.Ordinal) => $$"""
+            {"claims":[
+              {"text":"Cut deploy time by 40% by helping move 12 services to Kubernetes","factIds":["{{fact}}"]},
+              {"text":"Led a Terraform migration that saved 60% of costs","factIds":["{{fact}}"]}]}
+            """,
+        _ when instructions.StartsWith("You write the opening", StringComparison.Ordinal) =>
+            $$"""{"claims":[{"text":"Backend engineer who has moved services to Kubernetes","factIds":["{{fact}}"]}]}""",
+        _ => """{"claims":[]}""",
+    };
+    return JsonNode.Parse(json)!;
+}

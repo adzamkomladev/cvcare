@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "properties": {
+    "matches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "requirementId": {
+            "type": "string"
+          },
+          "coverage": {
+            "type": "string",
+            "enum": [
+              "None",
+              "Partial",
+              "Strong"
+            ]
+          },
+          "factIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "requirementId",
+          "coverage",
+          "factIds"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "matches"
+  ],
+  "additionalProperties": false
+}

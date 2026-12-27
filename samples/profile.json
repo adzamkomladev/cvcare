@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "data": {
+    "contact": {
+      "fullName": "Ada Example",
+      "email": "ada@example.com",
+      "phone": "",
+      "location": "Leeds",
+      "website": ""
+    },
+    "headline": "Backend engineer",
+    "summary": "I build dependable services.",
+    "roles": [
+      {
+        "id": "5a1e0001",
+        "title": "Backend engineer",
+        "employer": "Acme",
+        "location": "Leeds",
+        "period": { "start": "2021-03-01", "end": null },
+        "achievements": [
+          { "id": "5a1e0002", "text": "Helped move 12 services to Kubernetes, cutting deploy time by 40%" },
+          { "id": "5a1e0003", "text": "Built a billing API in C# that handles 2 million requests a day" }
+        ]
+      }
+    ],
+    "education": [
+      { "id": "5a1e0004", "qualification": "BSc Computing", "institution": "Leeds University", "period": null }
+    ],
+    "skills": [
+      { "id": "5a1e0005", "name": "C#" },
+      { "id": "5a1e0006", "name": "Kubernetes" }
+    ]
+  }
+}

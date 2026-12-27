@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>CvCare</AssemblyName>
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Size</OptimizationPreference>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CushtyUI" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CvCare.Application\CvCare.Application.csproj" />
+    <!-- Used by Composition only; ArchitectureTests holds the pages to that. -->
+    <ProjectReference Include="..\CvCare.Infrastructure\CvCare.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
