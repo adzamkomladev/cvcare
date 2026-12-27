@@ -2,7 +2,6 @@ using CvCare.Application;
 using CvCare.Application.Export;
 using CvCare.Application.Ports;
 using CvCare.Desktop.Components;
-using CvCare.Desktop.Look;
 using CvCare.Domain.Applications;
 using CvCare.Domain.Common;
 
@@ -25,7 +24,7 @@ public sealed partial class ApplicationsPage(
         {
             if (Find(_openId) is { } application)
             {
-                Details(application);
+                Job(application);
             }
             else
             {
@@ -52,33 +51,6 @@ public sealed partial class ApplicationsPage(
                 DeleteCommand,
                 CancelDeleteCommand,
                 kind: ButtonKind.Destructive);
-        }
-    }
-
-    private void Details(JobApplication application)
-    {
-        using (Header(application.Brief.Title, application.Brief.Company, back: BackCommand))
-        {
-            Button(Symbols.Bin, AskDeleteCommand(application.Id.Value), ButtonKind.Ghost, label: "Delete").Tooltip("Delete");
-            CopyButton(CopyCommand);
-            Button("Edit and export", EditCommand(application), ButtonKind.Primary).Bold();
-        }
-
-        using (Bar())
-        {
-            using (CurrentUi.TabStrip("Application").Grow())
-            {
-                Tab("CV", _part is Part.Cv, ShowCommand(Part.Cv), id: (int)Part.Cv);
-                Tab("Details", _part is Part.Details, ShowCommand(Part.Details), id: (int)Part.Details);
-                Tab("Advert", _part is Part.Advert, ShowCommand(Part.Advert), id: (int)Part.Advert);
-            }
-
-            Select(_status, Statuses, MovedCommand, label: "Status").Width(150);
-        }
-
-        using (TabPanel(id: (int)_part, label: "Application").Grow().Morph("part").Transition(Moves.Part(_onwards)))
-        {
-            OpenPart(application);
         }
     }
 
@@ -122,7 +94,11 @@ public sealed partial class ApplicationsPage(
         if (_doomedId is { } id)
         {
             _doomedId = null;
-            Changed = Changed && id != _openId;
+            if (id == _openId)
+            {
+                Details.Discard();
+            }
+
             Store(workspace.DeleteAsync(id, CancellationToken.None));
         }
     }
@@ -134,27 +110,13 @@ public sealed partial class ApplicationsPage(
             await change;
             if (Find(_openId) is { } current)
             {
-                Refresh(current);
+                _status.Selected = (int)current.Status;
+                Details.Refresh(current);
             }
         }
         catch (StorageException problem)
         {
             toasts.Show(problem.Message, NoticeKind.Error);
         }
-    }
-
-    // What was stored may differ from what is typed: moving to Applied fills in the day, and typing goes on meanwhile.
-    private void Refresh(JobApplication current)
-    {
-        _status.Selected = (int)current.Status;
-        if (!Changed)
-        {
-            _date.Value = Written(current.AppliedOn);
-        }
-
-        Changed = current.Notes != _notes.Value
-            || current.Brief.Title != _title.Value.Trim()
-            || current.Brief.Company != _company.Value.Trim()
-            || Written(current.AppliedOn) != _date.Value.Trim();
     }
 }
