@@ -4,7 +4,7 @@ using CvCare.Infrastructure.Pdf;
 
 namespace CvCare.Infrastructure.Import;
 
-/// <summary>On Linux PDFium drops supplementary scalars in ActualText before it computes reading order.
+/// <summary>On Unix PDFium can drop supplementary scalars in ActualText before it computes reading order.
 /// Substitute one object replacement character in the in-memory page and expand only that object's slot.
 /// The document is closed without saving. Ordinary pages use the normal bulk text reader.</summary>
 internal static unsafe partial class PdfActualText

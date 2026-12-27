@@ -3,12 +3,11 @@ using CvCare.Application.Ports;
 
 namespace CvCare.Infrastructure.Security;
 
-/// <summary>The API key, from the environment if it is set there and otherwise from Windows Credential Manager. It is
-/// never written to a file.</summary>
+/// <summary>Read the environment first, then the system credential store.</summary>
 public sealed class ApiKeyStore(string? variable = "ANTHROPIC_API_KEY", string credentialName = "CvCare/AnthropicApiKey")
     : IApiKeyStore
 {
-    public bool CanSave => OperatingSystem.IsWindows() || SecretService.Available;
+    public bool CanSave => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() || SecretService.Available;
 
     public ApiKeySource Source => FromEnvironment() is not null
         ? ApiKeySource.Environment
@@ -18,6 +17,12 @@ public sealed class ApiKeyStore(string? variable = "ANTHROPIC_API_KEY", string c
 
     public void Save(string key)
     {
+        if (OperatingSystem.IsMacOS())
+        {
+            MacKeychain.Write(credentialName, key.Trim());
+            return;
+        }
+
         if (SecretService.Available)
         {
             SecretService.Write(credentialName, key.Trim());
@@ -41,6 +46,12 @@ public sealed class ApiKeyStore(string? variable = "ANTHROPIC_API_KEY", string c
 
     public void Delete()
     {
+        if (OperatingSystem.IsMacOS())
+        {
+            MacKeychain.Delete(credentialName);
+            return;
+        }
+
         if (SecretService.Available)
         {
             SecretService.Delete(credentialName);
@@ -67,6 +78,11 @@ public sealed class ApiKeyStore(string? variable = "ANTHROPIC_API_KEY", string c
 
     private string? Saved()
     {
+        if (OperatingSystem.IsMacOS())
+        {
+            return MacKeychain.Read(credentialName);
+        }
+
         if (SecretService.Available)
         {
             return SecretService.Read(credentialName);

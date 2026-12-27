@@ -9,16 +9,32 @@ Build a general CV or tailor one to a job in a native C# desktop app. CvCare sta
 offline. Your saved profile is the source of facts, and application drafts are separate
 from both the profile and the original checked CV.
 
-## Install on Windows x64
+## Install
 
-Double-click the release file `CvCare-<version>-win-x64.msi`, then open **CV Care**
-from Start. It installs for your Windows account under `%LOCALAPPDATA%\Programs\CvCare`.
-The installer includes the native application, PDF libraries and fonts. You do not need
-to install .NET or configure an AI provider to start. An unsigned build can trigger an
-unknown-publisher warning. Get it from a source you trust.
+Open [Releases](https://github.com/adzamkomladev/cvcare/releases/latest) and
+expand **Assets**. Choose one file for your computer. Each includes the app,
+PDF library and fonts. You can start offline without .NET or an AI account.
 
-Close the app before installing a newer version. Remove it through **Settings → Apps →
-Installed apps**. Uninstalling leaves your saved documents and system credentials intact.
+| Computer | Filename ends in | Installation |
+|---|---|---|
+| Windows x64 | `win-x64.msi` | Double-click the installer, then open **CV Care** from Start. |
+| Mac with Apple silicon | `osx-arm64.dmg` | Open the disk image and drag **CV Care** to Applications. |
+| Intel Mac | `osx-x64.dmg` | Open the disk image and drag **CV Care** to Applications. |
+| Debian or Ubuntu | `linux-x64.deb` or `linux-arm64.deb` | Open the file with your software installer or use `sudo apt install ./<filename>` with the downloaded filename. |
+| Other glibc Linux desktops | `linux-x64.tar.gz` or `linux-arm64.tar.gz` | Extract the archive, keep its files together and run `./cvcare/CvCare`. |
+
+On Linux, `uname -m` reports `x86_64` for x64 and `aarch64` for arm64. Use a
+Wayland or X11 desktop with graphics drivers, glibc 2.34 or later, OpenSSL 3,
+`secret-tool` and an unlocked Secret Service keyring.
+
+The MSI is unsigned. The Mac app has an ad hoc signature and has not been
+notarized by Apple. Windows and macOS may warn or prevent opening the app.
+Only install a build you trust. The matching `.sha256` file lets you check
+your download for corruption.
+
+Close the app before upgrading. Windows installs under `%LOCALAPPDATA%\Programs\CvCare`
+for the current user. Remove it through **Settings → Apps → Installed apps**.
+Uninstalling leaves your saved documents and system credentials intact.
 
 ## Try the sample
 
@@ -98,7 +114,7 @@ dotnet run --project src/CvCare.Desktop
 ```
 
 Settings shows your data folder. New saves are encrypted using a key in Windows
-Credential Manager or Linux Secret Service (install `libsecret-tools` and unlock
+Credential Manager, macOS Keychain or Linux Secret Service (install `libsecret-tools` and unlock
 the keyring). Old readable JSON is upgraded one file at a time on save. Keep the
 key when backing up your files. An encrypted file alone cannot restore a lost key.
 PDF and clipboard exports are unencrypted.
@@ -126,26 +142,54 @@ For a trusted Claude gateway, `ANTHROPIC_BASE_URL` must be HTTPS or HTTP on loop
 without embedded credentials, a query or a fragment. The saved key is separate for each
 gateway. An explicit `ANTHROPIC_API_KEY` takes precedence at the configured gateway.
 
-## Build a Windows installer
+## Release from GitHub
 
-On Windows with the .NET 11 SDK and the Visual Studio C++ desktop workload, run
+Each push to `main` starts [Desktop installers](.github/workflows/release.yml).
+GitHub Actions builds and tests on each target OS and CPU. It opens each
+package and checks the files inside. Once every job passes, it verifies
+the seven checksums and publishes one release with a tag
+at the pushed commit. The release job alone requests `contents: write` using
+the built-in GitHub token. Enable Actions and allow that permission and
+release tag creation in repository or organization rules.
+
+The app, packages and tag share version `1.1.<workflow run number>` (tagged
+`v1.1.<number>`). Failed builds and manual runs can leave gaps. Keep the run
+counter when changing the workflow. Bump the version prefix if resetting
+the counter and revise the numbering before the MSI build limit of 65535.
+
+Once the workflow is on `main`, try a build without publishing via **Actions → Desktop installers
+→ Run workflow**. Download the build artifacts from the run for seven days.
+For a failed push, fix the failure and push again, or rerun the failed jobs
+for the same commit. Check for an unpublished draft if an upload was interrupted.
+
+## Build an installer locally
+
+Run these commands on the target OS and CPU with the .NET 11 SDK and the
+[NativeAOT build tools](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites).
+Use the Visual Studio C++ desktop workload on Windows, Xcode command line
+tools on macOS, or clang, zlib development headers, binutils and dpkg-dev
+on Ubuntu.
 
 ```
 dotnet build
 dotnet test --no-build
 dotnet run eng/installer.cs -- 1.0.0
+dotnet run eng/test-installer.cs -- 1.0.0
 ```
 
-The build restores the pinned WiX tool, publishes NativeAOT, creates and validates
-the MSI, and writes a SHA-256 checksum beside it in `artifacts/installer`. Only the
-MSI is needed to install. Increment the three-part version for each release. If you
-use standalone Microsoft tools, append the MSVC directory containing `bin` and `lib`
-and the Windows SDK library directory containing `um` and `ucrt` to the command.
+The build publishes NativeAOT and writes the packages and SHA-256 checksums
+to `artifacts/installer`. On Windows it restores the pinned WiX tool and
+validates the MSI. For standalone Microsoft tools, append the MSVC directory
+containing `bin` and `lib` and the Windows SDK library directory containing
+`um` and `ucrt` to the `eng/installer.cs` command. The package test compares
+the extracted files with the last publish, so run it before building another
+version.
 
-The build does not sign code. For public releases, sign the executable before packaging
-and the MSI after validation with your publisher certificate. Regenerate the checksum
-after signing. Review the notices in `eng/installer/notices` on dependency changes.
-Never distribute the whole publish directory, which also contains debug symbols.
+To distribute publisher-signed builds, sign the Windows executable before
+packaging and the MSI after validation. On macOS use a Developer ID certificate
+and [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
+Generate checksums after signing. Review the notices in `eng/installer/notices`
+on dependency changes. The publish directory also contains debug symbols.
 
 ## Publish without an installer
 
@@ -154,9 +198,10 @@ dotnet publish src/CvCare.Desktop -c Release -r win-x64 -o artifacts/native
 dotnet run eng/drive.cs -- --native "check"
 ```
 
-Use the Visual Studio C++ desktop workload on Windows. For Linux x64, publish on
-Linux with clang and zlib development headers. Keep the native PDFium
-library and the `Assets` and `licenses` folders beside the executable.
+For a different host, replace `win-x64` with `linux-x64`, `linux-arm64`,
+`osx-arm64` or `osx-x64` and use `--native=<absolute path to CvCare>` in the
+sample command. Keep the native PDFium library and the `Assets` and `licenses`
+folders beside the executable.
 
 The preview and PDF use the same layout and bundled fonts. CV Care checks the text
 before opening the save dialog. If a character is missing from all the fonts, the

@@ -1,13 +1,25 @@
+#!/usr/bin/env dotnet
+#:include installer/Payload.cs
+#:include installer/Tool.cs
+#:include installer/UnixPackages.cs
+
 // From the solution root: dotnet run eng/installer.cs -- 1.0.0
-using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-if (!OperatingSystem.IsWindows() || args.Length is not (1 or 3) || !Version.TryParse(args[0], out Version? version)
+string rid = RuntimeInformation.RuntimeIdentifier;
+if (rid is not ("win-x64" or "linux-x64" or "linux-arm64" or "osx-x64" or "osx-arm64"))
+{
+    Console.Error.WriteLine($"No installer for {rid}.");
+    return 1;
+}
+
+if (args.Length != 1 && !(OperatingSystem.IsWindows() && args.Length == 3) || !Version.TryParse(args[0], out Version? version)
     || version.ToString() != args[0] || version.Major > 255 || version.Minor > 255
     || version.Build is < 0 or > 65535 || version.Revision != -1)
 {
-    Console.Error.WriteLine("On Windows, supply a three-part release version, e.g. dotnet run eng/installer.cs -- 1.0.0");
+    Console.Error.WriteLine("Supply a three-part release version, e.g. dotnet run eng/installer.cs -- 1.0.0");
     return 1;
 }
 
@@ -32,40 +44,41 @@ Directory.SetCurrentDirectory(Path.GetFullPath(Path.Combine(
     AppContext.GetData("EntryPointFileDirectoryPath") as string ?? "eng", "..")));
 string output = Path.GetFullPath("artifacts/installer");
 string publish = Path.Combine(output, "publish");
-string msi = Path.Combine(output, $"CvCare-{version}-win-x64.msi");
-Run("tool", "restore");
-Run("publish", "src/CvCare.Desktop", "-c", "Release", "-r", "win-x64", $"-p:Version={version}", "-o", publish);
-Notices(publish);
-// Private fonts have version numbers but no PE language. Package them as language neutral.
-Run("tool", "run", "wix", "--", "build", "eng/installer/CvCare.wxs", "-arch", "x64", "-sw1101",
-    "-d", $"Version={version}", "-d", $"Publish={publish}", "-intermediateFolder", Path.Combine(output, "obj"),
-    "-o", msi);
-// ICE91 warns about per-user paths in machine installations. This MSI only installs for the current user.
-Run("tool", "run", "wix", "--", "msi", "validate", msi, "-sice", "ICE91");
-using FileStream file = File.OpenRead(msi);
-string hash = Convert.ToHexString(SHA256.HashData(file));
-File.WriteAllText(msi + ".sha256", $"{hash}  {Path.GetFileName(msi)}\n");
-Console.WriteLine($"{msi} ({file.Length:N0} bytes)\nSHA256 {hash}");
-return 0;
-
-static void Run(params string[] arguments)
+string prefix = Path.Combine(output, $"CvCare-{version}-{rid}");
+Tool.Run("dotnet", "publish", "src/CvCare.Desktop", "-c", "Release", "-r", rid, $"-p:Version={version}", "-o", publish);
+Notices(publish, rid);
+if (OperatingSystem.IsWindows())
 {
-    ProcessStartInfo start = new("dotnet") { UseShellExecute = false };
-    foreach (string argument in arguments)
+    string msi = prefix + ".msi";
+    Tool.Run("dotnet", "tool", "restore");
+    // Private fonts have version numbers but no PE language. Package them as language neutral.
+    Tool.Run("dotnet", "tool", "run", "wix", "--", "build", "eng/installer/CvCare.wxs", "-arch", "x64", "-sw1101",
+        "-d", $"Version={version}", "-d", $"Publish={publish}", "-intermediateFolder", Path.Combine(output, "obj"),
+        "-o", msi);
+    // ICE91 warns about per-user paths in machine installations. This MSI only installs for the current user.
+    Tool.Run("dotnet", "tool", "run", "wix", "--", "msi", "validate", msi, "-sice", "ICE91");
+    Checksum(msi);
+}
+else
+{
+    foreach (string package in UnixPackages.Build(publish, prefix, version, rid))
     {
-        start.ArgumentList.Add(argument);
-    }
-
-    using Process process = Process.Start(start)!;
-    process.WaitForExit();
-    if (process.ExitCode != 0)
-    {
-        Environment.Exit(process.ExitCode);
+        Checksum(package);
     }
 }
 
+return 0;
+
+static void Checksum(string package)
+{
+    using FileStream file = File.OpenRead(package);
+    string hash = Convert.ToHexString(SHA256.HashData(file));
+    File.WriteAllText(package + ".sha256", $"{hash}  {Path.GetFileName(package)}\n");
+    Console.WriteLine($"{package} ({file.Length:N0} bytes)\nSHA256 {hash}");
+}
+
 // Use the actual restored versions including the SDK-selected NativeAOT runtime pack.
-static void Notices(string publish)
+static void Notices(string publish, string rid)
 {
     string folder = Path.Combine(publish, "licenses");
     using JsonDocument assets = JsonDocument.Parse(File.ReadAllBytes("src/CvCare.Desktop/obj/project.assets.json"));
@@ -74,11 +87,11 @@ static void Notices(string publish)
     JsonElement libraries = root.GetProperty("libraries");
     string Package(string name) => libraries.EnumerateObject()
         .Single(p => p.Name.StartsWith(name + "/", StringComparison.OrdinalIgnoreCase)).Value.GetProperty("path").GetString()!;
-    const string Runtime = "Microsoft.NETCore.App.Runtime.NativeAOT.win-x64";
+    string runtimeName = $"Microsoft.NETCore.App.Runtime.NativeAOT.{rid}";
     string runtimeVersion = root.GetProperty("project").GetProperty("frameworks").EnumerateObject().Single().Value
-        .GetProperty("downloadDependencies").EnumerateArray().Single(p => p.GetProperty("name").GetString() == Runtime)
+        .GetProperty("downloadDependencies").EnumerateArray().Single(p => p.GetProperty("name").GetString() == runtimeName)
         .GetProperty("version").GetString()!.Split(',')[0].TrimStart('[');
-    string runtime = Path.Combine(Runtime.ToLowerInvariant(), runtimeVersion);
+    string runtime = Path.Combine(runtimeName.ToLowerInvariant(), runtimeVersion);
     string ui = Package("CushtyUI");
 
     Copy(runtime, "LICENSE.TXT", "Dotnet.txt");

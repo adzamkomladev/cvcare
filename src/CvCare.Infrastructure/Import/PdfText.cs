@@ -60,7 +60,7 @@ internal static partial class PdfText
         try
         {
             Dictionary<nint, string>? spans = null;
-            if (OperatingSystem.IsLinux() && !PdfActualText.Prepare(document, page, out spans))
+            if ((OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) && !PdfActualText.Prepare(document, page, out spans))
             {
                 return false;
             }

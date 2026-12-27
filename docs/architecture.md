@@ -38,13 +38,14 @@ src/
     Paper/                  CushtyUI font metrics and shaping, print layout and PDFium export
     Pdf/                    shared PDFium lifecycle for imports and exports
     Storage/                versioned documents and authenticated encryption
-    Security/               Windows Credential Manager and Linux Secret Service
+    Security/               Windows Credential Manager, macOS Keychain and Linux Secret Service
   CvCare.Desktop/           what is seen
     Profile/ Studio/ Tailoring/ Templates/ Applications/ Settings/     a folder a feature
     Components/             what features share
     Composition.cs          the one place that picks adapters
 tests/CvCare.Tests/         mirrors src/, plus Architecture/ and Support/
 eng/drive.cs                runs the app with made-up data and a stand-in for Claude
+eng/installer.cs            creates native packages and checksums for the build host
 samples/                    the made-up data
 ```
 

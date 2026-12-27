@@ -9,6 +9,7 @@
     <PackageReference Include="CushtyUI" IncludeAssets="compile;runtime" />
     <PackageReference Include="bblanchon.PDFium.Win32" />
     <PackageReference Include="bblanchon.PDFium.Linux" />
+    <PackageReference Include="bblanchon.PDFium.macOS" />
   </ItemGroup>
   <!-- The SDK adds window analyzers even for compile/runtime-only references. This project only uses font metrics. -->
   <Target Name="OnlyFontEngine" BeforeTargets="CoreCompile">
