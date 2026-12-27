@@ -5,11 +5,14 @@ using CvCare.Domain.Tailoring;
 
 namespace CvCare.Desktop.Components;
 
-/// <summary>A CV beside what it stands on: how it answers the job, where each line came from, and what was kept
-/// out of it.</summary>
+/// <summary>A CV beside what it stands on: how it answers the job, where each line came from, what was kept out of it,
+/// and once it is saved, the advert and what the user notes. One row of tabs, and the CV always in sight.</summary>
 internal sealed partial class CvReview(IPaper paper, Action? browse = null) : View
 {
     private const float Stacked = 1080;
+
+    /// <summary>What the tabs of a saved CV take, all of them in sight.</summary>
+    private const float TabsWidth = 470;
 
     private readonly PrintPreview _preview = new(paper);
     private readonly HashSet<string> _unfolded = [];
@@ -25,6 +28,8 @@ internal sealed partial class CvReview(IPaper paper, Action? browse = null) : Vi
         Match,
         Sources,
         KeptOut,
+        Advert,
+        Details,
     }
 
     public Template Layout { get; private set; } = null!;
@@ -32,6 +37,13 @@ internal sealed partial class CvReview(IPaper paper, Action? browse = null) : Vi
 
     /// <summary>Opens a draft of a saved CV, at a requirement or at none.</summary>
     public Action<string?>? Revise { get; set; }
+
+    /// <summary>The advert it was tailored to, and what the user notes about the job, where it has been saved.</summary>
+    public View? Advert { get; set; }
+    public View? Details { get; set; }
+
+    /// <summary>What there is to know about the CV shown, over it.</summary>
+    public string? Note { get; set; }
 
     /// <summary>Shows a saved CV, from its first pane.</summary>
     public void Show(TailoredCv cv, Template layout)
@@ -83,6 +95,11 @@ internal sealed partial class CvReview(IPaper paper, Action? browse = null) : Vi
                     }
                 }
 
+                if (Note is { } note)
+                {
+                    Banner(NoticeKind.Info, note);
+                }
+
                 Place(_preview);
             }
         }
@@ -91,14 +108,24 @@ internal sealed partial class CvReview(IPaper paper, Action? browse = null) : Vi
     private void Evidence(TailoredCv cv, bool stacked, ScrollMode half)
     {
         float side = SectionPage.SideOf(Below(SectionPage.Stacked));
-        using (Column(id: "evidence").Share(stacked ? 0 : 43).FillWidth(stacked).Clip())
+        using (Column(id: "evidence").Share(stacked ? 0 : 43).FillWidth(stacked)
+            .MinWidth(stacked || Details is null ? 0 : TabsWidth).Clip())
         {
-            using (Row().PadX(side).PadBottom(8))
+            using (Row().PadStart(side).PadBottom(8))
             using (CurrentUi.TabStrip("Evidence"))
             {
                 Tab("Match", _pane is Pane.Match, ShowPaneCommand(Pane.Match), id: (int)Pane.Match);
                 Tab("Sources", _pane is Pane.Sources, ShowPaneCommand(Pane.Sources), id: (int)Pane.Sources);
                 Tab("Kept out", _pane is Pane.KeptOut, ShowPaneCommand(Pane.KeptOut), count: cv.Rejected.Count, id: (int)Pane.KeptOut);
+                if (Advert is not null)
+                {
+                    Tab("Advert", _pane is Pane.Advert, ShowPaneCommand(Pane.Advert), id: (int)Pane.Advert);
+                }
+
+                if (Details is not null)
+                {
+                    Tab("Details", _pane is Pane.Details, ShowPaneCommand(Pane.Details), id: (int)Pane.Details);
+                }
             }
 
             using (TabPanel(id: (int)_pane, label: "Evidence").Share(!stacked).Gap(24).PadX(side).PadTop(12).PadBottom(28)
@@ -112,13 +139,22 @@ internal sealed partial class CvReview(IPaper paper, Action? browse = null) : Vi
                     case Pane.Sources:
                         Sources(cv);
                         break;
-                    default:
+                    case Pane.KeptOut:
                         KeptOut(cv);
+                        break;
+                    case Pane.Advert:
+                        Place(Advert!);
+                        break;
+                    default:
+                        Place(Details!);
                         break;
                 }
             }
 
-            Next(side);
+            if (_pane is Pane.Match or Pane.Sources or Pane.KeptOut)
+            {
+                Next(side);
+            }
         }
     }
 
