@@ -1,11 +1,15 @@
 # The AI pipeline
 
-PaperPuff asks for a whole CV in one reply and then checks that the ids in it exist. The wording, which is where invention happens, is taken on trust. CvCare asks small questions and checks the wording.
+Offline matching is the default. It ranks existing achievements, skills and custom entries
+by word overlap. A partial match is a prompt to review the cited facts. The local check-in
+offers words from the advert, and the candidate must select and save any skills they have.
+
+When a provider is explicitly selected, CvCare asks small questions and checks each answer.
 
 | | Stage | The model gives | Code then |
 |---|---|---|---|
-| 1 | Read the advert | Requirements, each with a quote and the names in it | drops any whose quote isn't in the advert |
-| 2 | Match evidence | For each requirement, how well it's met and by which facts | drops facts that don't exist; no fact left means a gap |
+| 1 | Read the advert | Requirements with quotes and names | Verifies quotes, overlapping keywords and named terms |
+| 2 | Match evidence | Coverage and cited fact IDs | Checks IDs and term overlap. No evidence means a gap |
 | 3 | Write each role, and the summary | Claims, each citing facts | checks each claim against its facts |
 | 4 | Mend what failed | A new wording, given the exact reasons | checks again; still failing means out |
 
@@ -27,17 +31,26 @@ The model is never asked for names, employers, titles, dates, contact details, e
 
 It reads words, not meaning. Known limits, accepted for now:
 
-- **A stretch in ordinary words.** "Improved the API" may become "transformed the API". This is why each reworded line is marked, with its evidence under it.
-- **A name that can't be told from a word**, when the advert doesn't mention it: one that opens a sentence ("Docker images built nightly") or is written in small letters ("java").
-- **A real fact cited for something it doesn't show**, when no number, name or claim of responsibility gives it away.
-- **Other numbers in words**: "thirty", "hundreds", "a third".
+- **A change in meaning using familiar words.** The checker limits new content words to a small
+  set of paraphrases, but word order, negation, attribution and scope can still change meaning.
+  Review the evidence under each reworded line.
+- **A real fact cited for something it doesn't show.** A product name can match without proving
+  the requested proficiency. Some word-based quantities and units are ambiguous too.
 - **Being too strict.** "K8s" for "Kubernetes" is refused, and so is "RESTful" for an API that is. The user's own words are used, so a CV loses polish, never truth.
 
 ## The requests
 
-`claude-opus-5-6` over the Messages API, streamed, with the answer held to a JSON schema. Reading runs at low effort and the rest at medium. An answer counts only if it ended by itself: one cut off, declined or off its schema is a failure, and is asked for once more where that can help. A busy service is tried again, waiting as long as it asks up to 30 seconds. Server-side fallback is on, so a request that Claude Opus 5.6 declines may be answered by another Claude model.
+Claude uses streaming Messages, with low effort for reading and medium for other stages.
+The Claude adapter retries busy responses and enables server-side fallback. OpenAI API keys,
+Gemini and compatible endpoints use a Microsoft.Extensions.AI chat client with a fresh context
+for each stage. ChatGPT plan requests use streaming Responses with storage disabled. Each
+adapter requires a complete reply. The application checks required fields, types, enum names
+and unexpected or duplicate fields against the stage schema and retries unusable answers once.
 
-An advert is untrusted text. It goes in a named section it can't close, and since only checked claims get through, the most a hostile advert can do is waste a request.
+The system prompt and advert travel separately. The advert cannot close its own input block.
+No stage can invoke tools. Job titles and employer labels belong to the tracker. The profile
+supplies the identity, employment history, dates and qualifications printed on the CV.
+Manual edits remove the changed line's original attribution and leave the checked snapshot intact.
 
 ## Not measured yet
 

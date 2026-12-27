@@ -42,5 +42,6 @@ internal sealed class PromptInput
         AchievementFact(_, var role) => $"done as {OneLine(role.Title)} at {OneLine(role.Employer)}",
         EducationFact => "education",
         SkillFact => "skill",
+        EntryFact(var section, _) => OneLine(section),
     };
 }

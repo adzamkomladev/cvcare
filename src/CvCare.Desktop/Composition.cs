@@ -1,6 +1,7 @@
 using CvCare.Application;
-using CvCare.Application.Tailoring;
-using CvCare.Infrastructure.Anthropic;
+using CvCare.Infrastructure.Chat;
+using CvCare.Infrastructure.Import;
+using CvCare.Infrastructure.Paper;
 using CvCare.Infrastructure.Security;
 using CvCare.Infrastructure.Storage;
 
@@ -12,11 +13,20 @@ internal static class Composition
     public static CvCareApp CreateApp()
     {
         DataFolder folder = DataFolder.Resolve();
-        ApiKeyStore keys = new();
-        // One client for the life of the app. Replies are streamed and timed by the adapter, not by the client.
-        HttpClient http = new() { Timeout = Timeout.InfiniteTimeSpan };
-        AnthropicModel model = new(http, keys, AnthropicOptions.FromEnvironment(), TimeProvider.System);
-        Workspace workspace = new(new ProfileStore(folder), new ApplicationStore(folder), TimeProvider.System);
-        return new CvCareApp(workspace, new CvTailor(model), keys, folder.Path);
+        bool demo = Environment.GetEnvironmentVariable("CVCARE_DRIVE") == "1"
+            && Environment.GetEnvironmentVariable(DataFolder.Variable) is { Length: > 0 };
+        if (!demo)
+        {
+            folder = folder with { Cipher = new DocumentCipher(new ApiKeyStore(null, "CvCare/DocumentKey")) };
+        }
+
+        HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+        };
+        Workspace workspace = new(new ProfileStore(folder), new ApplicationStore(folder), TimeProvider.System,
+            new PreferencesStore(folder));
+        return new CvCareApp(workspace, new DesktopServices(new Providers(http, demo), new Paper(), new ResumeReader(),
+            new AdvertReader(), folder.Path));
     }
 }

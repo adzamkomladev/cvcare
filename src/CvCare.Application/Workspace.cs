@@ -9,8 +9,40 @@ namespace CvCare.Application;
 
 /// <summary>What the user is working with: their profile and applications, in memory and in step with what is saved.
 /// Memory changes only once a save has succeeded. Used from one thread.</summary>
-public sealed class Workspace(IProfileStore profiles, IApplicationStore store, TimeProvider time)
+public sealed class Workspace(IProfileStore profiles, IApplicationStore store, TimeProvider time,
+    IPreferencesStore? settings = null) : IDisposable
 {
+    private readonly SemaphoreSlim _writes = new(1, 1);
+
+    public void Dispose() => _writes.Dispose();
+
+    public Preferences Preferences { get; private set; } = new();
+    public string? PreferencesProblem { get; private set; }
+
+    public async Task UpdateAsync(Func<Preferences, Preferences> change, CancellationToken cancellation)
+    {
+        if (PreferencesProblem is { } problem)
+        {
+            throw new StorageException(problem);
+        }
+
+        await _writes.WaitAsync(cancellation);
+        try
+        {
+            Preferences next = change(Preferences);
+            if (settings is not null)
+            {
+                await settings.SaveAsync(next, cancellation);
+            }
+
+            Preferences = next;
+        }
+        finally
+        {
+            _writes.Release();
+        }
+    }
+
     public CareerProfile Profile { get; private set; } = CareerProfile.Empty;
 
     /// <summary>Why the profile couldn't be read. While this is set the profile can't be saved either, because that
@@ -25,6 +57,19 @@ public sealed class Workspace(IProfileStore profiles, IApplicationStore store, T
 
     public async Task LoadAsync(CancellationToken cancellation)
     {
+        if (settings is not null)
+        {
+            try
+            {
+                Preferences = await settings.LoadAsync(cancellation);
+                PreferencesProblem = null;
+            }
+            catch (StorageException problem)
+            {
+                PreferencesProblem = problem.Message;
+            }
+        }
+
         try
         {
             Profile = await profiles.LoadAsync(cancellation);
@@ -70,23 +115,43 @@ public sealed class Workspace(IProfileStore profiles, IApplicationStore store, T
     }
 
     /// <exception cref="StorageException">It couldn't be saved.</exception>
-    public async Task MoveAsync(JobApplicationId id, ApplicationStatus status, CancellationToken cancellation)
-    {
-        if (Applications.FirstOrDefault(application => application.Id == id) is not { } current
-            || current.Status == status)
-        {
-            return;
-        }
+    public Task MoveAsync(JobApplicationId id, ApplicationStatus status, CancellationToken cancellation) =>
+        ChangeAsync(id, current => current.Status == status ? current : current.MoveTo(status, time.GetUtcNow()), cancellation);
 
-        JobApplication moved = current.MoveTo(status, time.GetUtcNow());
-        await store.SaveAsync(moved, cancellation);
-        Applications = [moved, .. Applications.Where(application => application.Id != id)];
+    public async Task ChangeAsync(JobApplicationId id, Func<JobApplication, JobApplication> change,
+        CancellationToken cancellation)
+    {
+        await _writes.WaitAsync(cancellation);
+        try
+        {
+            if (Applications.FirstOrDefault(application => application.Id == id) is not { } current
+                || change(current) is not { } edited || edited == current)
+            {
+                return;
+            }
+
+            JobApplication moved = edited with { UpdatedAt = time.GetUtcNow() };
+            await store.SaveAsync(moved, cancellation);
+            Applications = [moved, .. Applications.Where(application => application.Id != id)];
+        }
+        finally
+        {
+            _writes.Release();
+        }
     }
 
     /// <exception cref="StorageException">It couldn't be deleted.</exception>
     public async Task DeleteAsync(JobApplicationId id, CancellationToken cancellation)
     {
-        await store.DeleteAsync(id, cancellation);
-        Applications = [.. Applications.Where(application => application.Id != id)];
+        await _writes.WaitAsync(cancellation);
+        try
+        {
+            await store.DeleteAsync(id, cancellation);
+            Applications = [.. Applications.Where(application => application.Id != id)];
+        }
+        finally
+        {
+            _writes.Release();
+        }
     }
 }

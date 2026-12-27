@@ -13,8 +13,10 @@ public sealed record CareerProfile(
 {
     public static CareerProfile Empty { get; } = new(ContactDetails.Empty, "", "", [], [], []);
 
-    /// <summary>Whether there is enough here to tailor: at least one thing the candidate did.</summary>
-    public bool HasEvidence => Roles.Any(role => role.Achievements.Count > 0);
+    public IReadOnlyList<ProfileSection> Sections { get; init; } = [];
+
+    public bool HasEvidence => Roles.Any(role => role.Achievements.Count > 0)
+        || Sections.Any(section => section.Entries.Count > 0) || Education.Count > 0 || Skills.Count > 0;
 }
 
 public sealed record ContactDetails(string FullName, string Email, string Phone, string Location, string Website)

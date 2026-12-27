@@ -37,6 +37,21 @@ public sealed class StoreTests : IDisposable
     }
 
     [Theory]
+    [InlineData("skills", "[null]")]
+    [InlineData("sections", "[null]")]
+    [InlineData("skills", """[{"id":"a1","name":"Duplicate id"}]""")]
+    public async Task Invalid_collections_never_reach_the_profile_editor(string name, string value)
+    {
+        ProfileStore store = new(_folder.Data);
+        await store.SaveAsync(Sample.Profile, Cancellation);
+        string path = _folder.Data.ProfileFile;
+        var doc = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(path, Cancellation))!;
+        doc["data"]![name] = System.Text.Json.Nodes.JsonNode.Parse(value);
+        await File.WriteAllTextAsync(path, doc.ToJsonString(), Cancellation);
+        await Assert.ThrowsAsync<StorageException>(() => store.LoadAsync(Cancellation));
+    }
+
+    [Theory]
     [InlineData("../profile")]
     [InlineData("")]
     public async Task An_id_cannot_lead_out_of_the_folder(string id) =>

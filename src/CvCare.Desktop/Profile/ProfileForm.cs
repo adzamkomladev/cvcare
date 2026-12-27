@@ -32,6 +32,8 @@ internal sealed class ProfileForm(CareerProfile saved)
 
     public List<EducationForm> Education { get; } = [.. saved.Education.Select(entry => new EducationForm(entry))];
 
+    public List<SectionForm> Sections { get; } = [.. saved.Sections.Select(section => new SectionForm(section))];
+
     public string? NameError { get; private set; }
 
     /// <summary>The profile, or null with the errors set on what is wrong.</summary>
@@ -40,7 +42,8 @@ internal sealed class ProfileForm(CareerProfile saved)
         NameError = FormText.Required(FullName, "Enter your name");
         Role?[] roles = [.. Roles.Select(form => form.Read())];
         Education?[] education = [.. Education.Select(form => form.Read())];
-        if (NameError is not null || roles.Contains(null) || education.Contains(null))
+        ProfileSection?[] sections = [.. Sections.Select(form => form.Read())];
+        if (NameError is not null || roles.Contains(null) || education.Contains(null) || sections.Contains(null))
         {
             return null;
         }
@@ -57,7 +60,7 @@ internal sealed class ProfileForm(CareerProfile saved)
             FormText.Of(Summary),
             [.. roles.OfType<Role>()],
             [.. education.OfType<Education>()],
-            ReadSkills());
+            ReadSkills()) { Sections = [.. sections.OfType<ProfileSection>()] };
     }
 
     // A skill keeps its id for as long as it keeps its name.

@@ -54,7 +54,7 @@ public sealed class CvTailor
         if (!profile.HasEvidence)
         {
             return new AiFailure(
-                AiFailureReason.NothingFound, "Add at least one role with something you did in it to your profile.");
+                AiFailureReason.NothingFound, "Add some experience, skills or qualifications to your profile.");
         }
 
         onStep(TailoringStep.ReadingAdvert);
@@ -104,7 +104,10 @@ public sealed class CvTailor
             RelevantFirst(profile.Skills, matches),
             matches,
             [.. summary.Rejected, .. roles.SelectMany(written => written.Rejected)],
-            [.. roles.Select(written => written.Note).Prepend(summary.Note).OfType<string>()]);
+            [.. roles.Select(written => written.Note).Prepend(summary.Note).OfType<string>()])
+        {
+            Sections = profile.Sections,
+        };
     }
 
     private async Task<WrittenRole[]> WriteRolesAsync(

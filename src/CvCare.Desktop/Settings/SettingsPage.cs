@@ -1,102 +1,123 @@
+using CvCare.Application;
+using CvCare.Application.Ai;
 using CvCare.Application.Ports;
 using CvCare.Desktop.Components;
+using CvCare.Desktop.Look;
 
 namespace CvCare.Desktop.Settings;
 
-/// <summary>The AI's key, and where the user's data is.</summary>
-public sealed partial class SettingsPage(IApiKeyStore keys, ToastState toasts, string dataPath) : Page
+/// <summary>What writes the CVs and the key it needs, and where the user's data is.</summary>
+public sealed partial class SettingsPage(Workspace workspace, DesktopServices services, ToastState toasts) : SectionPage
 {
-    private readonly TextEditor _key = new();
-    private ApiKeySource _source = SourceOf(keys);
-    private bool _revealed;
+    private readonly TextEditor _model = new();
+    private readonly TextEditor _endpoint = new();
+    private Provider _choice;
+    private bool _saving;
+    private Connection Draft => new(_choice, _model.Value.Trim(), _endpoint.Value.Trim());
+
+    public void Loaded() => Choose(workspace.Preferences.Connection.Provider);
 
     protected override void Render()
     {
-        using (Content("Settings").Pad(24).Gap(16).ScrollY().Scrollbars())
+        using (Content("Settings - CV Care"))
         {
-            Text("Settings").Title();
-            using (Card(Axis.Column).AsPanel())
+            using (Header("Settings", "What writes your CVs, and where your files are."))
             {
-                Text("AI").Heading();
-                Key();
-                Text("Your profile and the advert go to Anthropic when you tailor a CV, and at no other time.")
-                    .Small().Muted().Wrap();
             }
 
-            using (Card(Axis.Column).AsPanel())
+            using (Body("settings"))
             {
-                Text("Your data").Heading();
-                Text("Your profile and applications are kept on this computer, as files you can read and back up.")
-                    .Wrap();
-                Text(dataPath).Muted().Wrap();
-            }
-        }
-    }
-
-    private void Key()
-    {
-        Text(_source switch
-        {
-            ApiKeySource.Environment => "Using the key in ANTHROPIC_API_KEY.",
-            ApiKeySource.Saved => "A key is saved in Windows Credential Manager.",
-            _ => keys.CanSave
-                ? "Add an Anthropic API key to use the AI."
-                : "Set ANTHROPIC_API_KEY and open CvCare again to use the AI.",
-        }).Wrap();
-        if (_source is ApiKeySource.Environment || !keys.CanSave)
-        {
-            return;
-        }
-
-        using (Field("Anthropic API key").FillWidth())
-        {
-            PasswordField(_key, "", _revealed, RevealCommand);
-        }
-
-        using (Row().Gap(12))
-        {
-            Button("Save key", SaveCommand, ButtonKind.Primary).Disabled(string.IsNullOrWhiteSpace(_key.Value));
-            if (_source is ApiKeySource.Saved)
-            {
-                Button("Delete key", DeleteCommand, ButtonKind.Destructive);
+                Tailoring();
+                using (Panel(
+                    "Your data",
+                    "Saved here, encrypted with your system keyring. Keep that key to restore a backup. Exported files are readable.",
+                    Symbols.Folder))
+                {
+                    Text(services.DataPath).Small().Font(FontId.Monospace).Wrap()
+                        .PadX(12).PadY(10).Radius(Colors.Radius).Fill(Colors.Well);
+                }
             }
         }
     }
 
-    // Asked once and after a change, not at every render: the answer comes from the system.
-    private static ApiKeySource SourceOf(IApiKeyStore keys)
+    private void Tailoring()
     {
+        using (Panel("Tailoring", "Which AI writes for you, or none at all.", Symbols.Sparkle))
+        {
+            using (Segmented(label: "Provider").WrapItems().AlignSelf(Align.Start))
+            {
+                foreach (Provider provider in Enum.GetValues<Provider>())
+                {
+                    Segment(provider.ToString(), _choice == provider, ChooseCommand(provider), id: (int)provider);
+                }
+            }
+
+            if (_choice == Provider.Offline)
+            {
+                Text("Ranks your own words by relevance. No model, key or network request is needed.").Wrap();
+            }
+            else
+            {
+                Text("Tailoring sends the advert and relevant profile facts to this provider. "
+                    + "Template design sends only your request and style settings.").Muted().Wrap();
+                using (Field("Model ID").FillWidth())
+                {
+                    TextField(_model).MinHeight(36);
+                }
+
+                if (Draft.Custom)
+                {
+                    using (Field("API base URL", null, "Include /v1. Use HTTPS or local loopback.").FillWidth())
+                    {
+                        TextField(_endpoint).MinHeight(36).OnChange(EndpointCommand);
+                    }
+                }
+
+                Credentials();
+            }
+
+            using (Row(id: "apply").Gap(12).ItemsCenter().WrapItems())
+            {
+                Button("Apply settings", ApplyCommand, ButtonKind.Primary).Bold().Disabled(_saving || !Draft.Valid);
+                Text($"In use now: {workspace.Preferences.Connection.Provider}").Small().Muted();
+            }
+        }
+    }
+
+    [Command]
+    private void Choose(Provider provider)
+    {
+        _choice = provider;
+        Connection saved = workspace.Preferences.Connection;
+        Connection selected = saved.Provider == provider ? saved : Connection.Default(provider);
+        _model.Value = selected.Model;
+        _endpoint.Value = selected.Endpoint;
+        Endpoint();
+    }
+
+    [Command]
+    private async void Apply()
+    {
+        Connection connection = Draft;
+        _saving = true;
         try
         {
-            return keys.Source;
+            if (_choice != Provider.Offline && !string.IsNullOrWhiteSpace(_key.Value))
+            {
+                services.Providers.Keys(connection).Save(_key.Value);
+                Endpoint();
+            }
+
+            await workspace.UpdateAsync(p => p with { Connection = connection }, CancellationToken.None);
+            toasts.Show("Settings applied", NoticeKind.Success);
         }
-        catch (StorageException)
+        catch (StorageException error)
         {
-            return ApiKeySource.None;
+            toasts.Show(error.Message, NoticeKind.Error);
         }
-    }
-
-    [Command]
-    private void Reveal() => _revealed = !_revealed;
-
-    [Command]
-    private void Save() => Change(() => keys.Save(_key.Value), "Key saved");
-
-    [Command]
-    private void Delete() => Change(keys.Delete, "Key deleted");
-
-    private void Change(Action change, string done)
-    {
-        try
+        finally
         {
-            change();
-            _source = SourceOf(keys);
-            _key.Value = "";
-            toasts.Show(done, NoticeKind.Success);
-        }
-        catch (StorageException problem)
-        {
-            toasts.Show(problem.Message, NoticeKind.Error);
+            _saving = false;
         }
     }
 }

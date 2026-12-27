@@ -39,7 +39,9 @@ internal sealed class StageRunner(ILanguageModel model)
     {
         try
         {
-            return JsonSerializer.Deserialize(answer.Json, stage.Answer) is { } value
+            using JsonDocument document = JsonDocument.Parse(answer.Json);
+            return AnswerShape.Accepts(document.RootElement, stage.Schema)
+                && document.RootElement.Deserialize(stage.Answer) is { } value
                 ? new StageOutput<TAnswer>(value)
                 : Unusable();
         }

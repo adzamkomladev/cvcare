@@ -5,5 +5,14 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\CvCare.Application\CvCare.Application.csproj" />
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+    <PackageReference Include="bblanchon.PDFium.Win32" />
+    <PackageReference Include="bblanchon.PDFium.Linux" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Paper/Fonts/*.ttf" LogicalName="fonts/%(Filename)%(Extension)" />
+    <None Update="Paper/Fonts/LICENSE" CopyToOutputDirectory="PreserveNewest" TargetPath="licenses/Liberation.txt" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,83 @@
+{
+  "brand": {
+    "burgundy": "#751333",
+    "coral": "#FF6058",
+    "paper": "#FFF8F0"
+  },
+  "light": {
+    "canvas": "#FAF7F5",
+    "surface": "#FFFFFF",
+    "subtle": "#F5EFED",
+    "text": "#271A20",
+    "muted": "#65585F",
+    "border": "#E4DBDC",
+    "input-border": "#918087",
+    "primary": "#751333",
+    "primary-hover": "#5D0E29",
+    "on-primary": "#FFFFFF",
+    "focus": "#AC2D51",
+    "accent": "#FF6058",
+    "selection": "#FFE1DC",
+    "link": "#8D1B40",
+    "positive": "#176447",
+    "warning": "#834700",
+    "danger": "#AA1C31"
+  },
+  "dark": {
+    "canvas": "#191619",
+    "surface": "#231F22",
+    "subtle": "#2E282C",
+    "text": "#FFF8F0",
+    "muted": "#C7B9C0",
+    "border": "#423A3E",
+    "input-border": "#93838A",
+    "primary": "#FF6058",
+    "primary-hover": "#FF8177",
+    "on-primary": "#2B1019",
+    "focus": "#FFA899",
+    "accent": "#FF6058",
+    "selection": "#49202B",
+    "link": "#FFACA2",
+    "positive": "#80DCB2",
+    "warning": "#FFCA77",
+    "danger": "#FFA2AB"
+  },
+  "typography": {
+    "page": {
+      "family": "Manrope",
+      "weight": 700,
+      "size": 28,
+      "lineHeight": 36
+    },
+    "section": {
+      "family": "Manrope",
+      "weight": 700,
+      "size": 20,
+      "lineHeight": 28
+    },
+    "editor": {
+      "family": "Inter",
+      "weight": 400,
+      "size": 16,
+      "lineHeight": 26
+    },
+    "ui": {
+      "family": "Inter",
+      "weight": 400,
+      "size": 14,
+      "lineHeight": 20
+    },
+    "button": {
+      "family": "Inter",
+      "weight": 600,
+      "size": 14,
+      "lineHeight": 20
+    },
+    "metadata": {
+      "family": "Inter",
+      "weight": 500,
+      "size": 12,
+      "lineHeight": 16
+    }
+  }
+}

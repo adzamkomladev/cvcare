@@ -30,6 +30,7 @@ public sealed class ClaimCheckerTests
     [InlineData("Built an API that handles $2 million a day", "a2", "$2 million")]
     [InlineData("Cut deploy time by 40-60%", "a1", "60%")]
     [InlineData("Halved deploy time", "a1", "Halved")]
+    [InlineData("Moved a million services to Kubernetes", "a1", "million")]
     public void A_number_the_evidence_lacks_is_refused(string text, string fact, string number) =>
         Assert.Contains(new UnsupportedNumber(number), IssuesOf(text, fact));
 
@@ -38,6 +39,9 @@ public sealed class ClaimCheckerTests
     [InlineData("Built a billing API in Node.js", "a2", "Node.js")]
     [InlineData("Built a billing API on .NET", "a2", ".NET")]
     [InlineData("Built a billing API for Globex", "a2", "Globex")]
+    [InlineData("Docker for the billing API", "a2", "Docker")]
+    [InlineData("Built the billing API using java", "a2", "java")]
+    [InlineData("Received awards for Kubernetes", "a1", "awards")]
     public void A_name_the_evidence_lacks_is_refused(string text, string fact, string term) =>
         Assert.Contains(new UnsupportedTerm(term), IssuesOf(text, fact));
 

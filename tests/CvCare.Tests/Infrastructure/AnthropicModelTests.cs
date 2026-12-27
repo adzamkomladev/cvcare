@@ -79,6 +79,14 @@ public sealed class AnthropicModelTests
     }
 
     [Fact]
+    public async Task Error_details_from_a_remote_server_do_not_enter_the_cv_notes()
+    {
+        FakeAnthropic api = new(() => FakeAnthropic.Error(HttpStatusCode.BadRequest, "invalid"));
+        ModelReply reply = await AskAsync(api);
+        Assert.True(reply is AiFailure failure && !failure.Message.Contains("Details."));
+    }
+
+    [Fact]
     public async Task A_busy_service_is_tried_again()
     {
         FakeAnthropic api = new(

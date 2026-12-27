@@ -5,13 +5,12 @@ namespace CvCare.Infrastructure.Security;
 
 /// <summary>The API key, from the environment if it is set there and otherwise from Windows Credential Manager. It is
 /// never written to a file.</summary>
-public sealed class ApiKeyStore : IApiKeyStore
+public sealed class ApiKeyStore(string? variable = "ANTHROPIC_API_KEY", string credentialName = "CvCare/AnthropicApiKey")
+    : IApiKeyStore
 {
     public const string Variable = "ANTHROPIC_API_KEY";
 
-    private const string CredentialName = "CvCare/AnthropicApiKey";
-
-    public bool CanSave => OperatingSystem.IsWindows();
+    public bool CanSave => OperatingSystem.IsWindows() || SecretService.Available;
 
     public ApiKeySource Source => FromEnvironment() is not null
         ? ApiKeySource.Environment
@@ -21,14 +20,20 @@ public sealed class ApiKeyStore : IApiKeyStore
 
     public void Save(string key)
     {
+        if (SecretService.Available)
+        {
+            SecretService.Write(credentialName, key.Trim());
+            return;
+        }
+
         if (!OperatingSystem.IsWindows())
         {
-            throw new StorageException($"This system has no credential store CvCare can use. Set {Variable} instead.");
+            throw new StorageException("No system credential store is available.");
         }
 
         try
         {
-            WindowsCredentials.Write(CredentialName, key.Trim());
+            WindowsCredentials.Write(credentialName, key.Trim());
         }
         catch (Win32Exception problem)
         {
@@ -38,6 +43,12 @@ public sealed class ApiKeyStore : IApiKeyStore
 
     public void Delete()
     {
+        if (SecretService.Available)
+        {
+            SecretService.Delete(credentialName);
+            return;
+        }
+
         if (!OperatingSystem.IsWindows())
         {
             return;
@@ -45,7 +56,7 @@ public sealed class ApiKeyStore : IApiKeyStore
 
         try
         {
-            WindowsCredentials.Delete(CredentialName);
+            WindowsCredentials.Delete(credentialName);
         }
         catch (Win32Exception problem)
         {
@@ -53,11 +64,16 @@ public sealed class ApiKeyStore : IApiKeyStore
         }
     }
 
-    private static string? FromEnvironment() =>
-        Environment.GetEnvironmentVariable(Variable) is { } key && !string.IsNullOrWhiteSpace(key) ? key.Trim() : null;
+    private string? FromEnvironment() => variable is not null &&
+        Environment.GetEnvironmentVariable(variable) is { } key && !string.IsNullOrWhiteSpace(key) ? key.Trim() : null;
 
-    private static string? Saved()
+    private string? Saved()
     {
+        if (SecretService.Available)
+        {
+            return SecretService.Read(credentialName);
+        }
+
         if (!OperatingSystem.IsWindows())
         {
             return null;
@@ -65,7 +81,7 @@ public sealed class ApiKeyStore : IApiKeyStore
 
         try
         {
-            return WindowsCredentials.Read(CredentialName);
+            return WindowsCredentials.Read(credentialName);
         }
         catch (Win32Exception problem)
         {

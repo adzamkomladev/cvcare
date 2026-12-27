@@ -24,9 +24,19 @@ public sealed record JobApplication(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt)
 {
+    public string Notes { get; init; } = "";
+    public DateOnly? AppliedOn { get; init; }
+    public CvDocument? Edition { get; init; }
+
     public static JobApplication Start(JobPosting posting, JobBrief brief, TailoredCv cv, DateTimeOffset now) =>
         new(JobApplicationId.New(), posting, brief, cv, ApplicationStatus.Draft, now, now);
 
     public JobApplication MoveTo(ApplicationStatus status, DateTimeOffset now) =>
-        this with { Status = status, UpdatedAt = now };
+        this with
+        {
+            Status = status,
+            UpdatedAt = now,
+            AppliedOn = status == ApplicationStatus.Applied && AppliedOn is null
+                ? DateOnly.FromDateTime(now.DateTime) : AppliedOn,
+        };
 }

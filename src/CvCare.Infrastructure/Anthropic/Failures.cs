@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using CvCare.Application.Ai;
 
 namespace CvCare.Infrastructure.Anthropic;
@@ -8,8 +7,7 @@ namespace CvCare.Infrastructure.Anthropic;
 /// for people and may change.</summary>
 internal static class Failures
 {
-    public static async Task<AiFailure> FromResponseAsync(HttpResponseMessage response, CancellationToken cancellation) =>
-        (int)response.StatusCode switch
+    public static AiFailure FromResponse(HttpResponseMessage response) => (int)response.StatusCode switch
         {
             (int)HttpStatusCode.Unauthorized or (int)HttpStatusCode.Forbidden =>
                 new(AiFailureReason.RejectedKey, "Anthropic didn't accept the API key. Check it in Settings."),
@@ -18,13 +16,13 @@ internal static class Failures
             (int)HttpStatusCode.TooManyRequests or >= 500 => Busy(),
             _ => new(
                 AiFailureReason.InvalidRequest,
-                $"Anthropic couldn't process the request: {await DetailAsync(response, cancellation)}"),
+                $"Anthropic couldn't process the request (HTTP {(int)response.StatusCode}). Check the model in Settings."),
         };
 
     public static AiFailure FromStream(ApiError error) => error.Type switch
     {
         "overloaded_error" or "rate_limit_error" or "api_error" or "timeout_error" => Busy(),
-        _ => new(AiFailureReason.InvalidRequest, $"Anthropic couldn't process the request: {error.Message}"),
+        _ => new(AiFailureReason.InvalidRequest, "Anthropic couldn't process the request."),
     };
 
     public static AiFailure ConnectionLost() =>
@@ -36,18 +34,4 @@ internal static class Failures
     private static AiFailure Busy() =>
         new(AiFailureReason.Busy, "Anthropic is busy, or this key has reached its limit. Try again in a minute.");
 
-    private static async Task<string> DetailAsync(HttpResponseMessage response, CancellationToken cancellation)
-    {
-        try
-        {
-            await using Stream body = await response.Content.ReadAsStreamAsync(cancellation);
-            ErrorReply? reply =
-                await JsonSerializer.DeserializeAsync(body, AnthropicJson.Default.ErrorReply, cancellation);
-            return reply?.Error?.Message ?? $"HTTP {(int)response.StatusCode}";
-        }
-        catch (JsonException)
-        {
-            return $"HTTP {(int)response.StatusCode}";
-        }
-    }
 }

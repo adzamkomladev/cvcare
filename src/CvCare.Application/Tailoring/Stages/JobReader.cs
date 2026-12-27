@@ -24,13 +24,15 @@ internal sealed class JobReader(StageRunner runner)
         [
             .. answer.Requirements
                 .Where(requirement => Comparable(requirement.Quote) is { Length: > 0 } quote
-                    && advert.Contains(quote, StringComparison.OrdinalIgnoreCase))
+                    && advert.Contains(quote, StringComparison.OrdinalIgnoreCase)
+                    && JobTerms.Overlaps(requirement.Text, quote))
+                .DistinctBy(r => Comparable(r.Text), StringComparer.OrdinalIgnoreCase)
                 .Select((requirement, index) => new Requirement(
                     new RequirementId($"q{index + 1}"),
                     PromptInput.OneLine(requirement.Text),
                     PromptInput.OneLine(requirement.Quote),
                     [.. requirement.Names.Where(name =>
-                        name.Length > 0 && requirement.Quote.Contains(name, StringComparison.OrdinalIgnoreCase))],
+                        name.Length > 0 && JobTerms.Contains(requirement.Quote, name))],
                     requirement.Importance)),
         ];
         return requirements.Length > 0

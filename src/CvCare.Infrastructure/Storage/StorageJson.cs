@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CvCare.Application.Ports;
 using CvCare.Domain.Applications;
 using CvCare.Domain.Common;
 using CvCare.Domain.Profiles;
@@ -37,4 +38,5 @@ internal sealed class StringIdConverter<TId> : JsonConverter<TId>
     ])]
 [JsonSerializable(typeof(Document<CareerProfile>))]
 [JsonSerializable(typeof(Document<JobApplication>))]
+[JsonSerializable(typeof(Document<Preferences>))]
 internal sealed partial class StorageJson : JsonSerializerContext;

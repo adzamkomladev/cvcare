@@ -11,8 +11,7 @@ namespace CvCare.Domain.Grounding;
 /// </summary>
 /// <remarks>
 /// It checks what can be checked mechanically. A paraphrase that shifts the meaning using ordinary words can pass,
-/// which is why each line also keeps its citations for the user to read. So can a name that only starts a sentence, if
-/// it is written like any other word and the advert doesn't mention it.
+/// which is why each line also keeps its citations for the user to read.
 /// </remarks>
 public sealed class ClaimChecker(FactBook facts, IReadOnlyList<Requirement> requirements)
 {
@@ -87,6 +86,7 @@ public sealed class ClaimChecker(FactBook facts, IReadOnlyList<Requirement> requ
         HashSet<string> evidenceWords = Terms.Words(evidence);
         IEnumerable<string> names = Terms.Named(claim)
             .Concat(Terms.Written(claim).Where(word => _advertTerms.Contains(Terms.Normalize(word))))
+            .Concat(ClaimLanguage.Unsupported(claim, evidenceWords))
             .DistinctBy(Terms.Normalize);
         foreach (string name in names)
         {
@@ -120,6 +120,6 @@ public sealed class ClaimChecker(FactBook facts, IReadOnlyList<Requirement> requ
     {
         RoleFact(var role) => role.Id == scope.Id,
         AchievementFact(_, var role) => role.Id == scope.Id,
-        EducationFact or SkillFact => false,
+        EducationFact or SkillFact or EntryFact => false,
     };
 }

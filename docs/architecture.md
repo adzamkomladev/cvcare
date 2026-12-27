@@ -27,14 +27,19 @@ src/
     Tailoring/              CvTailor, and in Stages/ one class a stage
       Stages/Assets/        each stage's prompt (.md) and answer schema (.json)
     Ports/                  what the app needs from outside: stores and keys
-    Export/                 a CV as Markdown
+    Export/                 draft layout, Markdown and constrained template generation
+    Import/                 prefill a reviewable profile from extracted text
     Workspace.cs            the user's data in memory, in step with the disk
   CvCare.Infrastructure/    how it's done
     Anthropic/              the Messages API
-    Storage/                JSON documents
-    Security/               Windows Credential Manager
+    Chat/                   Microsoft.Extensions.AI and Chat Completions
+    SignIn/                 ChatGPT browser grant, token verification, streaming Responses
+    Import/                 PDFium, Word XML and guarded HTTPS retrieval
+    Paper/                  measured layout shared by preview and PDF
+    Storage/                versioned documents and authenticated encryption
+    Security/               Windows Credential Manager and Linux Secret Service
   CvCare.Desktop/           what is seen
-    Profile/ Tailoring/ Applications/ Settings/     a folder a feature
+    Profile/ Studio/ Tailoring/ Applications/ Settings/     a folder a feature
     Components/             what features share
     Composition.cs          the one place that picks adapters
 tests/CvCare.Tests/         mirrors src/, plus Architecture/ and Support/
@@ -50,7 +55,10 @@ samples/                    the made-up data
 
 **The AI is behind one method.** `ILanguageModel.AskAsync` takes instructions, input, a schema and an effort, and gives JSON or a failure. Another provider is another adapter; the pipeline and the checks don't change.
 
-**The user's files are theirs.** One readable JSON file for the profile and one for each application. A write replaces a file whole or not at all. A file that can't be read is reported and never overwritten.
+**Local storage** uses a versioned JSON document inside each encrypted envelope. The profile,
+preferences and each application have separate files. Preferences hold the general draft and
+templates. An application keeps its immutable checked CV and optional editable edition together.
+Writes use an adjacent temporary file and atomic replacement. See [decision 7](decisions/0007-local-encryption.md).
 
 **Rules are enforced, not remembered.** File length, layering, modern C#, AOT safety and schema shape each fail the build or a test. `AGENTS.md` and `.claude/rules/` hold only what a machine can't check.
 

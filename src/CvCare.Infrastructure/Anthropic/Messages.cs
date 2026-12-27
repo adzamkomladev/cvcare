@@ -27,12 +27,9 @@ internal sealed record ContentBlock(string Type);
 
 internal sealed record StreamDelta(string? Type, string? Text, string? StopReason);
 
-internal sealed record ErrorReply(ApiError? Error);
-
 internal sealed record ApiError(string Type, string Message);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower)]
 [JsonSerializable(typeof(MessagesRequest))]
 [JsonSerializable(typeof(StreamEvent))]
-[JsonSerializable(typeof(ErrorReply))]
 internal sealed partial class AnthropicJson : JsonSerializerContext;

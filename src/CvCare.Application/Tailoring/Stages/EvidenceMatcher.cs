@@ -39,7 +39,19 @@ internal sealed class EvidenceMatcher(StageRunner runner)
             IReadOnlyList<Fact> evidence = match.Coverage is Coverage.None
                 ? []
                 : facts.Resolve(match.FactIds.Select(FactId.From));
-            Coverage coverage = evidence.Count == 0 ? Coverage.None : match.Coverage;
+            string[] names = [.. requirement.Names.Where(name => JobTerms.Contains(requirement.Quote, name))];
+            if (names.Length > 0)
+            {
+                evidence = [.. evidence.Where(fact => names.Any(name => JobTerms.Contains(fact.Text, name)))];
+            }
+            else
+            {
+                evidence = [.. evidence.Where(fact => JobTerms.Overlaps(requirement.Quote, fact.Text))];
+            }
+
+            Coverage coverage = evidence.Count == 0 ? Coverage.None
+                : names.Any(name => !evidence.Any(fact => JobTerms.Contains(fact.Text, name)))
+                    ? Coverage.Partial : match.Coverage;
             found.TryAdd(
                 requirement.Id, new RequirementMatch(requirement, coverage, [.. evidence.Select(Citation.Of)]));
         }

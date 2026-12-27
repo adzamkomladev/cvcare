@@ -28,6 +28,8 @@ internal sealed class RoleForm(Role? saved = null)
 
     public string? EmployerError { get; private set; }
 
+    public bool HasError => (TitleError ?? EmployerError ?? Period.Error) is not null;
+
     /// <summary>The role, or null with the errors set.</summary>
     public Role? Read()
     {

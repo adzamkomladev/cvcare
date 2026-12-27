@@ -2,151 +2,157 @@ using CvCare.Application;
 using CvCare.Application.Export;
 using CvCare.Application.Ports;
 using CvCare.Desktop.Components;
+using CvCare.Desktop.Look;
 using CvCare.Domain.Applications;
 using CvCare.Domain.Common;
 
 namespace CvCare.Desktop.Applications;
 
-/// <summary>The jobs gone after, and the CV made for each.</summary>
-public sealed partial class ApplicationsPage(Workspace workspace, ToastState toasts) : Page
+/// <summary>The jobs gone after, and the CV made for each: a list, and the one opened from it.</summary>
+public sealed partial class ApplicationsPage(
+    Workspace workspace, ToastState toasts, Action<JobApplication> edit, Action<Section> open) : SectionPage
 {
-    private readonly CvPreview _preview = new();
+    private readonly CvReview _review = new();
     private JobApplicationId? _openId;
-    private bool _confirmingDelete;
-
-    private JobApplication? OpenApplication =>
-        workspace.Applications.FirstOrDefault(application => application.Id == _openId);
+    private JobApplicationId? _doomedId;
 
     protected override void Render()
     {
-        using (Content("Applications").Pad(24).Gap(16))
+        using (Content("Applications - CV Care"))
         {
-            Text("Applications").Title();
-            foreach (string problem in workspace.ApplicationProblems)
+            if (Find(_openId) is { } application)
             {
-                Banner(NoticeKind.Warning, problem).Id(problem);
+                Details(application);
             }
-
-            if (workspace.Applications.Count == 0)
-            {
-                Text("Nothing here yet. Tailor a CV to a job, then save it to keep track of it.").Muted().Wrap();
-                return;
-            }
-
-            using (Column(id: "applications").Grow().Gap(16).ScrollY().Scrollbars(gutter: true))
+            else
             {
                 List();
-                if (OpenApplication is { } application)
-                {
-                    Details(application);
-                }
             }
         }
 
-        if (_confirmingDelete && OpenApplication is { } doomed)
+        if (_leaving)
+        {
+            Confirm(
+                "Discard unsaved details?",
+                "Your last saved details will remain.",
+                "Discard",
+                LeaveCommand,
+                StayCommand,
+                kind: ButtonKind.Destructive);
+        }
+        else if (Find(_doomedId) is { } doomed)
         {
             Confirm(
                 "Delete this application?",
                 Format($"The CV made for {doomed.Brief.Title} goes with it. This can't be undone."),
                 "Delete",
                 DeleteCommand,
-                CancelDeleteCommand);
-        }
-    }
-
-    private void List()
-    {
-        using (ListBox(label: "Applications").FillWidth())
-        {
-            foreach (JobApplication application in workspace.Applications)
-            {
-                string id = application.Id.Value;
-                using (ListItem(application.Id == _openId, OpenCommand(id), id: id).Gap(12).ItemsCenter())
-                {
-                    using (Column().Grow().Gap(2))
-                    {
-                        Text(application.Brief.Title).Bold().Wrap();
-                        Text(application.Brief.Company).Small().Muted().Wrap();
-                    }
-
-                    Badge(application.Status.ToString(), KindOf(application.Status));
-                }
-            }
+                CancelDeleteCommand,
+                kind: ButtonKind.Destructive);
         }
     }
 
     private void Details(JobApplication application)
     {
-        using (Segmented(label: "Status").WrapItems())
+        using (HeaderBar())
         {
-            foreach (ApplicationStatus status in Enum.GetValues<ApplicationStatus>())
+            Button(Icons.Back, "Back", BackCommand);
+            using (Column().Grow().MinWidth(TitleWidth).Gap(3))
             {
-                Segment(status.ToString(), application.Status == status, MoveCommand(status), id: (int)status);
+                Text(application.Brief.Title).AsTitle();
+                if (application.Brief.Company.Length > 0)
+                {
+                    Text(application.Brief.Company).Muted().Wrap();
+                }
+            }
+
+            using (Row(id: "actions").Gap(12).ItemsCenter().Bold())
+            {
+                Button(Icons.Copy, Below(Stacked) ? "Copy" : "Copy as Markdown", CopyCommand, label: "Copy as Markdown");
+                Button(Symbols.Bin, AskDeleteCommand(application.Id.Value), label: "Delete").Tooltip("Delete");
+                Button("Edit and export", EditCommand(application), ButtonKind.Primary).Bold();
             }
         }
 
-        using (Row().Gap(12))
+        using (Row(id: "bar").PadX(12).PadTop(4).Gap(12).ItemsCenter().BorderBottom(1, Colors.Border))
         {
-            Button("Copy as Markdown", CopyCommand);
-            Button("Delete", AskDeleteCommand, ButtonKind.Destructive);
+            using (Tabs(label: "Application").Grow())
+            {
+                Tab("CV", _part is Part.Cv, ShowCommand(Part.Cv), id: (int)Part.Cv);
+                Tab("Details", _part is Part.Details, ShowCommand(Part.Details), id: (int)Part.Details);
+                Tab("Advert", _part is Part.Advert, ShowCommand(Part.Advert), id: (int)Part.Advert);
+            }
+
+            Select(_status, Statuses, MovedCommand, label: "Status").Width(150);
         }
 
-        _preview.Cv = application.Cv;
-        Place(_preview);
+        using (TabPanel(id: (int)_part, label: "Application").Grow())
+        {
+            OpenPart(application);
+        }
     }
 
-    private static NoticeKind KindOf(ApplicationStatus status) => status switch
-    {
-        ApplicationStatus.Offer => NoticeKind.Success,
-        ApplicationStatus.Interviewing => NoticeKind.Info,
-        ApplicationStatus.Rejected => NoticeKind.Error,
-        _ => NoticeKind.Neutral,
-    };
+    private JobApplication? Find(JobApplicationId? id) =>
+        id is null ? null : workspace.Applications.FirstOrDefault(application => application.Id == id);
 
     [Command]
-    private void Open(string id) => _openId = JobApplicationId.From(id);
+    private void New() => open(Section.Tailor);
 
     [Command]
     private void Copy()
     {
-        if (OpenApplication is { } application)
+        if (Find(_openId) is { } application)
         {
-            SetClipboard(MarkdownCv.Render(application.Cv));
+            SetClipboard(application.Edition is { } draft ? Editions.Markdown(draft) : MarkdownCv.Render(application.Cv));
             toasts.Show("Copied", NoticeKind.Success);
         }
     }
 
     [Command]
-    private void Move(ApplicationStatus status) =>
-        Store(id => workspace.MoveAsync(id, status, CancellationToken.None));
+    private void AskDelete(string id) => _doomedId = JobApplicationId.From(id);
 
     [Command]
-    private void AskDelete() => _confirmingDelete = true;
-
-    [Command]
-    private void CancelDelete() => _confirmingDelete = false;
+    private void CancelDelete() => _doomedId = null;
 
     [Command]
     private void Delete()
     {
-        _confirmingDelete = false;
-        Store(id => workspace.DeleteAsync(id, CancellationToken.None));
+        if (_doomedId is { } id)
+        {
+            _doomedId = null;
+            Changed = Changed && id != _openId;
+            Store(workspace.DeleteAsync(id, CancellationToken.None));
+        }
     }
 
-    private async void Store(Func<JobApplicationId, Task> change)
+    private async void Store(Task change)
     {
-        if (_openId is not { } id)
-        {
-            return;
-        }
-
         try
         {
-            await change(id);
+            await change;
+            if (Find(_openId) is { } current)
+            {
+                Refresh(current);
+            }
         }
         catch (StorageException problem)
         {
             toasts.Show(problem.Message, NoticeKind.Error);
         }
+    }
+
+    // What was stored may differ from what is typed: moving to Applied fills in the day, and typing goes on meanwhile.
+    private void Refresh(JobApplication current)
+    {
+        _status.Selected = (int)current.Status;
+        if (!Changed)
+        {
+            _date.Value = Written(current.AppliedOn);
+        }
+
+        Changed = current.Notes != _notes.Value
+            || current.Brief.Title != _title.Value.Trim()
+            || current.Brief.Company != _company.Value.Trim()
+            || Written(current.AppliedOn) != _date.Value.Trim();
     }
 }

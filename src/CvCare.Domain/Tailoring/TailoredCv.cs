@@ -50,4 +50,7 @@ public sealed record TailoredCv(
     IReadOnlyList<Skill> Skills,
     IReadOnlyList<RequirementMatch> Matches,
     IReadOnlyList<RejectedClaim> Rejected,
-    IReadOnlyList<string> Notes);
+    IReadOnlyList<string> Notes)
+{
+    public IReadOnlyList<ProfileSection> Sections { get; init; } = [];
+}

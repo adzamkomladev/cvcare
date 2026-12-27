@@ -1,68 +1,84 @@
 using CvCare.Application;
 using CvCare.Application.Ports;
 using CvCare.Desktop.Components;
+using CvCare.Desktop.Look;
 using CvCare.Domain.Profiles;
 
 namespace CvCare.Desktop.Profile;
 
 /// <summary>Where the candidate says what is true about them. Every CV is made from what is here and nothing
 /// else.</summary>
-public sealed partial class ProfilePage(Workspace workspace, ToastState toasts) : Page
+public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, IResumeReader imports) : SectionPage
 {
-    private const float Stacked = 640;
-
     private ProfileForm _form = new(CareerProfile.Empty);
     private bool _edited;
+    private bool _saving;
+    private int _revision;
 
     /// <summary>Fills the form from the saved profile.</summary>
     public void ShowSaved()
     {
         _form = new ProfileForm(workspace.Profile);
         _edited = false;
+        _imported = false;
     }
 
     protected override void Render()
     {
-        using (Content("Profile").Pad(24).Gap(16))
+        using (Content("Profile - CV Care").OnFileDrop(DropCommand))
         {
             if (workspace.ProfileProblem is { } problem)
             {
-                Text("Profile").Title();
-                Banner(NoticeKind.Error, problem);
-                Text("Repair or move that file, then open CvCare again. Until then the profile can't be changed.").Wrap();
+                using (Header("Profile", "What is true about you."))
+                {
+                }
+
+                using (Body("problem"))
+                {
+                    Banner(NoticeKind.Error, problem);
+                    Text("Repair or move that file, then open CV Care again. Until then the profile can't be changed.")
+                        .Wrap();
+                }
+
                 return;
             }
 
-            Header();
-            using (Column(id: "profile").Grow().Gap(16).ScrollY().Scrollbars(gutter: true))
+            using (Header("Profile", "What is true about you. Every CV is made from this, and nothing else."))
             {
-                About();
-                Roles();
-                Education();
-                Skills();
-            }
-        }
-    }
+                if (_edited)
+                {
+                    Text("Not saved yet").Small().Muted();
+                }
 
-    private void Header()
-    {
-        using (Row().Gap(12).ItemsCenter())
-        {
-            Text("Profile").Title().Grow();
-            if (_edited)
-            {
-                Text("Not saved yet").Muted();
+                if (!_importing)
+                {
+                    Button(Symbols.Import, "Import CV", ImportCommand);
+                    Button("Save", SaveCommand, ButtonKind.Primary).Bold().Disabled(!_edited || _saving);
+                }
             }
 
-            Button("Save", SaveCommand, ButtonKind.Primary).Disabled(!_edited);
+            if (_importing)
+            {
+                ImportPanel();
+                return;
+            }
+
+            Parts();
+            using (TabPanel(id: (int)_part, label: "Part").Grow())
+            {
+                using (Body("profile"))
+                {
+                    ImportNotice();
+                    OpenPart();
+                }
+            }
         }
     }
 
     private void About()
     {
-        using (Card(Axis.Column).AsPanel())
+        using (Panel("Contact", "Shown at the top of your CV. The AI never changes these.", Symbols.Person))
         {
-            Text("About you").Heading();
             using (Pair("name"))
             {
                 Input("Full name", _form.FullName, error: _form.NameError);
@@ -80,62 +96,59 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts) 
                 Input("Location", _form.Location);
                 Input("Website", _form.Website);
             }
+        }
 
-            Lines("Summary", _form.Summary, "Used as it is if no better one can be written from your facts");
+        using (Panel("Summary", "A few sentences on what you do."))
+        {
+            Lines("Your summary", _form.Summary, "Used as it is if no better one can be written from your facts");
         }
     }
 
     private void Skills()
     {
-        using (Card(Axis.Column).AsPanel())
+        using (Panel("Skills", "The tools, languages and abilities you'd be happy to be asked about.", Symbols.Sparkle))
         {
-            Text("Skills").Heading();
-            Lines("Your skills", _form.Skills, "One a line");
-        }
-    }
-
-    // Two fields side by side, or one over the other when there isn't the room.
-    private Container<Command> Pair(string id) =>
-        Row(id: id).Gap(12).ItemsStart().Direction(Below(Stacked) ? Axis.Column : Axis.Row);
-
-    private void Input(string label, TextEditor editor, string? hint = null, string? error = null)
-    {
-        bool stacked = Below(Stacked);
-        using (Field(label, error, hint, id: label).FillWidth(stacked).Share(!stacked))
-        {
-            TextField(editor).OnChange(EditedCommand);
-        }
-    }
-
-    private void Lines(string label, TextEditor editor, string hint)
-    {
-        using (Field(label, null, hint, id: label).FillWidth())
-        {
-            TextField(editor).MinHeight(96).OnChange(EditedCommand);
+            Lines("Your skills", _form.Skills, "One a line", height: 240);
         }
     }
 
     [Command]
-    private void Edited() => _edited = true;
+    private void Edited()
+    {
+        _revision++;
+        _edited = true;
+    }
 
     [Command]
     private async void Save()
     {
         if (_form.Read() is not { } profile)
         {
+            _part = PartToMend();
             toasts.Show("Some fields need another look", NoticeKind.Error);
             return;
         }
 
+        int revision = _revision;
+        _saving = true;
         try
         {
             await workspace.SaveProfileAsync(profile, CancellationToken.None);
-            _edited = false;
+            if (_revision == revision)
+            {
+                _edited = _imported = false;
+                _source.Value = "";
+            }
+
             toasts.Show("Profile saved", NoticeKind.Success);
         }
         catch (StorageException problem)
         {
             toasts.Show(problem.Message, NoticeKind.Error);
+        }
+        finally
+        {
+            _saving = false;
         }
     }
 }

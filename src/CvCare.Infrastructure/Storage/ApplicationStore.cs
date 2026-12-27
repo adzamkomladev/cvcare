@@ -18,6 +18,11 @@ public sealed class ApplicationStore(DataFolder folder) : IApplicationStore
             {
                 if (await Open(path).ReadAsync(cancellation) is { } application)
                 {
+                    if (!string.Equals(path, PathOf(application.Id), StringComparison.Ordinal))
+                    {
+                        throw new StorageException("The application id does not match its file.");
+                    }
+
                     applications.Add(application);
                 }
             }
@@ -52,8 +57,8 @@ public sealed class ApplicationStore(DataFolder folder) : IApplicationStore
         }
     }
 
-    private static DocumentFile<JobApplication> Open(string path) =>
-        new(path, StorageJson.Default.DocumentJobApplication);
+    private DocumentFile<JobApplication> Open(string path) =>
+        new(path, StorageJson.Default.DocumentJobApplication, folder.Cipher);
 
     private string[] Files()
     {

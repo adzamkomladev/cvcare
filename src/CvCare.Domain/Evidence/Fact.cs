@@ -33,6 +33,11 @@ public sealed record SkillFact(Skill Skill) : Fact(Skill.Id)
     public override string Text => Skill.Name;
 }
 
+public sealed record EntryFact(string Section, SectionEntry Entry) : Fact(Entry.Id)
+{
+    public override string Text => Entry.Text;
+}
+
 /// <summary>A fact as it stood when it was cited, so a saved CV still explains itself after the profile
 /// changes.</summary>
 public sealed record Citation(FactId Id, string Text)

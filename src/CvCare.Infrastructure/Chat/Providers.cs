@@ -1,0 +1,70 @@
+using System.Security.Cryptography;
+using System.Text;
+using CvCare.Application.Ai;
+using CvCare.Application.Ports;
+using CvCare.Infrastructure.Anthropic;
+using CvCare.Infrastructure.Security;
+using CvCare.Infrastructure.SignIn;
+
+namespace CvCare.Infrastructure.Chat;
+
+public sealed class Providers(HttpClient http, bool demo = false) : IProviders
+{
+    private readonly ChatAccount? _account = demo ? null : new ChatAccount(http);
+    public IChatAccount? Account => _account;
+
+    public IApiKeyStore Keys(Connection connection) => demo ? new SampleKeys() : connection.Provider switch
+    {
+        Provider.Claude => new ApiKeyStore(),
+        Provider.OpenAI => new ApiKeyStore("OPENAI_API_KEY", "CvCare/OpenAI"),
+        Provider.Gemini => new ApiKeyStore("GEMINI_API_KEY", "CvCare/Gemini"),
+        _ => new ApiKeyStore(null, "CvCare/Endpoint/" +
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(connection.Endpoint)))),
+    };
+
+    public ILanguageModel Connect(Connection connection)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(connection.Valid, false);
+        if (demo && connection.Provider is not Provider.Claude)
+        {
+            return new SampleOnly();
+        }
+
+        if (connection.Provider == Provider.ChatGPT)
+        {
+            return new ResponsesModel(http, _account!.AccessAsync, connection.Model);
+        }
+
+        if (connection.Provider == Provider.Claude)
+        {
+            AnthropicOptions options = AnthropicOptions.FromEnvironment() with { Model = connection.Model };
+            return new AnthropicModel(http, Keys(connection), options, TimeProvider.System);
+        }
+
+        string root = connection.Provider switch
+        {
+            Provider.OpenAI => "https://api.openai.com/v1",
+            Provider.Gemini => "https://generativelanguage.googleapis.com/v1beta/openai",
+            Provider.Ollama or Provider.Compatible => connection.Endpoint.TrimEnd('/'),
+            _ => throw new InvalidOperationException("Offline matching has no provider."),
+        };
+        return new ChatModel(new CompletionsClient(http, new Uri($"{root}/chat/completions"),
+            Keys(connection), !connection.Custom), connection.Model);
+    }
+
+    private sealed class SampleKeys : IApiKeyStore
+    {
+        public bool CanSave => false;
+        public ApiKeySource Source => ApiKeySource.Environment;
+        public string Read() => "stand-in";
+        public void Save(string key) { }
+        public void Delete() { }
+    }
+
+    private sealed class SampleOnly : ILanguageModel
+    {
+        public Task<ModelReply> AskAsync(ModelRequest request, CancellationToken cancellation) =>
+            Task.FromResult<ModelReply>(new AiFailure(AiFailureReason.InvalidRequest,
+                "Choose Claude to use the stand-in service in this sample."));
+    }
+}

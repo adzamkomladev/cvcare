@@ -21,6 +21,11 @@ public static class MarkdownCv
         Section(text, "Experience", cv.Roles.Select(Describe));
         Section(text, "Education", cv.Education.Select(Describe));
         Section(text, "Skills", [string.Join(", ", cv.Skills.Select(skill => skill.Name))]);
+        foreach (ProfileSection section in cv.Sections)
+        {
+            Section(text, section.Title, section.Entries.Select(entry => $"- {entry.Text}"));
+        }
+
         return text.ToString().TrimEnd() + "\n";
     }
 

@@ -4,9 +4,16 @@
     <AssemblyName>CvCare</AssemblyName>
     <PublishAot>true</PublishAot>
     <OptimizationPreference>Size</OptimizationPreference>
+    <ApplicationIcon>Assets\cv-care.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CushtyUI" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CvCare.Tests" />
+    <EmbeddedResource Include="Assets\*.svg" LogicalName="%(Filename)%(Extension)" />
+    <!-- The text engine reads fonts from files. Their licences go with them. -->
+    <Content Include="Assets\Fonts\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CvCare.Application\CvCare.Application.csproj" />

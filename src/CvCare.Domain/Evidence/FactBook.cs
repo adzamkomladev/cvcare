@@ -31,6 +31,8 @@ public sealed class FactBook
 
         facts.AddRange(profile.Education.Select(education => new EducationFact(education)));
         facts.AddRange(profile.Skills.Select(skill => new SkillFact(skill)));
+        facts.AddRange(profile.Sections.SelectMany(section =>
+            section.Entries.Select(entry => new EntryFact(section.Title, entry))));
         return new FactBook(facts);
     }
 

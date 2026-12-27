@@ -25,7 +25,7 @@ public sealed class AnthropicModel(HttpClient http, IApiKeyStore keys, Anthropic
             return new AiFailure(AiFailureReason.MissingKey, problem.Message);
         }
 
-        if (string.IsNullOrEmpty(key))
+        if (string.IsNullOrEmpty(key) || key.Any(c => c is < '!' or > '~'))
         {
             return Failures.NoKey();
         }
@@ -57,7 +57,7 @@ public sealed class AnthropicModel(HttpClient http, IApiKeyStore keys, Anthropic
                 await http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, either.Token);
             if (!response.IsSuccessStatusCode)
             {
-                return (await Failures.FromResponseAsync(response, either.Token), WaitAskedBy(response.Headers));
+                return (Failures.FromResponse(response), WaitAskedBy(response.Headers));
             }
 
             await using Stream body = await response.Content.ReadAsStreamAsync(either.Token);

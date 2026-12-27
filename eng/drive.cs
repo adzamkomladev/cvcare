@@ -14,7 +14,9 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 string root = Path.GetFullPath(Path.Combine(AppContext.GetData("EntryPointFileDirectoryPath") as string ?? ".", ".."));
-string app = Path.Combine(root, "src", "CvCare.Desktop", "bin", "Debug", "net11.0", "CvCare.dll");
+bool native = args.Contains("--native");
+string app = native ? Path.Combine(root, "artifacts", "native", "CvCare.exe")
+    : Path.Combine(root, "src", "CvCare.Desktop", "bin", "Debug", "net11.0", "CvCare.dll");
 string work = Path.Combine(root, "artifacts", "drive");
 string data = Path.Combine(work, "data");
 bool window = args.Contains("--window");
@@ -43,8 +45,11 @@ listener.Prefixes.Add(Address);
 listener.Start();
 Task serving = Task.Run(ServeAsync);
 
-ProcessStartInfo start = new("dotnet") { WorkingDirectory = work };
-start.ArgumentList.Add(app);
+ProcessStartInfo start = new(native ? app : "dotnet") { WorkingDirectory = work };
+if (!native)
+{
+    start.ArgumentList.Add(app);
+}
 if (!window)
 {
     start.ArgumentList.Add("--headless");
@@ -53,6 +58,9 @@ if (!window)
 }
 
 start.Environment["CVCARE_DATA"] = data;
+start.Environment["CVCARE_DRIVE"] = "1";
+start.Environment.Remove("OPENAI_API_KEY");
+start.Environment.Remove("GEMINI_API_KEY");
 start.Environment["ANTHROPIC_API_KEY"] = "stand-in";
 start.Environment["ANTHROPIC_BASE_URL"] = Address;
 using Process process = Process.Start(start)!;
