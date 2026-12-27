@@ -1,7 +1,6 @@
 using CvCare.Application.Export;
 using CvCare.Application.Ports;
 using CvCare.Domain.Tailoring;
-using SkiaSharp;
 
 namespace CvCare.Infrastructure.Paper;
 
@@ -12,7 +11,7 @@ public sealed class Paper : IPaper
 
     public PrintPlan Plan(CvDocument document)
     {
-        using Typesetter setter = new(document.Style, _faces);
+        Typesetter setter = new(document.Style, _faces);
         setter.Layout(document);
         return PageComposer.Compose(setter, document.Style);
     }
@@ -27,19 +26,16 @@ public sealed class Paper : IPaper
         {
             PrintPlan plan = Plan(document);
             using (FileStream file = File.Create(draft))
-            using (SKDocument pdf = SKDocument.CreatePdf(file))
             {
-                foreach (PrintPage page in plan.Pages)
-                {
-                    cancellation.ThrowIfCancellationRequested();
-                    Draw(pdf.BeginPage(plan.Width, plan.Height), page);
-                    pdf.EndPage();
-                }
-
-                pdf.Close();
+                PdfWriter.Write(plan, _faces, file, cancellation);
             }
 
+            cancellation.ThrowIfCancellationRequested();
             File.Move(draft, path, true);
+        }
+        catch (DllNotFoundException problem)
+        {
+            throw new StorageException("PDF export is unavailable. Please reinstall CV Care.", problem);
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -57,34 +53,4 @@ public sealed class Paper : IPaper
             }
         }
     }
-
-    private void Draw(SKCanvas canvas, PrintPage page)
-    {
-        using SKPaint paint = new() { IsAntialias = true };
-        foreach (PrintBlock block in page.Blocks)
-        {
-            paint.Color = Opaque(block.Color);
-            canvas.DrawRect(block.X, block.Y, block.Width, block.Height, paint);
-        }
-
-        Dictionary<(PrintFace, float), SKFont> fonts = [];
-        foreach (PrintText text in page.Texts)
-        {
-            if (!fonts.TryGetValue((text.Face, text.Size), out SKFont? font))
-            {
-                font = _faces.Font(text.Face, text.Size);
-                fonts.Add((text.Face, text.Size), font);
-            }
-
-            paint.Color = Opaque(text.Color);
-            canvas.DrawText(text.Text, text.X, text.Baseline, SKTextAlign.Left, font, paint);
-        }
-
-        foreach (SKFont font in fonts.Values)
-        {
-            font.Dispose();
-        }
-    }
-
-    private static SKColor Opaque(uint color) => new(color | 0xFF000000);
 }

@@ -66,8 +66,33 @@ start.Environment.Remove("OPENAI_API_KEY");
 start.Environment.Remove("GEMINI_API_KEY");
 start.Environment["ANTHROPIC_API_KEY"] = "stand-in";
 start.Environment["ANTHROPIC_BASE_URL"] = Address;
+Stopwatch elapsed = Stopwatch.StartNew();
 using Process process = Process.Start(start)!;
-await process.WaitForExitAsync();
+if (args.Contains("--stats"))
+{
+    long bytes = 0, resident = 0;
+    while (!process.WaitForExit(5))
+    {
+        try
+        {
+            process.Refresh();
+            bytes = Math.Max(process.PrivateMemorySize64, bytes);
+            resident = Math.Max(process.PeakWorkingSet64, resident);
+        }
+        catch (InvalidOperationException) when (process.HasExited)
+        {
+            break;
+        }
+    }
+
+    elapsed.Stop();
+    Console.WriteLine(FormattableString.Invariant(
+        $"desktop,{elapsed.Elapsed.TotalMilliseconds:F2},{process.TotalProcessorTime.TotalMilliseconds:F2},{bytes},{resident}"));
+}
+else
+{
+    await process.WaitForExitAsync();
+}
 listener.Stop();
 await serving;
 return process.ExitCode;

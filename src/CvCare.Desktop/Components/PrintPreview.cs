@@ -1,4 +1,5 @@
 using CvCare.Application.Export;
+using CvCare.Application.Ports;
 using CvCare.Desktop.Look;
 using CvCare.Domain.Tailoring;
 
@@ -16,6 +17,7 @@ internal sealed partial class PrintPreview(IPaper paper) : View
 
     private CvDocument? _next;
     private PrintPlan? _plan;
+    private string? _problem;
     private float _width = SheetWidth;
     private double _dealtAt;
     private int _dealt;
@@ -50,10 +52,19 @@ internal sealed partial class PrintPreview(IPaper paper) : View
             while (_next is { } next)
             {
                 _next = null;
-                PrintPlan plan = await Task.Run(() => paper.Plan(next));
-                if (_next is null)
+                try
                 {
-                    Land(plan);
+                    PrintPlan plan = await Task.Run(() => paper.Plan(next));
+                    if (_next is null)
+                    {
+                        _problem = null;
+                        Land(plan);
+                    }
+                }
+                catch (StorageException error)
+                {
+                    _plan = null;
+                    _problem = error.Message;
                 }
             }
         }
@@ -80,6 +91,11 @@ internal sealed partial class PrintPreview(IPaper paper) : View
         {
             if (_plan is not { } plan)
             {
+                if (_problem is not null)
+                {
+                    Text(_problem).Wrap();
+                }
+
                 return;
             }
 

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Size</OptimizationPreference>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/CvCare.Infrastructure/CvCare.Infrastructure.csproj" />
+    <Compile Include="../../tests/CvCare.Tests/Support/Sample.cs" Link="Sample.cs" />
+  </ItemGroup>
+</Project>

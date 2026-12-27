@@ -2,16 +2,15 @@ using System.Globalization;
 using System.Text;
 using CvCare.Application.Export;
 using CvCare.Domain.Tailoring;
-using SkiaSharp;
 
 namespace CvCare.Infrastructure.Paper;
 
 /// <summary>Breaks a CV into lines and the lines into pages. All measurements and baselines are PDF points.</summary>
-internal sealed class Typesetter(PaperStyle style, FaceSet faces) : IDisposable
+internal sealed class Typesetter(PaperStyle style, FaceSet faces)
 {
     private const float Margin = 39;
     private readonly PaperStyle _style = style;
-    private readonly Dictionary<Ink, SKFont> _fonts = [];
+    private readonly Dictionary<Ink, PrintFont> _fonts = [];
     private readonly List<List<PrintLine>> _pages = [[]];
     private int _page;
     private float _y = Margin;
@@ -54,7 +53,7 @@ internal sealed class Typesetter(PaperStyle style, FaceSet faces) : IDisposable
     private void Add(Paragraph paragraph, float x, float width)
     {
         Ink kind = paragraph.Kind;
-        SKFont font = Font(kind);
+        PrintFont font = Font(kind);
         float advance = font.Size * 1.28f;
         float space = _style.Spacing;
         _y += kind switch { Ink.Heading => space * 2.8f, Ink.Title => space * 1.6f, Ink.Detail => 1, _ => space };
@@ -96,9 +95,9 @@ internal sealed class Typesetter(PaperStyle style, FaceSet faces) : IDisposable
         }
     }
 
-    private SKFont Font(Ink kind)
+    private PrintFont Font(Ink kind)
     {
-        if (_fonts.TryGetValue(kind, out SKFont? font))
+        if (_fonts.TryGetValue(kind, out PrintFont? font))
         {
             return font;
         }
@@ -130,7 +129,7 @@ internal sealed class Typesetter(PaperStyle style, FaceSet faces) : IDisposable
         };
     }
 
-    private static IEnumerable<string> Wrap(string text, SKFont font, float width)
+    private static IEnumerable<string> Wrap(string text, PrintFont font, float width)
     {
         foreach (string paragraph in text.ReplaceLineEndings("\n").Split('\n'))
         {
@@ -175,15 +174,7 @@ internal sealed class Typesetter(PaperStyle style, FaceSet faces) : IDisposable
             }
         }
     }
-
-    public void Dispose()
-    {
-        foreach (SKFont font in _fonts.Values)
-        {
-            font.Dispose();
-        }
-    }
 }
 
-internal sealed record PrintLine(string Text, SKFont Font, PrintFace Face, Ink Kind, float X, float Y, float Width, float Indent,
+internal sealed record PrintLine(string Text, PrintFont Font, PrintFace Face, Ink Kind, float X, float Y, float Width, float Indent,
     string Prefix, Alignment Alignment, bool Last);

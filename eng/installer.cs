@@ -79,13 +79,10 @@ static void Notices(string publish)
         .GetProperty("downloadDependencies").EnumerateArray().Single(p => p.GetProperty("name").GetString() == Runtime)
         .GetProperty("version").GetString()!.Split(',')[0].TrimStart('[');
     string runtime = Path.Combine(Runtime.ToLowerInvariant(), runtimeVersion);
-    string skia = Package("SkiaSharp.NativeAssets.Win32");
     string ui = Package("CushtyUI");
 
     Copy(runtime, "LICENSE.TXT", "Dotnet.txt");
     Copy(runtime, "THIRD-PARTY-NOTICES.TXT", "Dotnet-notices.txt");
-    Copy(skia, "LICENSE.txt", "SkiaSharp.txt");
-    Copy(skia, "THIRD-PARTY-NOTICES.txt", "SkiaSharp-notices.txt");
     Copy(ui, "THIRD-PARTY-NOTICES.md", "CushtyUI-notices.md");
     Copy(ui, "licences/MPL-1.1.txt", "MPL-1.1.txt");
     foreach (string path in Directory.EnumerateFiles("eng/installer/notices", "*.txt"))

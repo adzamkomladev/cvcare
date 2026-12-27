@@ -151,8 +151,8 @@ dotnet run eng/drive.cs -- --native "check"
 ```
 
 Use the Visual Studio C++ desktop workload on Windows. For Linux x64, publish on
-Linux with clang and zlib development headers. Keep the native SkiaSharp and PDFium
-libraries and the `Assets` folder, which holds the app's typefaces, beside the executable,
+Linux with clang and zlib development headers. Keep the native PDFium
+library and the `Assets` folder, which holds the app's typefaces, beside the executable,
 and include the font licence.
 
 Built with [CushtyUI](https://github.com/Geevo/CushtyUI).

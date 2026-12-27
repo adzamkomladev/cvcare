@@ -1,20 +1,19 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using CvCare.Infrastructure.Pdf;
 
 namespace CvCare.Infrastructure.Import;
 
 /// <summary>PDFium needs the entire file pinned until the document is closed. Serialize access to its global state.</summary>
 internal static partial class PdfText
 {
-    private static readonly Lock Gate = new();
-
     public static unsafe string? Read(byte[] bytes, CancellationToken cancellation)
     {
-        lock (Gate)
+        lock (PdfLibrary.Gate)
         {
             fixed (byte* data = bytes)
             {
-                Init();
+                PdfLibrary.Init();
                 nint document = Open(data, bytes.Length, 0);
                 try
                 {
@@ -40,10 +39,10 @@ internal static partial class PdfText
                 {
                     if (document != 0)
                     {
-                        Close(document);
+                        PdfLibrary.Close(document);
                     }
 
-                    Destroy();
+                    PdfLibrary.Destroy();
                 }
             }
         }
@@ -82,14 +81,10 @@ internal static partial class PdfText
                 CloseText(text);
             }
 
-            ClosePage(page);
+            PdfLibrary.ClosePage(page);
         }
     }
 
-    [LibraryImport("pdfium", EntryPoint = "FPDF_InitLibrary")]
-    private static partial void Init();
-    [LibraryImport("pdfium", EntryPoint = "FPDF_DestroyLibrary")]
-    private static partial void Destroy();
     [LibraryImport("pdfium", EntryPoint = "FPDF_LoadMemDocument")]
     private static unsafe partial nint Open(byte* data, int length, nint password);
     [LibraryImport("pdfium", EntryPoint = "FPDF_GetPageCount")]
@@ -104,8 +99,4 @@ internal static partial class PdfText
     private static unsafe partial int GetText(nint text, int start, int count, char* output);
     [LibraryImport("pdfium", EntryPoint = "FPDFText_ClosePage")]
     private static partial void CloseText(nint text);
-    [LibraryImport("pdfium", EntryPoint = "FPDF_ClosePage")]
-    private static partial void ClosePage(nint page);
-    [LibraryImport("pdfium", EntryPoint = "FPDF_CloseDocument")]
-    private static partial void Close(nint document);
 }

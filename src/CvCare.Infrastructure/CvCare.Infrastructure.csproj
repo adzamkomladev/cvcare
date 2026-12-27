@@ -6,13 +6,18 @@
   <ItemGroup>
     <ProjectReference Include="..\CvCare.Application\CvCare.Application.csproj" />
     <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
-    <PackageReference Include="SkiaSharp" />
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+    <PackageReference Include="CushtyUI" IncludeAssets="compile;runtime" />
     <PackageReference Include="bblanchon.PDFium.Win32" />
     <PackageReference Include="bblanchon.PDFium.Linux" />
   </ItemGroup>
+  <!-- The SDK adds window analyzers even for compile/runtime-only references. This project only uses font metrics. -->
+  <Target Name="OnlyFontEngine" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'CushtyUI.Analyzers'" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
-    <!-- Beside the app rather than inside it: the window and the PDF read the same files. -->
+    <!-- Both the preview and the PDF read these files. -->
     <Content Include="Paper/Fonts/*.ttf" Link="Assets/Fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="Paper/Fonts/LICENSE" CopyToOutputDirectory="PreserveNewest" TargetPath="licenses/Liberation.txt" />
   </ItemGroup>

@@ -37,10 +37,6 @@
         <File Source="$(Publish)\CvCare.exe" />
         <RegistryValue Root="HKCU" Key="Software\CvCare\Installer" Name="App" Type="integer" Value="1" KeyPath="yes" />
       </Component>
-      <Component Id="Skia" Guid="4E6C859B-25D5-4EBB-B816-709B50CF7F37">
-        <File Source="$(Publish)\libSkiaSharp.dll" />
-        <RegistryValue Root="HKCU" Key="Software\CvCare\Installer" Name="Skia" Type="integer" Value="1" KeyPath="yes" />
-      </Component>
       <Component Id="Pdfium" Guid="8B12C9D6-52DC-4E59-92DF-6AD1A9099500">
         <File Source="$(Publish)\pdfium.dll" />
         <RegistryValue Root="HKCU" Key="Software\CvCare\Installer" Name="Pdfium" Type="integer" Value="1" KeyPath="yes" />
@@ -56,7 +52,7 @@
         <RegistryValue Root="HKCU" Key="Software\CvCare\Installer" Name="Fonts" Type="integer" Value="1" KeyPath="yes" />
       </Component>
       <Component Id="Notices" Guid="B31B1908-A77E-4874-8061-10EF4769AB49" Directory="Licenses">
-        <?foreach file in Apache-2.txt;CushtyUI.txt;CushtyUI-notices.md;Dotnet.txt;Dotnet-notices.txt;Extensions.txt;Liberation.txt;MPL-1.1.txt;Pdfium-Binaries.txt;PDFium.txt;SkiaSharp.txt;SkiaSharp-notices.txt ?>
+        <?foreach file in Apache-2.txt;CushtyUI.txt;CushtyUI-notices.md;Dotnet.txt;Dotnet-notices.txt;Extensions.txt;Liberation.txt;MPL-1.1.txt;Pdfium-Binaries.txt;PDFium.txt ?>
           <File Source="$(Publish)\licenses\$(file)" />
         <?endforeach?>
         <RegistryValue Root="HKCU" Key="Software\CvCare\Installer" Name="Notices" Type="integer" Value="1" KeyPath="yes" />
