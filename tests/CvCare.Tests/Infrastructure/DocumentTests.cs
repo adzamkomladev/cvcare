@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Net;
 using CvCare.Application.Export;
+using CvCare.Application.Import;
 using CvCare.Application.Ports;
 using CvCare.Application.Tailoring;
 using CvCare.Domain.Applications;
@@ -35,6 +36,11 @@ public sealed class DocumentTests : IDisposable
             Assert.Contains("Ada Example", text.Text);
             Assert.Contains("Kubernetes", text.Text);
             Assert.DoesNotContain("Led everything", text.Text);
+            var imported = Prefill.Read(text.Text);
+            Assert.Equal("Acme", Assert.Single(imported.Roles).Employer);
+            Assert.Equal(Sample.Billing.Text, Assert.Single(imported.Roles[0].Achievements).Text);
+            Assert.Equal("Leeds University", Assert.Single(imported.Education).Institution);
+            Assert.Equal(["Go", "Kubernetes"], imported.Skills.Select(s => s.Name));
         }
     }
 

@@ -14,8 +14,9 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 string root = Path.GetFullPath(Path.Combine(AppContext.GetData("EntryPointFileDirectoryPath") as string ?? ".", ".."));
-bool native = args.Contains("--native");
-string app = native ? Path.Combine(root, "artifacts", "native", "CvCare.exe")
+string? installed = args.FirstOrDefault(a => a.StartsWith("--native=", StringComparison.Ordinal))?["--native=".Length..];
+bool native = installed is not null || args.Contains("--native");
+string app = native ? installed ?? Path.Combine(root, "artifacts", "native", "CvCare.exe")
     : Path.Combine(root, "src", "CvCare.Desktop", "bin", "Debug", "net11.0", "CvCare.dll");
 string work = Path.Combine(root, "artifacts", "drive");
 string data = Path.Combine(work, "data");

@@ -21,9 +21,11 @@ public sealed record Connection(Provider Provider, string Model, string Endpoint
 
     public bool Valid => Enum.IsDefined(Provider) && (Provider == Provider.Offline
         || (Model.Length is > 0 and <= 160 && Model.All(c => char.IsAsciiLetterOrDigit(c) || "-._/:".Contains(c))
-            && (!Custom || (Uri.TryCreate(Endpoint, UriKind.Absolute, out Uri? uri)
-                && uri.UserInfo.Length + uri.Query.Length + uri.Fragment.Length == 0
-                && (uri.Scheme == "https" || (uri.Scheme == "http" && uri.IsLoopback))))));
+            && (!Custom || (Uri.TryCreate(Endpoint, UriKind.Absolute, out Uri? uri) && AllowedEndpoint(uri)))));
+
+    public static bool AllowedEndpoint(Uri? uri) => uri is { IsAbsoluteUri: true, Host.Length: > 0 }
+        && uri.UserInfo.Length + uri.Query.Length + uri.Fragment.Length == 0
+        && (uri.Scheme == "https" || (uri.Scheme == "http" && uri.IsLoopback));
 }
 
 public interface IProviders

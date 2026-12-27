@@ -46,11 +46,11 @@ public sealed partial class ProfilePage
                 Text(about).Small().Muted().Wrap();
             }
 
-            if (ready)
+            if (ready && !_edited)
             {
                 Button("Tailor a CV", LeaveCommand);
             }
-            else
+            else if (!ready)
             {
                 Button("Go to it", MendCommand);
             }

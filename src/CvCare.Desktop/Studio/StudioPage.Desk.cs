@@ -1,5 +1,7 @@
+using CvCare.Application.Export;
 using CvCare.Desktop.Components;
 using CvCare.Desktop.Look;
+using CvCare.Domain.Tailoring;
 
 namespace CvCare.Desktop.Studio;
 
@@ -7,6 +9,47 @@ namespace CvCare.Desktop.Studio;
 public sealed partial class StudioPage
 {
     private const float SheetWidth = 760;
+    private bool _drawing;
+    private bool _pending;
+
+    // Only one render at a time. Take an immutable snapshot and discard it if the user has moved on.
+    private async void RequestPreview()
+    {
+        _pending = true;
+        if (_drawing)
+        {
+            return;
+        }
+
+        _drawing = true;
+        try
+        {
+            while (_pending)
+            {
+                _pending = false;
+                int revision = _revision;
+                int page = _page;
+                CvDocument document = _form.Read();
+                PaperPreview result = await Task.Run(() => services.Paper.Preview(document, page));
+                if (revision == _revision)
+                {
+                    Draw(result);
+                }
+            }
+        }
+        finally
+        {
+            _drawing = false;
+        }
+    }
+
+    private void Draw(PaperPreview preview)
+    {
+        _pages = preview.Pages;
+        _page = Math.Min(_page, _pages - 1);
+        _image?.Dispose();
+        _image = ImageSource.FromEncoded(preview.Png);
+    }
 
     private void Editor(bool compact)
     {
@@ -47,7 +90,15 @@ public sealed partial class StudioPage
         {
             using (Row(id: "pages").Gap(4).ItemsCenter().PadX(24).PadTop(12).MinHeight(44))
             {
-                Text($"{_form.Style.Size} · page {_page + 1} of {_pages}").Small().Muted().Grow();
+                if (_pages == 0)
+                {
+                    Text("Preparing preview…").Small().Muted().Grow();
+                }
+                else
+                {
+                    Text($"{_form.Style.Size} · page {_page + 1} of {_pages}").Small().Muted().Grow();
+                }
+
                 if (_pages > 1)
                 {
                     Button(Icons.Back, PageCommand(-1), ButtonKind.Ghost, label: "Previous page").Disabled(_page == 0);

@@ -114,7 +114,11 @@ public sealed partial class ProfilePage
     }
 
     [Command]
-    private void Discard() => ShowSaved();
+    private void Discard()
+    {
+        _source.Value = "";
+        ShowSaved();
+    }
 
     [Command]
     private void CancelFill() => _replace = false;
@@ -122,7 +126,11 @@ public sealed partial class ProfilePage
     [Command]
     private void Fill()
     {
-        _form = new ProfileForm(Application.Import.Prefill.Read(_source.Value));
+        var draft = Application.Import.Prefill.Read(_source.Value);
+        _form = new ProfileForm(draft);
+        _open = null;
+        _missing = draft.Missing;
+        _guided |= _missing.Count > 0;
         _imported = true;
         Edited();
         _replace = _importing = false;

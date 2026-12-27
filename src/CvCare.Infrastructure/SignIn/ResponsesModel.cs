@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CvCare.Application.Ai;
 using CvCare.Application.Ports;
+using CvCare.Infrastructure.Chat;
 
 namespace CvCare.Infrastructure.SignIn;
 
@@ -39,17 +40,18 @@ public sealed class ResponsesModel(HttpClient http, Func<CancellationToken, Task
             }
 
             await using Stream stream = await response.Content.ReadAsStreamAsync(token);
-            var events = SseParser.Create(stream, static (_, data) =>
+            using ResponseStream limited = new(stream);
+            var events = SseParser.Create(limited, static (_, data) =>
                 JsonSerializer.Deserialize(data, ResponseJson.Default.ResponseEvent));
             StringBuilder text = new();
             await foreach (var item in events.EnumerateAsync(token))
             {
                 switch (item.Data?.Type)
                 {
-                    case "response.output_text.delta" when text.Length < 1_000_000:
+                    case "response.output_text.delta" when item.Data.Delta?.Length <= ResponseStream.AnswerLimit - text.Length:
                         text.Append(item.Data.Delta);
                         break;
-                    case "response.completed" when text.Length is > 0 and <= 1_000_000:
+                    case "response.completed" when text.Length > 0:
                         return new ModelAnswer(text.ToString());
                     case "response.refusal.delta" or "response.failed" or "error":
                         return new AiFailure(AiFailureReason.Refused, "ChatGPT declined or couldn't complete the request.");

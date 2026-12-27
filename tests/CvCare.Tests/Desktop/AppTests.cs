@@ -1,19 +1,12 @@
-using CvCare.Application;
 using CvCare.Application.Ports;
-using CvCare.Desktop;
-using CvCare.Infrastructure.Chat;
-using CvCare.Infrastructure.Import;
-using CvCare.Infrastructure.Paper;
 using CvCare.Infrastructure.Storage;
 using CvCare.Tests.Support;
 
 namespace CvCare.Tests.Desktop;
 
-/// <summary>Uses the window as a person would, without one being opened.</summary>
 public sealed class AppTests : IDisposable
 {
     private readonly TemporaryFolder _folder = new();
-    private static readonly HttpClient Http = new();
 
     public void Dispose() => _folder.Dispose();
 
@@ -22,7 +15,7 @@ public sealed class AppTests : IDisposable
     {
         await new ProfileStore(_folder.Data).SaveAsync(Sample.Profile, TestContext.Current.CancellationToken);
         using FontLibrary? fonts = FontLibrary.CreateDefault();
-        using HeadlessHost host = Open(fonts);
+        using HeadlessHost host = _folder.Open(fonts);
         host.Click("General CV", Role.Tab);
         host.Settle();
         Assert.NotEmpty(host.FindAll("Print preview"));
@@ -37,28 +30,11 @@ public sealed class AppTests : IDisposable
     }
 
     [Fact]
-    public void Prefill_needs_explicit_confirmation_before_disk_changes()
-    {
-        using FontLibrary? fonts = FontLibrary.CreateDefault();
-        using HeadlessHost host = Open(fonts);
-        host.Click("Import CV", Role.Button);
-        host.Settle();
-        host.Click("Source text", Role.TextField);
-        host.Type("Ada Example");
-        host.Settle();
-        host.Click("Prefill for review", Role.Button);
-        host.Settle();
-        Assert.False(File.Exists(_folder.Data.ProfileFile));
-        host.Click("Save", Role.Button);
-        host.WaitFor(() => File.Exists(_folder.Data.ProfileFile));
-    }
-
-    [Fact]
     public async Task A_cv_is_tailored_and_its_application_kept()
     {
         await new ProfileStore(_folder.Data).SaveAsync(Sample.Profile, TestContext.Current.CancellationToken);
         using FontLibrary? fonts = FontLibrary.CreateDefault();
-        using HeadlessHost host = Open(fonts);
+        using HeadlessHost host = _folder.Open(fonts);
 
         host.Click("Tailor a CV", Role.Tab);
         host.Settle();
@@ -79,7 +55,7 @@ public sealed class AppTests : IDisposable
     public void A_role_without_its_basics_is_not_saved()
     {
         using FontLibrary? fonts = FontLibrary.CreateDefault();
-        using HeadlessHost host = Open(fonts);
+        using HeadlessHost host = _folder.Open(fonts);
 
         host.Click("Full name", Role.TextField);
         host.Type("Ada Example");
@@ -102,7 +78,7 @@ public sealed class AppTests : IDisposable
     {
         await new ProfileStore(_folder.Data).SaveAsync(Sample.Profile, TestContext.Current.CancellationToken);
         using FontLibrary? fonts = FontLibrary.CreateDefault();
-        using HeadlessHost host = Open(fonts);
+        using HeadlessHost host = _folder.Open(fonts);
         host.Click("Tailor a CV", Role.Tab);
         host.Settle();
         host.Click("Job advert", Role.TextField);
@@ -135,7 +111,7 @@ public sealed class AppTests : IDisposable
     public async Task Search_goes_to_a_section_and_the_theme_chosen_there_is_kept()
     {
         using FontLibrary? fonts = FontLibrary.CreateDefault();
-        using HeadlessHost host = Open(fonts);
+        using HeadlessHost host = _folder.Open(fonts);
         host.Click("Search", Role.Button);
         host.Settle();
         host.Type("dark");
@@ -162,7 +138,7 @@ public sealed class AppTests : IDisposable
         await new ProfileStore(_folder.Data).SaveAsync(
             Sample.Profile with { Roles = [silent] }, TestContext.Current.CancellationToken);
         using FontLibrary? fonts = FontLibrary.CreateDefault();
-        using HeadlessHost host = Open(fonts);
+        using HeadlessHost host = _folder.Open(fonts);
         host.Click("Go to it", Role.Button);
         host.Settle();
         host.Click("What you did", Role.TextField);
@@ -179,17 +155,5 @@ public sealed class AppTests : IDisposable
 
         Assert.NotEmpty(host.FindAll("Enter the employer"));
         Assert.Empty(host.Check());
-    }
-
-    private HeadlessHost Open(FontLibrary? fonts)
-    {
-        Workspace workspace = new(new ProfileStore(_folder.Data), new ApplicationStore(_folder.Data),
-            new PreferencesStore(_folder.Data), TimeProvider.System);
-        CvCareApp app = new(workspace, new DesktopServices(new Providers(Http), new Paper(), new ResumeReader(),
-            new AdvertReader(), _folder.Data.Path));
-        HeadlessHost host = new(
-            app, new HeadlessOptions { Width = 1100, Height = 1400, Fonts = fonts, Render = false });
-        host.WaitFor(() => host.FindAll("About you").Count > 0);
-        return host;
     }
 }

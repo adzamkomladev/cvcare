@@ -23,6 +23,7 @@ internal static class Composition
         HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
         {
             Timeout = Timeout.InfiniteTimeSpan,
+            MaxResponseContentBufferSize = 2_000_000,
         };
         Workspace workspace = new(
             new ProfileStore(folder), new ApplicationStore(folder), new PreferencesStore(folder), TimeProvider.System);

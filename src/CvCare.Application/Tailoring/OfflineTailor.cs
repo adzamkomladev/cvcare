@@ -49,6 +49,8 @@ public static class OfflineTailor
 
     private static List<RequirementMatch> Match(FactBook book, IEnumerable<string> lines, CancellationToken cancellation)
     {
+        cancellation.ThrowIfCancellationRequested();
+        EvidenceIndex index = new(book);
         List<RequirementMatch> matches = [];
         foreach (string line in lines)
         {
@@ -61,7 +63,7 @@ public static class OfflineTailor
 
             Requirement requirement = new(new RequirementId($"q{matches.Count + 1}"), line, line, words,
                 Optional(line) ? Importance.NiceToHave : Importance.MustHave);
-            Citation[] evidence = [.. book.All.Where(fact => JobTerms.Overlaps(line, fact.Text)).Select(Citation.Of)];
+            Citation[] evidence = index.Find(words);
             Coverage coverage = evidence.Length == 0 ? Coverage.None
                 : evidence.Any(cited => JobTerms.Contains(cited.Text, line)) ? Coverage.Strong : Coverage.Partial;
             matches.Add(new RequirementMatch(requirement, coverage, evidence));

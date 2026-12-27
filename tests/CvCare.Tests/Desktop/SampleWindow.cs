@@ -1,0 +1,27 @@
+using CvCare.Application;
+using CvCare.Application.Export;
+using CvCare.Desktop;
+using CvCare.Infrastructure.Chat;
+using CvCare.Infrastructure.Import;
+using CvCare.Infrastructure.Paper;
+using CvCare.Infrastructure.Storage;
+using CvCare.Tests.Support;
+
+namespace CvCare.Tests.Desktop;
+
+internal static class SampleWindow
+{
+    private static readonly HttpClient Http = new();
+
+    public static HeadlessHost Open(this TemporaryFolder folder, FontLibrary? fonts, IPaper? paper = null)
+    {
+        Workspace workspace = new(new ProfileStore(folder.Data), new ApplicationStore(folder.Data),
+            new PreferencesStore(folder.Data), TimeProvider.System);
+        CvCareApp app = new(workspace, new DesktopServices(new Providers(Http, demo: true), paper ?? new Paper(), new ResumeReader(),
+            new AdvertReader(), folder.Data.Path));
+        HeadlessHost host = new(
+            app, new HeadlessOptions { Width = 1100, Height = 1400, Fonts = fonts, Render = false });
+        host.WaitFor(() => host.FindAll("About you").Count > 0);
+        return host;
+    }
+}

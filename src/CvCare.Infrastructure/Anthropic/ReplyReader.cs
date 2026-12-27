@@ -2,6 +2,7 @@ using System.Net.ServerSentEvents;
 using System.Text;
 using System.Text.Json;
 using CvCare.Application.Ai;
+using CvCare.Infrastructure.Chat;
 
 namespace CvCare.Infrastructure.Anthropic;
 
@@ -15,7 +16,8 @@ internal static class ReplyReader
     {
         StringBuilder text = new();
         string? stopReason = null;
-        SseParser<StreamEvent?> events = SseParser.Create(stream, static (_, data) =>
+        using ResponseStream limited = new(stream);
+        SseParser<StreamEvent?> events = SseParser.Create(limited, static (_, data) =>
             JsonSerializer.Deserialize(data, AnthropicJson.Default.StreamEvent));
         await foreach (SseItem<StreamEvent?> item in events.EnumerateAsync(cancellation))
         {
@@ -27,6 +29,11 @@ internal static class ReplyReader
                     text.Clear();
                     break;
                 case { Type: "content_block_delta", Delta: { Type: "text_delta", Text: { } more } }:
+                    if (more.Length > ResponseStream.AnswerLimit - text.Length)
+                    {
+                        return new AiFailure(AiFailureReason.UnusableAnswer, "The answer was too long.");
+                    }
+
                     text.Append(more);
                     break;
                 case { Type: "message_delta", Delta.StopReason: { } reason }:

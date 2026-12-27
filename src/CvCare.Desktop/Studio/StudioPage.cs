@@ -33,6 +33,7 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
     {
         // A drawing still on its way is for a page that has closed.
         _revision++;
+        _pending = false;
         _image?.Dispose();
     }
 
@@ -47,7 +48,9 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
 
     private void Load(CvDocument? document)
     {
-        _page = 0;
+        _image?.Dispose();
+        _image = null;
+        _pages = _page = 0;
         _form = new EditionForm(document ?? Editions.Create(Application?.Cv ?? OfflineTailor.General(workspace.Profile),
             workspace.Preferences.DefaultStyle));
         if (document is null)
@@ -115,7 +118,7 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
         await Task.Delay(140);
         if (revision == _revision)
         {
-            Draw(services.Paper.Preview(_form.Read(), _page));
+            RequestPreview();
         }
     }
 
@@ -123,15 +126,7 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
     {
         _revision++;
         Changed = true;
-        Draw(services.Paper.Preview(_form.Read(), _page));
-    }
-
-    private void Draw(PaperPreview preview)
-    {
-        _pages = preview.Pages;
-        _page = Math.Min(_page, _pages - 1);
-        _image?.Dispose();
-        _image = ImageSource.FromEncoded(preview.Png);
+        RequestPreview();
     }
 
     [Command]

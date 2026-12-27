@@ -6,7 +6,9 @@ public sealed record AnthropicOptions
     /// <summary>Points CvCare at a gateway, or at a stand-in for a scripted run. The official SDKs read it too.</summary>
     public const string BaseUrlVariable = "ANTHROPIC_BASE_URL";
 
-    public Uri BaseUrl { get; init; } = new("https://api.anthropic.com");
+    internal static readonly Uri Official = new("https://api.anthropic.com");
+
+    public Uri? BaseUrl { get; init; } = Official;
 
     public string Model { get; init; } = "claude-opus-5-6";
 
@@ -23,8 +25,15 @@ public sealed record AnthropicOptions
     /// <summary>The longest wait the service may ask for before the user is told instead.</summary>
     public TimeSpan LongestRetryDelay { get; init; } = TimeSpan.FromSeconds(30);
 
-    public static AnthropicOptions FromEnvironment() =>
-        Uri.TryCreate(Environment.GetEnvironmentVariable(BaseUrlVariable), UriKind.Absolute, out Uri? address)
-            ? new AnthropicOptions { BaseUrl = address }
-            : new AnthropicOptions();
+    public static AnthropicOptions FromEnvironment()
+    {
+        string? value = Environment.GetEnvironmentVariable(BaseUrlVariable);
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return new AnthropicOptions();
+        }
+
+        Uri.TryCreate(value, UriKind.Absolute, out Uri? address);
+        return new AnthropicOptions { BaseUrl = address };
+    }
 }

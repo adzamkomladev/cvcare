@@ -11,16 +11,19 @@ namespace CvCare.Infrastructure.Chat;
 public sealed class Providers(HttpClient http, bool demo = false) : IProviders
 {
     private readonly ChatAccount? _account = demo ? null : new ChatAccount(http);
+    private readonly AnthropicOptions _claude = AnthropicOptions.FromEnvironment();
     public IChatAccount? Account => _account;
 
     public IApiKeyStore Keys(Connection connection) => demo ? new SampleKeys() : connection.Provider switch
     {
-        Provider.Claude => new ApiKeyStore(),
+        Provider.Claude when _claude.BaseUrl == AnthropicOptions.Official => new ApiKeyStore(),
+        Provider.Claude => new ApiKeyStore("ANTHROPIC_API_KEY", "CvCare/Claude/" + Scope(_claude.BaseUrl?.ToString() ?? "")),
         Provider.OpenAI => new ApiKeyStore("OPENAI_API_KEY", "CvCare/OpenAI"),
         Provider.Gemini => new ApiKeyStore("GEMINI_API_KEY", "CvCare/Gemini"),
-        _ => new ApiKeyStore(null, "CvCare/Endpoint/" +
-            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(connection.Endpoint)))),
+        _ => new ApiKeyStore(null, "CvCare/Endpoint/" + Scope(connection.Endpoint)),
     };
+
+    private static string Scope(string endpoint) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(endpoint)));
 
     public ILanguageModel Connect(Connection connection)
     {
@@ -37,7 +40,7 @@ public sealed class Providers(HttpClient http, bool demo = false) : IProviders
 
         if (connection.Provider == Provider.Claude)
         {
-            AnthropicOptions options = AnthropicOptions.FromEnvironment() with { Model = connection.Model };
+            AnthropicOptions options = _claude with { Model = connection.Model };
             return new AnthropicModel(http, Keys(connection), options, TimeProvider.System);
         }
 

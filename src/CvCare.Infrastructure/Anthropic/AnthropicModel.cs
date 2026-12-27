@@ -15,6 +15,12 @@ public sealed class AnthropicModel(HttpClient http, IApiKeyStore keys, Anthropic
 
     public async Task<ModelReply> AskAsync(ModelRequest request, CancellationToken cancellation)
     {
+        if (!Connection.AllowedEndpoint(options.BaseUrl))
+        {
+            return new AiFailure(AiFailureReason.InvalidRequest,
+                "Check ANTHROPIC_BASE_URL. Use HTTPS or a local loopback address without credentials, query or fragment.");
+        }
+
         string? key;
         try
         {
@@ -84,7 +90,7 @@ public sealed class AnthropicModel(HttpClient http, IApiKeyStore keys, Anthropic
         // Serialized first, so that it goes with its length: JsonContent sends chunks, which some gateways refuse.
         ByteArrayContent content = new(JsonSerializer.SerializeToUtf8Bytes(body, AnthropicJson.Default.MessagesRequest));
         content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-        HttpRequestMessage message = new(HttpMethod.Post, new Uri(options.BaseUrl, "v1/messages")) { Content = content };
+        HttpRequestMessage message = new(HttpMethod.Post, new Uri(options.BaseUrl!, "v1/messages")) { Content = content };
         message.Headers.Add("x-api-key", key);
         message.Headers.Add("anthropic-version", ApiVersion);
         message.Headers.Add("anthropic-beta", FallbackBeta);
