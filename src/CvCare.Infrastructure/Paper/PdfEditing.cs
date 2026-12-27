@@ -11,6 +11,14 @@ internal static unsafe partial class PdfEditing
     internal static partial nint Page(nint document, int index, double width, double height);
     [LibraryImport("pdfium", EntryPoint = "FPDFText_LoadFont")]
     internal static partial nint LoadFont(nint document, byte* bytes, uint length, int type, int cid);
+    [LibraryImport("pdfium", EntryPoint = "FPDFText_LoadCidType2Font", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial nint LoadMapped(nint document, byte* bytes, uint length, string unicode, byte* ids, uint size);
+    [LibraryImport("pdfium", EntryPoint = "FPDFText_SetCharcodes")]
+    internal static partial int SetCodes(nint obj, uint* codes, nuint count);
+    [LibraryImport("pdfium", EntryPoint = "FPDFPageObj_AddMark", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial nint Mark(nint obj, string name);
+    [LibraryImport("pdfium", EntryPoint = "FPDFPageObj_AddExistingMark")]
+    internal static partial int AddMark(nint obj, nint mark);
     [LibraryImport("pdfium", EntryPoint = "FPDFFont_Close")]
     internal static partial void CloseFont(nint font);
     [LibraryImport("pdfium", EntryPoint = "FPDFPageObj_CreateTextObj")]

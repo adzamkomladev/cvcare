@@ -29,7 +29,13 @@ internal static class Faces
         : face.IsBold ? FontId.Bold : FontId.Regular;
 
     /// <summary>How far the letters' line begins above what they stand on, as a share of their size.</summary>
-    public static float Ascent(PrintFace face) => face is PrintFace.Sans or PrintFace.SansBold ? 0.905f : 0.891f;
+    public static float Ascent(PrintFace face) => face switch
+    {
+        PrintFace.Sans or PrintFace.SansBold => 0.905f,
+        PrintFace.Serif or PrintFace.SerifBold => 0.891f,
+        PrintFace.Devanagari => 0.896f,
+        _ => 0.928f,
+    };
 
     internal static UiFontFiles InterfaceFrom(string folder) => new()
     {

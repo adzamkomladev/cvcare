@@ -8,6 +8,20 @@ namespace CvCare.Tests.Desktop;
 public sealed class PreviewTests
 {
     [Fact]
+    public void A_missing_glyph_is_reported_on_the_preview_before_saving()
+    {
+        using TemporaryFolder folder = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, new RecordingPaper());
+        host.Press("General CV", Role.Tab);
+        host.Click("Headline", Role.TextField);
+        host.Type("Name \uE777");
+        const string Message = "The PDF fonts can't show U+E777. Edit that character before exporting.";
+        host.WaitFor(() => host.FindAll(Message).Count > 0);
+        Assert.NotEmpty(host.FindAll(Message));
+    }
+
+    [Fact]
     public void Print_layout_runs_off_the_editor_thread_and_renders_the_latest_edit()
     {
         using TemporaryFolder folder = new();
@@ -38,7 +52,7 @@ public sealed class PreviewTests
             return new Paper().Plan(document);
         }
 
-        public Task ExportAsync(CvDocument document, string path, CancellationToken cancellation) =>
+        public Task WriteAsync(PrintPlan plan, string path, CancellationToken cancellation) =>
             throw new NotSupportedException();
     }
 }

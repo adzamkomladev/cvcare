@@ -36,7 +36,7 @@ string msi = Path.Combine(output, $"CvCare-{version}-win-x64.msi");
 Run("tool", "restore");
 Run("publish", "src/CvCare.Desktop", "-c", "Release", "-r", "win-x64", $"-p:Version={version}", "-o", publish);
 Notices(publish);
-// The two private TTFs have version numbers but no PE language. Both are deliberately language neutral.
+// Private fonts have version numbers but no PE language. Package them as language neutral.
 Run("tool", "run", "wix", "--", "build", "eng/installer/CvCare.wxs", "-arch", "x64", "-sw1101",
     "-d", $"Version={version}", "-d", $"Publish={publish}", "-intermediateFolder", Path.Combine(output, "obj"),
     "-o", msi);

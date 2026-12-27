@@ -17,14 +17,21 @@ public sealed class Paper : IPaper
     }
 
     public Task ExportAsync(CvDocument document, string path, CancellationToken cancellation) =>
-        Task.Run(() => Write(document, path, cancellation), cancellation);
+        Task.Run(() => Write(Plan(document), path, cancellation), cancellation);
 
-    private void Write(CvDocument document, string path, CancellationToken cancellation)
+    public Task WriteAsync(PrintPlan plan, string path, CancellationToken cancellation) =>
+        Task.Run(() => Write(plan, path, cancellation), cancellation);
+
+    private void Write(PrintPlan plan, string path, CancellationToken cancellation)
     {
         string draft = $"{path}.{Guid.NewGuid():N}.tmp";
         try
         {
-            PrintPlan plan = Plan(document);
+            if (plan.ExportProblem is { } warning)
+            {
+                throw new StorageException(warning);
+            }
+
             using (FileStream file = File.Create(draft))
             {
                 PdfWriter.Write(plan, _faces, file, cancellation);
@@ -33,7 +40,7 @@ public sealed class Paper : IPaper
             cancellation.ThrowIfCancellationRequested();
             File.Move(draft, path, true);
         }
-        catch (DllNotFoundException problem)
+        catch (Exception problem) when (problem is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
         {
             throw new StorageException("PDF export is unavailable. Please reinstall CV Care.", problem);
         }

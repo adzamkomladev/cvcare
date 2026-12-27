@@ -4,7 +4,10 @@ namespace CvCare.Application.Export;
 
 /// <summary>Where everything on the printed pages goes, in points from the top left. The PDF and the screen both draw
 /// this and nothing else, so that what is seen is what prints.</summary>
-public sealed record PrintPlan(float Width, float Height, IReadOnlyList<PrintPage> Pages);
+public sealed record PrintPlan(float Width, float Height, IReadOnlyList<PrintPage> Pages)
+{
+    public string? ExportProblem { get; init; }
+}
 
 /// <summary>One page: the blocks of colour first, then the words over them.</summary>
 public sealed record PrintPage(IReadOnlyList<PrintBlock> Blocks, IReadOnlyList<PrintText> Texts);
@@ -18,7 +21,7 @@ public readonly record struct PrintBlock(float X, float Y, float Width, float He
 public readonly record struct PrintText(
     string Text, PrintFace Face, float Size, float X, float Baseline, float Width, Alignment Anchor, uint Color);
 
-public enum PrintFace { Sans, SansBold, Serif, SerifBold }
+public enum PrintFace { Sans, SansBold, Serif, SerifBold, Extended, Emoji, Devanagari, EastAsian }
 
 public static class PrintFaces
 {
@@ -32,7 +35,12 @@ public static class PrintFaces
             PrintFace.Sans => "LiberationSans-Regular.ttf",
             PrintFace.SansBold => "LiberationSans-Bold.ttf",
             PrintFace.Serif => "LiberationSerif-Regular.ttf",
-            _ => "LiberationSerif-Bold.ttf",
+            PrintFace.SerifBold => "LiberationSerif-Bold.ttf",
+            PrintFace.Extended => "DejaVuSans.ttf",
+            PrintFace.Emoji => "NotoEmoji.ttf",
+            PrintFace.Devanagari => "NotoSansDevanagari-Regular.ttf",
+            PrintFace.EastAsian => "DroidSansFallback.ttf",
+            _ => throw new ArgumentOutOfRangeException(nameof(face)),
         };
     }
 }
@@ -42,5 +50,5 @@ public interface IPaper
     /// <summary>Sets the whole document. It only measures, so it is quick, but not free: keep it off the window's thread.</summary>
     PrintPlan Plan(CvDocument document);
 
-    Task ExportAsync(CvDocument document, string path, CancellationToken cancellation);
+    Task WriteAsync(PrintPlan plan, string path, CancellationToken cancellation);
 }

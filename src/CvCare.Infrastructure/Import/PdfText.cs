@@ -56,13 +56,25 @@ internal static partial class PdfText
             return false;
         }
 
-        nint text = LoadText(page);
+        nint text = 0;
         try
         {
+            Dictionary<nint, string>? spans = null;
+            if (OperatingSystem.IsLinux() && !PdfActualText.Prepare(document, page, out spans))
+            {
+                return false;
+            }
+
+            text = LoadText(page);
             int count = text == 0 ? -1 : Count(text);
             if (count < 0 || count > 100_000 - result.Length)
             {
                 return false;
+            }
+
+            if (spans is not null)
+            {
+                return PdfActualText.Append(text, count, spans, result);
             }
 
             char[] buffer = new char[2 * count + 2];

@@ -13,7 +13,8 @@ internal static class PageComposer
     private const uint Side = 0xF2F5F7;
 
     public static PrintPlan Compose(Typesetter setter, PaperStyle style) => new(
-        setter.Width, setter.Height, [.. Enumerable.Range(0, setter.Count).Select(page => Page(setter, style, page))]);
+        setter.Width, setter.Height, [.. Enumerable.Range(0, setter.Count).Select(page => Page(setter, style, page))])
+        { ExportProblem = setter.ExportProblem };
 
     private static PrintPage Page(Typesetter setter, PaperStyle style, int number)
     {
@@ -72,7 +73,9 @@ internal static class PageComposer
             Add(line.Prefix, line.X + mark, line.Font.MeasureText(line.Prefix), Alignment.Left);
         }
 
-        if (line.Alignment == Alignment.Justify && !line.Last && line.Text.Contains(' '))
+        // Distributing words from the left reverses RTL phrases. Keep the whole bidi line together.
+        if (line.Alignment == Alignment.Justify && !line.Last && line.Text.Contains(' ')
+            && !line.Text.AsSpan().ContainsAnyInRange('\u0590', '\u08FF'))
         {
             string[] words = line.Text.Split(' ');
             float gap = line.Font.MeasureText(" ") + (extra / (words.Length - 1));
@@ -100,6 +103,6 @@ internal static class PageComposer
         }
 
         void Add(string text, float left, float width, Alignment anchor) =>
-            texts.Add(new PrintText(text, line.Face, line.Font.Size, left, line.Y, width, anchor, color));
+            line.Font.Place(texts, new PrintText(text, line.Face, line.Font.Size, left, line.Y, width, anchor, color));
     }
 }

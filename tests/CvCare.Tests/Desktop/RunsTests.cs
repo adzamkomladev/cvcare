@@ -137,6 +137,8 @@ public sealed class RunsTests : IDisposable
     {
         await _folder.PrepareAsync(Token);
         HeadlessHost host = _folder.Open(fonts, providers: new OneModel(model));
+        // The model stays blocked while we navigate. Its heartbeat can animate indefinitely.
+        host.SetSystemPreferences(reducedMotion: true, textScale: 1);
         host.Click("Tailor a CV", Role.Tab);
         host.Settle();
         return host;

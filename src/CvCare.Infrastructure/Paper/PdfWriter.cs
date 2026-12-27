@@ -4,10 +4,11 @@ using CvCare.Infrastructure.Pdf;
 
 namespace CvCare.Infrastructure.Paper;
 
-/// <summary>Prototype. Keep the native text preview. Translate its point coordinates into PDF's bottom-left system.</summary>
+/// <summary>Translate the shared layout's point coordinates into PDF's bottom-left system.</summary>
 internal sealed class PdfWriter(nint document, FaceSet faces)
 {
     private readonly Dictionary<PrintFace, nint> _fonts = [];
+    private readonly Dictionary<PrintFace, MappedFont> _mapped = [];
 
     public static void Write(PrintPlan plan, FaceSet faces, FileStream output, CancellationToken cancellation)
     {
@@ -20,12 +21,14 @@ internal sealed class PdfWriter(nint document, FaceSet faces)
             try
             {
                 Check(document != 0);
+                writer.Prepare(plan, cancellation);
                 for (int i = 0; i < plan.Pages.Count; i++)
                 {
                     cancellation.ThrowIfCancellationRequested();
-                    writer.Page(plan, i);
+                    writer.Page(plan, i, cancellation);
                 }
 
+                cancellation.ThrowIfCancellationRequested();
                 PdfSink.Save(document, output);
             }
             finally
@@ -45,7 +48,27 @@ internal sealed class PdfWriter(nint document, FaceSet faces)
         }
     }
 
-    private void Page(PrintPlan plan, int index)
+    private void Prepare(PrintPlan plan, CancellationToken cancellation)
+    {
+        foreach (PrintText text in plan.Pages.SelectMany(p => p.Texts))
+        {
+            cancellation.ThrowIfCancellationRequested();
+            if (text.Face < PrintFace.Extended)
+            {
+                continue;
+            }
+
+            if (!_mapped.TryGetValue(text.Face, out MappedFont? font))
+            {
+                font = new MappedFont(faces[text.Face]);
+                _mapped.Add(text.Face, font);
+            }
+
+            font.Include(text);
+        }
+    }
+
+    private void Page(PrintPlan plan, int index, CancellationToken cancellation)
     {
         nint page = PdfEditing.Page(document, index, plan.Width, plan.Height);
         Check(page != 0);
@@ -60,6 +83,7 @@ internal sealed class PdfWriter(nint document, FaceSet faces)
 
             foreach (PrintText text in plan.Pages[index].Texts)
             {
+                cancellation.ThrowIfCancellationRequested();
                 AddText(page, text, plan.Height);
             }
 
@@ -73,9 +97,23 @@ internal sealed class PdfWriter(nint document, FaceSet faces)
 
     private unsafe void AddText(nint page, PrintText text, float height)
     {
+        if (_mapped.TryGetValue(text.Face, out MappedFont? mapped))
+        {
+            nint mark = 0;
+            foreach (var piece in mapped.Pieces(text))
+            {
+                nint part = PdfEditing.Text(document, Font(text.Face), text.Size);
+                Check(part != 0);
+                Insert(page, part, text.Color, piece.Set(part, text.X, height - text.Baseline)
+                    && mapped.Mark(document, part, text, ref mark));
+            }
+
+            return;
+        }
+
         int count = text.Text.Length - 1;
         Span<float> offsets = count < 1 ? [] : count < 256 ? stackalloc float[count] : new float[count];
-        faces[text.Face].Width(text.Text, text.Size, offsets, exporting: true);
+        Check(faces[text.Face].Measure(text.Text, text.Size, out _, offsets));
 
         nint obj = PdfEditing.Text(document, Font(text.Face), text.Size);
         Check(obj != 0);
@@ -104,6 +142,13 @@ internal sealed class PdfWriter(nint document, FaceSet faces)
         if (_fonts.TryGetValue(face, out nint font))
         {
             return font;
+        }
+
+        if (_mapped.TryGetValue(face, out MappedFont? mapped))
+        {
+            font = mapped.Load(document);
+            Check(font != 0);
+            return _fonts[face] = font;
         }
 
         ReadOnlySpan<byte> data = faces[face].Data;

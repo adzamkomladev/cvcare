@@ -99,6 +99,11 @@ internal sealed partial class PrintPreview(IPaper paper) : View
                 return;
             }
 
+            if (plan.ExportProblem is { } warning)
+            {
+                Text(warning).Wrap().Small();
+            }
+
             // The last sheet is gone at once. The new one starts as a speck at the top of the desk and grows as it fades in.
             bool grown = _grown == _dealt;
             if (!grown)

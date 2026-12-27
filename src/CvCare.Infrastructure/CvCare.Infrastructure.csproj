@@ -19,6 +19,7 @@
   <ItemGroup>
     <!-- Both the preview and the PDF read these files. -->
     <Content Include="Paper/Fonts/*.ttf" Link="Assets/Fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Paper/Fonts/*-LICENSE.txt" Link="licenses/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="Paper/Fonts/LICENSE" CopyToOutputDirectory="PreserveNewest" TargetPath="licenses/Liberation.txt" />
   </ItemGroup>
 </Project>

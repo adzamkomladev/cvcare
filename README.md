@@ -152,8 +152,12 @@ dotnet run eng/drive.cs -- --native "check"
 
 Use the Visual Studio C++ desktop workload on Windows. For Linux x64, publish on
 Linux with clang and zlib development headers. Keep the native PDFium
-library and the `Assets` folder, which holds the app's typefaces, beside the executable,
-and include the font licence.
+library and the `Assets` and `licenses` folders beside the executable.
+
+The preview and PDF use the same layout and bundled fonts. CV Care checks the text
+before opening the save dialog. If a character is missing from all the fonts, the
+preview identifies its Unicode value so you can edit it before exporting. See the
+[font coverage and PDF checks](docs/decisions/0012-print-fonts.md).
 
 Built with [CushtyUI](https://github.com/Geevo/CushtyUI).
 See [architecture](docs/architecture.md), [decisions](docs/decisions/) and

@@ -18,6 +18,7 @@ internal sealed class Typesetter(PaperStyle style, FaceSet faces)
     public float Width { get; } = style.Size == PaperSize.A4 ? 595 : 612;
     public float Height { get; } = style.Size == PaperSize.A4 ? 842 : 792;
     public int Count => _pages.Count;
+    public string? ExportProblem => _fonts.Values.Select(font => font.Problem).FirstOrDefault(problem => problem != null);
     public float HeaderBottom { get; private set; }
     public float SideWidth { get; private set; }
 

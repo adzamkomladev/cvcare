@@ -35,7 +35,8 @@ src/
     Chat/                   Microsoft.Extensions.AI and Chat Completions
     SignIn/                 ChatGPT browser grant, token verification, streaming Responses
     Import/                 PDFium, Word XML and guarded HTTPS retrieval
-    Paper/                  measures a CV into a print plan, and writes the plan as PDF
+    Paper/                  CushtyUI font metrics and shaping, print layout and PDFium export
+    Pdf/                    shared PDFium lifecycle for imports and exports
     Storage/                versioned documents and authenticated encryption
     Security/               Windows Credential Manager and Linux Secret Service
   CvCare.Desktop/           what is seen

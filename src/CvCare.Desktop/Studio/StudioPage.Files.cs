@@ -19,6 +19,22 @@ public sealed partial class StudioPage
             return;
         }
 
+        PrintPlan plan;
+        try
+        {
+            plan = await Task.Run(() => services.Paper.Plan(document));
+            if (plan.ExportProblem is { } message)
+            {
+                toasts.Show(message, NoticeKind.Warning);
+                return;
+            }
+        }
+        catch (StorageException error)
+        {
+            toasts.Show(error.Message, NoticeKind.Error);
+            return;
+        }
+
         FileDialogResult answer = await ShowFileDialog(new FileDialog { Kind = FileDialogKind.Save, FileName = "CV.pdf" });
         if (answer.Path is not { } path)
         {
@@ -33,7 +49,7 @@ public sealed partial class StudioPage
 
         try
         {
-            await services.Paper.ExportAsync(document, path, CancellationToken.None);
+            await services.Paper.WriteAsync(plan, path, CancellationToken.None);
             toasts.Show("PDF exported", NoticeKind.Success);
         }
         catch (StorageException error)

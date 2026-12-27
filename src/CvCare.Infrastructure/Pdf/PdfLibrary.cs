@@ -15,4 +15,6 @@ internal static partial class PdfLibrary
     internal static partial void Close(nint document);
     [LibraryImport("pdfium", EntryPoint = "FPDF_ClosePage")]
     internal static partial void ClosePage(nint page);
+    [LibraryImport("pdfium", EntryPoint = "FPDFPageObjMark_SetBlobParam", StringMarshalling = StringMarshalling.Utf8)]
+    internal static unsafe partial int SetBlob(nint document, nint obj, nint mark, string key, byte* bytes, CULong length);
 }

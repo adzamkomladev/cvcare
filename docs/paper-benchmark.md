@@ -1,5 +1,7 @@
 # CvCare without SkiaSharp
 
+This report describes the initial experiment at `c111722`. The [production decision](decisions/0012-print-fonts.md) covers subsequent font fallback, package size and cross-platform checks.
+
 **Windows prototype on `prototype/cushty-pdfium`, compared with `583fc46`.** The strongest reasons to continue are smaller files and faster exports. The desktop preview was already efficient on the baseline. Its private memory rose slightly, while peak resident memory fell. The benchmark gives no reason to expect another large drop in desktop RAM.
 
 ## What changed
@@ -108,15 +110,15 @@ Times are the median across rounds in milliseconds. Layout is the median of 25 p
 
 All 374 baseline Release tests passed. All 377 prototype tests passed in both Debug and Release. Additional cases exercise overlapping PDF imports and exports, embedded text, and preservation of the original destination on an unsupported character.
 
-## Limits and recommendation
+## Limits of the initial prototype
 
-Continue this prototype before replacing the production dependency. Unsupported glyphs and supplementary characters cause a clear export error and leave the existing file intact. The preview can still use a fallback. Verify more scripts, font fallback, accessibility, complex shaping and text selection in more viewers. The managed Linux x64 cross-build succeeded. Linux execution, Linux NativeAOT and installer behaviour remain unverified. Keep the serialized PDFium import and export path under load tests. Its per-character positioning and subsetting APIs are experimental in these headers.
+At the time of this comparison, unsupported glyphs and supplementary characters caused an export error and left the existing file intact. The preview could still use a fallback. The managed Linux x64 cross-build succeeded. This experiment did not cover Linux execution, Linux NativeAOT or the Windows installer. PDFium's per-character positioning and subsetting APIs are experimental in these headers.
 
 The measurements came from one Windows x64 machine (Intel Core i5-8265U, Intel UHD Graphics 620, .NET SDK 11.0.101), using the same local disk, sample inputs and Release NativeAOT settings. Each test had one rehearsal per build, then eight paired rounds with alternating order. No personal CVs or live AI services were used. The baseline was already using the lightweight preview from decision 9. The earlier measurements with a different CV are not comparable to this tour.
 
 ## Reproduce the comparison
 
-Use a separate, clean checkout at `583fc46`. Copy just the source and project files in `eng/PaperBench` from the prototype into the corresponding baseline directory. This runs the identical harness against each checkout's own Infrastructure. Use .NET 11 with the Windows x64 NativeAOT toolchain and Poppler's `pdftoppm` on PATH. From each checkout, publish both programs.
+Use a separate, clean checkout at `583fc46`. Copy just the source and project files in `eng/PaperBench` from `c111722` into the corresponding baseline directory. The later `fonts` command requires the new print plan. Use .NET 11 with the Windows x64 NativeAOT toolchain and Poppler's `pdftoppm` on PATH. From each checkout, publish both programs.
 
 ```
 dotnet publish src/CvCare.Desktop -c Release -r win-x64 -o artifacts/native

@@ -1,6 +1,6 @@
 # 11. A prototype without SkiaSharp
 
-**Status.** Experiment on `prototype/cushty-pdfium`. Keep decision 9 in production pending broader validation.
+**Status.** Completed experiment on `prototype/cushty-pdfium`. [Decision 12](0012-print-fonts.md) records the production choice.
 
 **Question.** Can we retain the text-based preview, match existing layouts and export a smaller searchable PDF while dropping the SkiaSharp distribution?
 

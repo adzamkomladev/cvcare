@@ -1,5 +1,7 @@
 # 9. A preview the window draws itself
 
+[Decision 12](0012-print-fonts.md) keeps this preview and replaces the measurement and PDF engines.
+
 **Decision.** `IPaper` lays a CV out as a `PrintPlan`: words, rules and blocks at exact places. The window draws
 that plan with its own text and shapes. SkiaSharp still measures the text and writes the PDF, from the same plan,
 so the preview and the file break lines in the same places. The four Liberation faces ship as files beside the
