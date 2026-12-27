@@ -48,6 +48,9 @@
       <Component Id="Typefaces" Guid="716E022A-58AE-4323-BD20-067705E3D69B" Directory="Fonts">
         <File Source="$(Publish)\Assets\Fonts\Inter.ttf" DefaultLanguage="0" />
         <File Source="$(Publish)\Assets\Fonts\Manrope-Bold.ttf" DefaultLanguage="0" />
+        <?foreach face in Sans-Regular;Sans-Bold;Serif-Regular;Serif-Bold ?>
+          <File Source="$(Publish)\Assets\Fonts\Liberation$(face).ttf" DefaultLanguage="0" />
+        <?endforeach?>
         <File Source="$(Publish)\Assets\Fonts\Inter-OFL.txt" />
         <File Source="$(Publish)\Assets\Fonts\Manrope-OFL.txt" />
         <RegistryValue Root="HKCU" Key="Software\CvCare\Installer" Name="Fonts" Type="integer" Value="1" KeyPath="yes" />

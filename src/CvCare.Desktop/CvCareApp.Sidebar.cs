@@ -1,5 +1,4 @@
 using CvCare.Application.Ai;
-using CvCare.Application.Export;
 using CvCare.Desktop.Components;
 using CvCare.Desktop.Look;
 
@@ -10,9 +9,7 @@ public sealed partial class CvCareApp
 {
     private const float Cramped = 620;
     private const float RailWidth = 220;
-    private static readonly ColorF Rail = ColorF.FromRgb(0x271A20);
-    private static readonly ColorF Pearl = ColorF.FromRgb(0xFFF8F0);
-    private static readonly ColorF Rose = ColorF.FromRgb(0xFFA899);
+    private ColorF Rail => Colors.App<Shades>().Rail;
     private ColorF Canvas => _section is Section.Settings or Section.Profile or Section.Applications or Section.Tailor
         ? Colors.Background : Colors.Surface;
 
@@ -28,7 +25,7 @@ public sealed partial class CvCareApp
                 Navigation(Section.Tailor);
                 Navigation(Section.Templates);
                 Navigation(Section.Applications);
-                Box(role: Role.Decoration).Height(1).FillWidth().Fill(Pearl.WithAlpha(0.13f)).Margin(new Edges(10));
+                Box(role: Role.Decoration).Height(1).FillWidth().Fill(Colors.Border).Margin(new Edges(10));
                 Navigation(Section.Settings);
             }
 
@@ -44,18 +41,23 @@ public sealed partial class CvCareApp
     private void Navigation(Section section)
     {
         bool active = _section == section;
-        ColorF ink = active ? Pearl : Pearl.WithAlpha(0.82f);
+        ColorF ink = active ? Colors.Text : Colors.MutedText;
         using (Row(id: (int)section, role: Role.Tab, label: NameOf(section)).Selected(active)
-            .OnClick(OpenCommand(section)).ItemsCenter().PadX(13).Gap(12).Height(42).KeepSize()
-            .Radius(10).Fill(Pearl.WithAlpha(active ? 0.13f : 0)).HoverFill(Pearl.WithAlpha(0.17f)))
+            .OnClick(OpenCommand(section)).ItemsCenter().PadX(12).Gap(12).Height(38).KeepSize()
+            .Radius(Colors.Radius).Fill(active ? Colors.App<Shades>().AccentSoft : ColorF.Transparent)
+            .HoverFill(active ? Colors.App<Shades>().AccentSoft : Colors.Hover))
         {
-            Icon(IconOf(section), role: Role.Decoration).Size(18).TextColor(active ? Rose : ink);
+            Icon(IconOf(section), role: Role.Decoration).Size(18).TextColor(active ? Colors.AccentText : ink);
             Text(NameOf(section)).TextColor(ink).Bold(active).Grow().Ellipsis();
-            if (section is Section.Templates or Section.Applications)
+            int count = section switch
             {
-                int count = section == Section.Templates
-                    ? TemplateCatalog.BuiltIn.Count + _workspace.Preferences.Templates.Count : _workspace.Applications.Count;
-                Text($"{count}").Caption().TextColor(ink).PadX(7).PadY(2).Radius(6).Fill(Pearl.WithAlpha(0.09f));
+                Section.Tailor => _tailor.Running,
+                Section.Applications => _workspace.Applications.Count,
+                _ => 0,
+            };
+            if (count > 0)
+            {
+                Text($"{count}").Caption().TextColor(ink);
             }
         }
     }
@@ -64,33 +66,36 @@ public sealed partial class CvCareApp
     {
         var profile = _workspace.Profile;
         using (Row(id: "person", role: Role.Button, label: "Open your profile").OnClick(OpenCommand(Section.Profile))
-            .Gap(10).ItemsCenter().Pad(10).Radius(10).HoverFill(Pearl.WithAlpha(0.1f)))
+            .Gap(10).ItemsCenter().Pad(10).Radius(Colors.Radius).HoverFill(Colors.Hover))
         {
-            using (Row().Size(33).KeepSize().Center().Fill(ColorF.FromRgb(0xFFE1DC)).Radius(17))
+            using (Row().Size(33).KeepSize().Center().Fill(Colors.App<Shades>().AccentSoft).Radius(17))
             {
-                Text(_profile.Initials).TextColor(Rail).Small().Bold();
+                Text(_profile.Initials).TextColor(Colors.AccentText).Small().Bold();
             }
 
             using (Column().Share().Gap(3))
             {
-                Text(profile.Contact.FullName).Small().TextColor(Pearl).Bold().Ellipsis();
-                Text(profile.Headline).Caption().TextColor(Pearl.WithAlpha(0.72f)).Ellipsis();
+                Text(profile.Contact.FullName).Small().Bold().Ellipsis();
+                if (profile.Headline.Length > 0)
+                {
+                    Text(profile.Headline).Caption().Muted().Ellipsis();
+                }
             }
         }
     }
 
     private void Privacy()
     {
-        Box(role: Role.Decoration).FillWidth().Height(1).Fill(Pearl.WithAlpha(0.13f)).Margin(new Edges(0, 8));
+        Box(role: Role.Decoration).FillWidth().Height(1).Fill(Colors.Border).Margin(new Edges(0, 8));
         string status = _encrypted ? "Encrypted" : "Sample data";
         using (Row(id: "privacy", role: Role.Button, label: $"{status} · CV Care {Brand.Version}")
             .OnClick(OpenCommand(Section.Settings)).Tooltip("Local data and version")
-            .Gap(7).ItemsCenter().Pad(10).Radius(8).HoverFill(Pearl.WithAlpha(0.10f)))
+            .Gap(7).ItemsCenter().Pad(10).Radius(Colors.Radius).HoverFill(Colors.Hover))
         {
             Icon(_encrypted ? Symbols.Shield : Symbols.Folder, role: Role.Decoration).Size(15)
-                .TextColor(_encrypted ? ColorF.FromRgb(0x80DCB2) : Rose);
-            Text(status).Caption().Grow().TextColor(Pearl);
-            Text(Brand.Version).Caption().TextColor(Pearl.WithAlpha(0.8f)).Ellipsis();
+                .TextColor(_encrypted ? Colors.Success : Colors.AccentText);
+            Text(status).Caption().Ellipsis().Grow();
+            Text(Brand.Version).Caption().Muted().KeepSize();
         }
     }
 

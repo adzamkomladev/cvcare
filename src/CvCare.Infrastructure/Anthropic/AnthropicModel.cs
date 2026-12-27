@@ -84,7 +84,7 @@ public sealed class AnthropicModel(HttpClient http, IApiKeyStore keys, Anthropic
             options.MaxTokens,
             Stream: true,
             request.Instructions,
-            [new InputMessage("user", request.Input)],
+            [new InputMessage("user", Content(request))],
             new OutputConfig(EffortName(request.Effort), new OutputFormat("json_schema", schema.RootElement.Clone())),
             Fallbacks: "default");
         // Serialized first, so that it goes with its length: JsonContent sends chunks, which some gateways refuse.
@@ -96,6 +96,14 @@ public sealed class AnthropicModel(HttpClient http, IApiKeyStore keys, Anthropic
         message.Headers.Add("anthropic-beta", FallbackBeta);
         return message;
     }
+
+    // Pictures go first: Claude reads them better before the words about them.
+    private static InputBlock[] Content(ModelRequest request) =>
+    [
+        .. request.Pictures.Select(picture =>
+            new InputBlock("image", Source: new ImageSource("base64", picture.MediaType, picture.Data))),
+        new InputBlock("text", request.Input),
+    ];
 
     private static string EffortName(Effort effort) => effort switch
     {

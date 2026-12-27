@@ -1,5 +1,6 @@
 using CvCare.Application.Ports;
 using CvCare.Desktop.Look;
+using CvCare.Domain.Profiles;
 
 namespace CvCare.Desktop.Profile;
 
@@ -8,19 +9,31 @@ public sealed partial class ProfilePage
     private readonly TextEditor _source = new() { Multiline = true };
     private bool _importing;
     private bool _reading;
-    private bool _imported;
-    private bool _replace;
 
-    public bool Changed => _edited;
+    // What to look out for in a form filled from elsewhere, until it is saved.
+    private string? _review;
+    private bool _described;
+
+    // What would write over unsaved edits, waiting for the user's word.
+    private Action? _replace;
+
+    /// <summary>Whether there is something typed that closing would lose.</summary>
+    public bool Changed => _edited || !string.IsNullOrWhiteSpace(_story.Value);
+
+    /// <summary>Whether the form holds what isn't saved.</summary>
+    internal bool Edited => _edited;
+
+    /// <summary>Gives up what is still being asked of a model.</summary>
+    internal void Stop() => _drafting?.Cancel();
 
     private void ImportNotice()
     {
-        if (_imported)
+        if (_review is { } review)
         {
             using (BannerWithContent(NoticeKind.Warning).MaxWidth(PageWidth))
             {
-                Text("Check every entry against your CV. Saving replaces your profile.").Wrap().Grow();
-                Button("View source", ImportCommand);
+                Text(review).Wrap().Grow();
+                Button("View source", _described ? DescribeCommand : ImportCommand);
                 Button("Discard", DiscardCommand);
             }
         }
@@ -36,7 +49,7 @@ public sealed partial class ProfilePage
                 {
                     using (Column().Grow().MinWidth(230))
                     {
-                        Heading(Symbols.Import, "Drop your CV here", "PDF, DOCX, text or Markdown. Files are read locally.");
+                        Heading("Drop your CV here", "PDF, DOCX, text or Markdown. Files are read locally.");
                     }
 
                     Button(Symbols.Folder, "Choose a file", BrowseCommand).MinHeight(36).Disabled(_reading);
@@ -62,14 +75,18 @@ public sealed partial class ProfilePage
             }
         }
 
-        if (_replace)
+    }
+
+    private void ReplaceQuestion()
+    {
+        if (_replace is not null)
         {
             Confirm(
                 "Replace unsaved edits?",
                 "What you've typed and not saved will be lost.",
                 "Replace",
-                FillCommand,
-                CancelFillCommand,
+                ReplaceCommand,
+                KeepCommand,
                 kind: ButtonKind.Destructive);
         }
     }
@@ -82,7 +99,8 @@ public sealed partial class ProfilePage
     {
         if (Drag.Files is [var path] && workspace.ProfileProblem is null && !_reading)
         {
-            _importing = true;
+            _drafting?.Cancel();
+            (_importing, _describing) = (true, false);
             ReadFile(path);
         }
     }
@@ -118,7 +136,7 @@ public sealed partial class ProfilePage
     {
         if (_edited)
         {
-            _replace = true;
+            _replace = Fill;
             return;
         }
 
@@ -128,24 +146,35 @@ public sealed partial class ProfilePage
     [Command]
     private void Discard()
     {
-        _source.Value = "";
+        _source.Value = _story.Value = "";
         ShowSaved();
     }
 
     [Command]
-    private void CancelFill() => _replace = false;
+    private void Keep() => _replace = null;
 
     [Command]
+    private void Replace()
+    {
+        Action? replace = _replace;
+        _replace = null;
+        replace?.Invoke();
+    }
+
     private void Fill()
     {
-        var draft = Application.Import.Prefill.Read(_source.Value);
+        Adopt(Application.Import.Prefill.Read(_source.Value), "Check every entry against your CV. Saving replaces your profile.");
+        _described = _importing = false;
+        _part = Part.About;
+    }
+
+    private void Adopt(CareerProfile draft, string review)
+    {
         _form = new ProfileForm(draft);
         _open = null;
         _missing = draft.Missing;
         _guided |= _missing.Count > 0;
-        _imported = true;
-        Edited();
-        _replace = _importing = false;
-        _part = Part.About;
+        _review = review;
+        Touched();
     }
 }

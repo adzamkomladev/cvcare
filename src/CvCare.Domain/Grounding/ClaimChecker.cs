@@ -82,6 +82,16 @@ public sealed class ClaimChecker(FactBook facts, IReadOnlyList<Requirement> requ
                 .Select(fact => new EvidenceFromElsewhere(fact.Text)));
         }
 
+        // "Never used Rust" has all the words of "Used Rust".
+        if (!Denial.In(claim.Text) && cited.FirstOrDefault(fact => Denial.In(fact.Text)) is { } denial)
+        {
+            cited = [.. cited.Where(fact => !Denial.In(fact.Text))];
+            if (cited.Count == 0)
+            {
+                issues.Add(new DeniedByEvidence(denial.Text));
+            }
+        }
+
         // The role a line stands under is on the page above it, so its own words count as evidence too.
         string evidence = string.Join('\n', cited.SelectMany(EvidenceOf).Concat(scope is null ? [] : EvidenceOf(new RoleFact(scope))));
         issues.AddRange(UnsupportedWording(claim.Text, evidence));

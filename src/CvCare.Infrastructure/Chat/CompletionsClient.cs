@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CvCare.Application.Ai;
 using CvCare.Application.Ports;
@@ -27,7 +28,7 @@ public sealed class CompletionsClient(HttpClient http, Uri endpoint, IApiKeyStor
         }
 
         Completion request = new(options.ModelId!,
-            [.. messages.Select(m => new Message(m.Role.Value, m.Text))],
+            [.. messages.Select(m => new Message(m.Role.Value, Content(m)))],
             new Format("json_schema", new Schema(format.SchemaName ?? "cvcare", true, schema)),
             options.Reasoning?.Effort?.ToString().ToLowerInvariant());
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(request, ChatJson.Default.Completion);
@@ -77,6 +78,15 @@ public sealed class CompletionsClient(HttpClient http, Uri endpoint, IApiKeyStor
         };
     }
 
+    // Plain text unless there are pictures: not every compatible server takes a list.
+    private static JsonNode Content(ChatMessage message) => message.Contents.OfType<DataContent>().Any()
+        ? new JsonArray([.. message.Contents.Select(Part)])
+        : JsonValue.Create(message.Text);
+
+    private static JsonNode Part(AIContent content) => content is DataContent picture
+        ? new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = picture.Uri } }
+        : new JsonObject { ["type"] = "text", ["text"] = content.ToString() };
+
     private static ChatResponse Failed(AiFailureReason reason, string message) =>
         new() { RawRepresentation = new AiFailure(reason, message) };
 
@@ -100,7 +110,7 @@ internal sealed record Completion(string Model, Message[] Messages, Format Respo
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ReasoningEffort);
 internal sealed record Format(string Type, Schema JsonSchema);
 internal sealed record Schema(string Name, bool Strict, [property: JsonPropertyName("schema")] JsonElement SchemaDefinition);
-internal sealed record Message(string Role, string Content);
+internal sealed record Message(string Role, JsonNode Content);
 internal sealed record Reply(Choice[]? Choices);
 internal sealed record Choice(string? FinishReason, Output? Message);
 internal sealed record Output(string? Content, string? Refusal);

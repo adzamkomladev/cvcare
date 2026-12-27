@@ -123,7 +123,7 @@ public sealed partial class ApplicationsPage
         _part = Part.Cv;
         if (Find(_openId) is { } application)
         {
-            _review.FromSaved = Revise;
+            _review.Revise = Revise;
             _review.Show(application.Cv, application.Layout ?? TemplateCatalog.Default(workspace.Preferences));
             Fill(application);
         }

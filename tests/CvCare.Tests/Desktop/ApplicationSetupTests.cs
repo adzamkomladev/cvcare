@@ -56,7 +56,7 @@ public sealed class ApplicationSetupTests : IDisposable
         Click(host, "Change template");
         Click(host, "Editorial");
         Click(host, "Use for tailoring");
-        Assert.NotEmpty(host.FindAll("Editorial · A4"));
+        host.WaitFor(() => host.Semantics().Any(node => node.Name.ToString().StartsWith("Editorial · A4 ·", StringComparison.Ordinal)));
         Assert.Equal(calls, providers.Model.Requests.Count);
         Assert.NotEmpty(host.FindAll("Save application"));
         Click(host, "Save application");
@@ -66,8 +66,8 @@ public sealed class ApplicationSetupTests : IDisposable
         Assert.All(copies, item => Assert.Equivalent(saved.Cv, item.Cv, strict: true));
         Click(host, "Applications", Role.Tab);
         Click(host, "New application");
-        Assert.Empty(host.FindAll("Back to your CV"));
-        Assert.Empty(host.FindAll("New application"));
+        Assert.NotEmpty(host.FindAll("CVs being tailored"));
+        Assert.Empty(host.FindAll("Clear"));
         Assert.NotEmpty(host.FindAll("Classic"));
         Assert.NotEmpty(host.FindAll("Job vacancy URL"));
     }
@@ -102,8 +102,8 @@ public sealed class ApplicationSetupTests : IDisposable
         Click(host, "Cancel");
         Click(host, "Fetch advert");
         Click(host, "Replace advert");
-        Click(host, "New application");
-        Assert.NotEmpty(host.FindAll("Start a new application?"));
+        Click(host, "Clear");
+        Assert.NotEmpty(host.FindAll("Clear this form?"));
         Click(host, "Cancel");
         Assert.Equal(Sample.AdvertText, (await Save(host)).Posting.Text);
     }
@@ -120,7 +120,7 @@ public sealed class ApplicationSetupTests : IDisposable
         Click(host, "Modern");
         Click(host, "Content", Role.Tab);
         Click(host, "Education");
-        Click(host, "Place in sidebar", Role.Checkbox);
+        Click(host, "Move to main column");
         Click(host, "Design", Role.Tab);
         Type(host, "Template name", "My layout");
         Click(host, "Save template");

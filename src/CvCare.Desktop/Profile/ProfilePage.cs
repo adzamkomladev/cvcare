@@ -1,4 +1,5 @@
 using CvCare.Application;
+using CvCare.Application.Ai;
 using CvCare.Application.Ports;
 using CvCare.Desktop.Components;
 using CvCare.Desktop.Look;
@@ -8,7 +9,8 @@ namespace CvCare.Desktop.Profile;
 
 /// <summary>Where the candidate says what is true about them. Every CV is made from what is here and nothing
 /// else.</summary>
-public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, IResumeReader imports, Action<Section> open)
+public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, IResumeReader imports, IProviders providers,
+    Action<Section> open, Action<Provider> configure)
     : SectionPage
 {
     private ProfileForm _form = new(CareerProfile.Empty);
@@ -17,28 +19,15 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
     private bool _savingEvidence;
     private int _revision;
 
-    internal bool Busy => _saving || _savingEvidence || _importing;
-
-    internal async Task SaveEvidenceAsync(CareerProfile updated, CancellationToken cancellation)
-    {
-        _savingEvidence = true;
-        try
-        {
-            await workspace.SaveProfileAsync(updated, cancellation);
-            ShowSaved();
-        }
-        finally
-        {
-            _savingEvidence = false;
-        }
-    }
+    internal bool Busy => _saving || _savingEvidence || _importing || _describing;
 
     /// <summary>Fills the form from the saved profile.</summary>
     public void ShowSaved()
     {
         _form = new ProfileForm(workspace.Profile);
         _open = null;
-        _edited = _imported = _editing = false;
+        _edited = _editing = false;
+        _review = null;
         Measure();
     }
 
@@ -54,8 +43,9 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
         {
             using (Header("Profile", Below(620) ? "" : "Your experience, skills and contact details for every CV."))
             {
-                if (workspace.ProfileProblem is null && !_importing)
+                if (workspace.ProfileProblem is null && !_importing && !_describing)
                 {
+                    Button(Symbols.Sparkle, "Write with AI", DescribeCommand).MinHeight(36).Tooltip("Describe your work and have it sorted into a profile");
                     Button(Symbols.Import, "Import CV", ImportCommand).MinHeight(36);
                     if (Overview)
                     {
@@ -81,11 +71,17 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
             {
                 ImportPanel();
             }
+            else if (_describing)
+            {
+                DraftPanel();
+            }
             else
             {
                 Parts();
             }
         }
+
+        ReplaceQuestion();
     }
 
     private void About()
@@ -96,7 +92,7 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
             return;
         }
 
-        if (_missing.Count == Needs && !_imported)
+        if (_missing.Count == Needs && _review is null)
         {
             using (Row().Gap(14).ItemsCenter().Pad(16).Radius(Colors.CardRadius).Fill(Colors.Well))
             {
@@ -104,7 +100,7 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
                 using (Column().Share().Gap(4))
                 {
                     Text("Already have a CV?").Bold();
-                    Text("Drop it here to review your details, or start typing below.").Small().Muted().Wrap();
+                    Text("Drop it here, describe your work with AI, or start typing below.").Small().Muted().Wrap();
                 }
             }
         }
@@ -113,7 +109,7 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
         {
             using (Row().Gap(12).ItemsCenter().WrapItems())
             {
-                Heading(Symbols.Person, "Contact details");
+                Heading("Contact details");
                 Spacer();
                 if (_editing && !_edited)
                 {
@@ -150,49 +146,8 @@ public sealed partial class ProfilePage(Workspace workspace, ToastState toasts, 
     {
         using (Sheet("skills"))
         {
-            Heading(Symbols.Sparkle, "Skills", "Add tools, languages and other abilities you can discuss in an interview.");
+            Heading("Skills", "Add tools, languages and other abilities you can discuss in an interview.");
             Lines("Your skills", _form.Skills, "One skill per line", height: 260);
-        }
-    }
-
-    [Command]
-    private void Edited()
-    {
-        _revision++;
-        _edited = true;
-    }
-
-    [Command]
-    private async void Save()
-    {
-        if (_form.Read() is not { } profile)
-        {
-            ShowWhatToMend();
-            toasts.Show("Some fields need another look", NoticeKind.Error);
-            return;
-        }
-
-        int revision = _revision;
-        _saving = true;
-        try
-        {
-            await workspace.SaveProfileAsync(profile, CancellationToken.None);
-            Measure();
-            if (_revision == revision)
-            {
-                _edited = _imported = _editing = false;
-                _source.Value = "";
-            }
-
-            toasts.Show("Profile saved", NoticeKind.Success);
-        }
-        catch (StorageException problem)
-        {
-            toasts.Show(problem.Message, NoticeKind.Error);
-        }
-        finally
-        {
-            _saving = false;
         }
     }
 }

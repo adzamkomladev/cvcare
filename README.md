@@ -41,13 +41,15 @@ The other remote models and browser login are disabled in the sample.
    Choose **Import CV → Prefill for review**, then check each tab against **View source**.
    Work dates can come first or follow the title. Use month and year for both endpoints,
    or “Present” for a current role. Check **More** for work entries with ambiguous dates.
+   **Write with AI** sorts a few sentences about your work into a profile instead. It keeps
+   only what your words say, and nothing is saved until you do.
    Import reads visible text, so check links that appear as labels. Scans need OCR elsewhere.
    **Save** replaces the profile. **Discard** restores the saved version.
    Add languages and custom sections as individual facts. A complete profile opens
    as an overview. Use **Edit details** for contact information and the summary, or
    use the pencil beside a section to change its entries.
-2. **General CV** opens a separate draft with a live paper preview. Edit wording, move
-   entries, or hide them. Save the draft to resume later. Reset pulls in the current
+2. **General CV** opens a separate draft with a live paper preview. Click any words to edit
+   them. Point at an entry to move or hide it. Save the draft to resume later. Reset pulls in the current
    profile, or the original snapshot when editing an application.
 3. **Templates** previews Classic, Modern, Technical, Executive, Compact, Graduate,
    Editorial and Portfolio using the same layout as PDF export. Browse with your
@@ -63,13 +65,16 @@ The other remote models and browser login are disabled in the sample.
    company fields label the application. Check skills locally and add only ones you have.
    Choose **AI provider**, model, **AI effort**, **Level of detail** and **CV template**
    for this application. **Set up** opens Settings for credentials and provider defaults.
-   **Writing options** on the result lets you adjust effort and detail for the next run.
+   With an AI provider, **Add screenshots** reads the advert from pictures. You can also paste
+   or drop them. Each job you add gets a run of its own: three are made at a time, and you can
+   review one while others finish.
+   The options beside **Re-tailor CV** adjust the provider, effort and detail for the next run.
    Use **Auto** for models that don't support an explicit effort setting.
+   The percentage is how much of the advert the CV answers, must-haves counting double.
    In **Match**, use **Add evidence** under a missing or partial match. Choose a role
-   or **Additional experience** and write one example per line. You can fill several gaps
-   before **Save & tailor again**. This saves your examples to your profile first, so they
-   remain available even if the model is unavailable. **Highlight these facts** tells the
-   writer what to put first without adding anything to the profile. **Change template**
+   or **Additional experience** and write one example per line. **Save** keeps each
+   one in your profile. When you have filled the gaps you want, press **Re-tailor CV** once. **Put this first** tells the
+   writer what to lead with without adding anything to the profile. **Change template**
    restyles the checked result locally without another model request.
 5. **Applications** keeps the advert, status, notes, applied date, original CV and any
    saved edits. Select a job and use **Edit and export** to change its draft. **Revise CV**
@@ -98,7 +103,8 @@ PDF and clipboard exports are unencrypted.
 
 The offline matcher uses keyword overlap and reorders original wording. In Settings
 choose a provider, enter a model available to you, and apply settings. Online tailoring
-sends the advert and profile evidence to that provider. Template generation sends the
+sends the advert and profile evidence to that provider. Screenshots and a description of your
+work go to it only when you add them. Template generation sends the
 style description and existing design settings only. A provider may charge for usage.
 
 | Choice | Setup |
@@ -149,7 +155,6 @@ Linux with clang and zlib development headers. Keep the native SkiaSharp and PDF
 libraries and the `Assets` folder, which holds the app's typefaces, beside the executable,
 and include the font licence.
 
-Built with [CushtyUI](https://github.com/Geevo/CushtyUI), with
-[PaperPuff](https://github.com/vmiguellima/paperpuff) as a product reference.
+Built with [CushtyUI](https://github.com/Geevo/CushtyUI).
 See [architecture](docs/architecture.md), [decisions](docs/decisions/) and
 [working rules](AGENTS.md).

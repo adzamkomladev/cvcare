@@ -27,15 +27,15 @@ src/
     Tailoring/              CvTailor, and in Stages/ one class a stage
       Stages/Assets/        each stage's prompt (.md) and answer schema (.json)
     Ports/                  what the app needs from outside: stores and keys
-    Export/                 draft layout, Markdown and constrained template generation
-    Import/                 prefill a reviewable profile from extracted text
+    Export/                 draft layout, the print plan, Markdown and constrained template generation
+    Import/                 a reviewable profile from a CV or a description, an advert from screenshots
     Workspace.cs            the user's data in memory, in step with the disk
   CvCare.Infrastructure/    how it's done
     Anthropic/              the Messages API
     Chat/                   Microsoft.Extensions.AI and Chat Completions
     SignIn/                 ChatGPT browser grant, token verification, streaming Responses
     Import/                 PDFium, Word XML and guarded HTTPS retrieval
-    Paper/                  measured layout shared by preview and PDF
+    Paper/                  measures a CV into a print plan, and writes the plan as PDF
     Storage/                versioned documents and authenticated encryption
     Security/               Windows Credential Manager and Linux Secret Service
   CvCare.Desktop/           what is seen
@@ -53,7 +53,7 @@ samples/                    the made-up data
 
 **Outcomes are values.** What can be expected to go wrong is a case of a `union` (`TailoringResult`, `ModelReply`, `ClaimVerdict`), and the compiler won't let a caller forget one. Exceptions are for cancellation, bugs and storage.
 
-**The AI is behind one method.** `ILanguageModel.AskAsync` takes instructions, input, a schema and an effort, and gives JSON or a failure. Another provider is another adapter; the pipeline and the checks don't change.
+**The AI is behind one method.** `ILanguageModel.AskAsync` takes instructions, input, perhaps pictures, a schema and an effort, and gives JSON or a failure. Another provider is another adapter; the pipeline and the checks don't change.
 
 **Local storage** uses a versioned JSON document inside each encrypted envelope. The profile,
 preferences and each application have separate files. Preferences hold the general draft and
@@ -66,4 +66,4 @@ Writes use an adjacent temporary file and atomic replacement. See [decision 7](d
 
 ## Threads
 
-The window and `Workspace` belong to the app's thread. The pipeline runs up to four roles at once and touches nothing shared: each writes its own slot of an array. Progress comes back through `Post`.
+The window and `Workspace` belong to the app's thread. Up to three CVs are tailored side by side, each a pipeline of its own that works on up to four roles at once. They touch nothing shared: each role writes its own slot of an array. Progress comes back through `Post`.

@@ -5,38 +5,34 @@ using SkiaSharp;
 
 namespace CvCare.Infrastructure.Paper;
 
+/// <summary>Sets a CV on pages, and writes those pages as a PDF whose text can be selected and searched.</summary>
 public sealed class Paper : IPaper
 {
-    public PaperPreview Preview(CvDocument document, int page)
+    private readonly FaceSet _faces = new(Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts"));
+
+    public PrintPlan Plan(CvDocument document)
     {
-        using Typesetter plan = new(document.Style);
-        plan.Layout(document);
-        using SKSurface surface = SKSurface.Create(new SKImageInfo((int)plan.Width * 2, (int)plan.Height * 2));
-        surface.Canvas.Scale(2);
-        Draw(surface.Canvas, plan, document.Style, Math.Clamp(page, 0, plan.Count - 1));
-        using SKImage image = surface.Snapshot();
-        using SKData png = image.Encode(SKEncodedImageFormat.Png, 95);
-        return new PaperPreview(plan.Count, png.ToArray());
+        using Typesetter setter = new(document.Style, _faces);
+        setter.Layout(document);
+        return PageComposer.Compose(setter, document.Style);
     }
 
     public Task ExportAsync(CvDocument document, string path, CancellationToken cancellation) =>
         Task.Run(() => Write(document, path, cancellation), cancellation);
 
-    private static void Write(CvDocument document, string path, CancellationToken cancellation)
+    private void Write(CvDocument document, string path, CancellationToken cancellation)
     {
         string draft = $"{path}.{Guid.NewGuid():N}.tmp";
         try
         {
-            using Typesetter plan = new(document.Style);
-            plan.Layout(document);
+            PrintPlan plan = Plan(document);
             using (FileStream file = File.Create(draft))
             using (SKDocument pdf = SKDocument.CreatePdf(file))
             {
-                for (int page = 0; page < plan.Count; page++)
+                foreach (PrintPage page in plan.Pages)
                 {
                     cancellation.ThrowIfCancellationRequested();
-                    SKCanvas canvas = pdf.BeginPage(plan.Width, plan.Height);
-                    Draw(canvas, plan, document.Style, page);
+                    Draw(pdf.BeginPage(plan.Width, plan.Height), page);
                     pdf.EndPage();
                 }
 
@@ -62,79 +58,33 @@ public sealed class Paper : IPaper
         }
     }
 
-    private static void Draw(SKCanvas canvas, Typesetter plan, PaperStyle style, int page)
+    private void Draw(SKCanvas canvas, PrintPage page)
     {
-        canvas.Clear(SKColors.White);
-        SKColor accent = SKColor.Parse(style.Accent);
-        using SKPaint paint = new() { IsAntialias = true, Color = accent };
-        float header = page == 0 ? plan.HeaderBottom : 0;
-        bool banner = style.Header == HeaderStyle.Banner && header > 0;
-        if (banner)
+        using SKPaint paint = new() { IsAntialias = true };
+        foreach (PrintBlock block in page.Blocks)
         {
-            canvas.DrawRect(0, 0, plan.Width, header, paint);
-        }
-        else if (style.Header == HeaderStyle.Rule && header > 0)
-        {
-            canvas.DrawRect(39, header, plan.Width - 78, 1.6f, paint);
+            paint.Color = Opaque(block.Color);
+            canvas.DrawRect(block.X, block.Y, block.Width, block.Height, paint);
         }
 
-        if (plan.SideWidth > 0)
+        Dictionary<(PrintFace, float), SKFont> fonts = [];
+        foreach (PrintText text in page.Texts)
         {
-            float width = plan.SideWidth + 25;
-            paint.Color = new SKColor(242, 245, 247);
-            canvas.DrawRect(style.Columns == Columns.Left ? 0 : plan.Width - width, header, width,
-                plan.Height - header, paint);
-        }
-
-        foreach (PrintLine line in plan.Page(page))
-        {
-            paint.Color = line.Kind switch
+            if (!fonts.TryGetValue((text.Face, text.Size), out SKFont? font))
             {
-                Ink.Name or Ink.Contact or Ink.Headline when banner && line.Y < header => SKColors.White,
-                Ink.Name or Ink.Heading => accent,
-                Ink.Contact or Ink.Detail => new SKColor(65, 78, 90),
-                _ => new SKColor(26, 36, 43),
-            };
-            if (line.Kind == Ink.Heading && style.Headings == HeadingStyle.Rule && line.Last)
-            {
-                canvas.DrawRect(line.X, line.Y + 4, line.Width, 0.7f, paint);
-            }
-            else if (line.Kind == Ink.Heading && style.Headings == HeadingStyle.Bar)
-            {
-                canvas.DrawRect(line.X, line.Y - line.Font.Size, 3, line.Font.Size + 2, paint);
+                font = _faces.Font(text.Face, text.Size);
+                fonts.Add((text.Face, text.Size), font);
             }
 
-            DrawText(canvas, line, paint);
+            paint.Color = Opaque(text.Color);
+            canvas.DrawText(text.Text, text.X, text.Baseline, SKTextAlign.Left, font, paint);
+        }
+
+        foreach (SKFont font in fonts.Values)
+        {
+            font.Dispose();
         }
     }
 
-    private static void DrawText(SKCanvas canvas, PrintLine line, SKPaint paint)
-    {
-        float extra = line.Width - line.Indent - line.Font.MeasureText(line.Text);
-        float x = line.X + line.Indent + (line.Alignment switch
-        {
-            Alignment.Center => extra / 2,
-            Alignment.Right => extra,
-            _ => 0,
-        });
-        if (line.Prefix.Length > 0)
-        {
-            canvas.DrawText(line.Prefix, x - line.Indent, line.Y, SKTextAlign.Left, line.Font, paint);
-        }
-
-        if (line.Alignment == Alignment.Justify && !line.Last && line.Text.Contains(' '))
-        {
-            string[] words = line.Text.Split(' ');
-            float gap = line.Font.MeasureText(" ") + extra / (words.Length - 1);
-            foreach (string word in words)
-            {
-                canvas.DrawText(word, x, line.Y, SKTextAlign.Left, line.Font, paint);
-                x += line.Font.MeasureText(word) + gap;
-            }
-        }
-        else
-        {
-            canvas.DrawText(line.Text, x, line.Y, SKTextAlign.Left, line.Font, paint);
-        }
-    }
+    private static SKColor Opaque(uint color) => new(color | 0xFF000000);
 }

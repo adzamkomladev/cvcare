@@ -45,7 +45,7 @@ public sealed partial class CvCareApp : App, IDisposable
         Theme = Palette.For(Appearance.System);
         _workspace = workspace;
         _encrypted = services.Encrypted;
-        _profile = new ProfilePage(workspace, _toasts, services.Imports, open: Open);
+        _profile = new ProfilePage(workspace, _toasts, services.Imports, services.Providers, Open, Configure);
         _studio = new StudioPage(workspace, services, _toasts);
         _tailor = new TailorPage(workspace, services, _toasts, _profile, Edit, Open, Configure);
         _templates = new TemplatesPage(workspace, services.Paper, _toasts, UseTemplate, OpenDesigner);
@@ -56,6 +56,7 @@ public sealed partial class CvCareApp : App, IDisposable
 
     protected override async void Started(UiContext ui)
     {
+        _window = ui;
         await _workspace.LoadAsync(CancellationToken.None);
         _profile.ShowSaved();
         _settings.Loaded();
@@ -67,7 +68,7 @@ public sealed partial class CvCareApp : App, IDisposable
     protected override void Render()
     {
         bool narrow = Below(Narrow);
-        using (Column().Grow().FillWidth().Fill(Colors.Surface))
+        using (Column().Grow().FillWidth().Fill(Colors.Surface).OnContextMenu(AskMenuCommand))
         {
             TopBar(narrow);
             Desk(narrow);
@@ -75,6 +76,7 @@ public sealed partial class CvCareApp : App, IDisposable
 
         Toasts(_toasts, ToastCommand);
         Questions();
+        EditingMenu();
         CommandPalette(_palette, _finds, CloseCommand, "Search or jump to");
         Shortcut(Keys.K, KeyModifiers.Ctrl, FindCommand);
     }
@@ -109,9 +111,7 @@ public sealed partial class CvCareApp : App, IDisposable
 
     public void Dispose()
     {
-        _studio.Dispose();
-        _templates.Dispose();
-        _applications.Dispose();
+        _profile.Stop();
         _tailor.Dispose();
         _workspace.Dispose();
     }
@@ -146,6 +146,7 @@ public sealed partial class CvCareApp : App, IDisposable
         }
 
         _onwards = section > _section;
+        _tailor.Showing = section is Section.Tailor;
         _section = section;
     }
 

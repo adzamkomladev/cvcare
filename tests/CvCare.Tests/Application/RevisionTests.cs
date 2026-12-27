@@ -27,11 +27,31 @@ public sealed class RevisionTests
     }
 
     [Fact]
-    public void A_batch_with_blank_text_or_a_removed_role_cannot_be_saved()
+    public void Blank_text_or_a_removed_role_cannot_be_saved()
     {
-        Assert.True(AdditionalEvidence.Apply(Sample.Profile,
-            [new(Sample.Acme.Id, Example), new(FactId.New(), Example)]) is EvidenceProblem);
-        Assert.True(AdditionalEvidence.Apply(Sample.Profile, [new(null, " \r\n ")]) is EvidenceProblem);
+        Assert.True(new AdditionalEvidence(FactId.New(), Example).AddTo(Sample.Profile, Nothing) is EvidenceProblem);
+        Assert.True(new AdditionalEvidence(null, " \r\n ").AddTo(Sample.Profile, Nothing) is EvidenceProblem);
+    }
+
+    [Fact]
+    public void Saving_an_example_again_replaces_it_and_leaves_what_was_there_before()
+    {
+        AdditionalEvidence first = new(Sample.Acme.Id, $"{Sample.Support.Text}\n{Example}");
+        EvidenceUpdate saved = Apply(Sample.Profile with { Roles = [Sample.Acme, Sample.Initech] }, first);
+        AdditionalEvidence second = new(Sample.Initech.Id, "Used Go every day");
+        EvidenceUpdate moved = second.AddTo(saved.Profile, saved.Added) is EvidenceUpdate update ? update : saved;
+        Assert.Equal(Sample.Acme.Achievements, moved.Profile.Roles[0].Achievements);
+        Assert.Equal([Sample.Support.Text, "Used Go every day"], moved.Profile.Roles[1].Achievements.Select(a => a.Text));
+        Assert.DoesNotContain(moved.Profile.Roles[1].Achievements[0].Id, moved.Added);
+        CareerProfile without = AdditionalEvidence.Remove(moved.Profile, moved.Added);
+        Assert.Equal(Sample.Initech.Achievements, without.Roles[1].Achievements);
+    }
+
+    [Fact]
+    public void Taking_back_the_only_additional_experience_takes_its_section_away()
+    {
+        EvidenceUpdate saved = Apply(Sample.Profile, new AdditionalEvidence(null, Example));
+        Assert.Equal(Sample.Profile.Sections, AdditionalEvidence.Remove(saved.Profile, saved.Added).Sections);
     }
 
     [Fact]
@@ -51,8 +71,11 @@ public sealed class RevisionTests
         TailoringOptions options = new() { Highlights = update.Highlights };
         TailoringResult result = await new CvTailor(model, options).TailorAsync(update.Profile,
             new JobPosting(Sample.AdvertText), _ => { }, TestContext.Current.CancellationToken);
-        Assert.True(result is TailoredJob { Cv.Matches: [
-            { Coverage: Coverage.None }, { Coverage: Coverage.Partial, Evidence: [{ Text: "Trialled Terraform" }] }] });
+        Assert.True(result is TailoredJob
+        {
+            Cv.Matches: [
+            { Coverage: Coverage.None }, { Coverage: Coverage.Partial, Evidence: [{ Text: "Trialled Terraform" }] }]
+        });
     }
 
     [Fact]
@@ -113,10 +136,13 @@ public sealed class RevisionTests
             && r.Input.Contains("Initech") && r.Input.Contains(id.Value));
     }
 
+    private static HashSet<FactId> Nothing => [];
+
     private static EvidenceUpdate Apply(CareerProfile profile, params AdditionalEvidence[] additions) =>
-        AdditionalEvidence.Apply(profile, additions) switch
-        {
-            EvidenceUpdate update => update,
-            EvidenceProblem problem => throw new InvalidOperationException(problem.Message),
-        };
+        additions.Aggregate(new EvidenceUpdate(profile, Nothing, Nothing), (so, addition) =>
+            addition.AddTo(so.Profile, Nothing) switch
+            {
+                EvidenceUpdate update => update,
+                EvidenceProblem problem => throw new InvalidOperationException(problem.Message),
+            });
 }

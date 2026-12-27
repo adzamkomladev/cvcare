@@ -81,7 +81,8 @@ public sealed class Workspace(
         JobPosting posting, TailoredJob job, Template? layout, CancellationToken cancellation)
     {
         JobApplication application = JobApplication.Start(posting, job.Brief, job.Cv, time.GetUtcNow())
-            with { Layout = layout };
+            with
+        { Layout = layout };
 
         await store.SaveAsync(application, cancellation);
         Applications = [application, .. Applications];

@@ -14,12 +14,17 @@ public abstract class SectionPage : Page
     /// <summary>What a title keeps for itself before the buttons beside it go to a line of their own.</summary>
     private const float TitleWidth = 180;
     private const float AsideWidth = 210;
+    private const float Smallest = 460;
+    private const float LargeText = 1.25f;
     private const double CopiedFor = 1.6;
 
     private double _copiedUntil;
 
     /// <summary>The room at the sides of a page.</summary>
     protected float Side => SideOf(Below(Stacked));
+
+    /// <summary>Whether it is the smallest window with large text, which has no height to spare for advice.</summary>
+    protected bool Cramped => Below(Smallest) && CurrentUi.TextScale > LargeText;
 
     internal static float SideOf(bool stacked) => stacked ? 20 : 36;
 
@@ -41,19 +46,19 @@ public abstract class SectionPage : Page
         using (Column().Grow().MinWidth(TitleWidth).Gap(2))
         {
             Text(title).AsTitle();
-            if (about.Length > 0)
+            if (about.Length > 0 && !Cramped)
             {
                 Text(about).Muted().Wrap().LineHeight(1.4f);
             }
         }
 
         // The buttons stay together: where there isn't the room, they all go under the title.
-        return new Opened(header, Row(id: "actions").Gap(8).ItemsCenter());
+        return new Opened(header, Row(id: "actions").Gap(8).ItemsCenter().WrapItems());
     }
 
     /// <summary>What a page scrolls.</summary>
     protected Opened Body(string id, float gap = 20) => new(
-        Column(id: id).Grow().PadTop(6).PadBottom(32).ScrollY().Scrollbars(), Centred(Column(id: "middle").Gap(gap)));
+        Column(id: id).Grow().PadTop(6).PadBottom(32).ScrollY(), Centred(Column(id: "middle").Gap(gap)));
 
     protected Container<Command> Sheet(string id, float gap = 16) =>
         Column(id: id).FillWidth().Gap(gap).Pad(Below(620) ? 16 : 22)
@@ -61,22 +66,14 @@ public abstract class SectionPage : Page
 
     protected void Rule() => Box(role: Role.Decoration).FillWidth().Height(1).Fill(Colors.Border);
 
-    protected void Heading(VectorPath icon, string title, string? detail = null)
+    protected void Heading(string title, string? detail = null)
     {
-        using (Row().Gap(12).ItemsCenter())
+        using (Column().FillWidth().Gap(3))
         {
-            using (Row().Size(36).KeepSize().Center().Fill(Colors.App<Shades>().AccentSoft).Radius(10))
+            Text(title).AsHeading();
+            if (detail is not null)
             {
-                Icon(icon, role: Role.Decoration).Size(20).TextColor(Colors.AccentText);
-            }
-
-            using (Column().Share().Gap(3))
-            {
-                Text(title).AsHeading();
-                if (detail is not null)
-                {
-                    Text(detail).Small().Muted().Wrap();
-                }
+                Text(detail).Small().Muted().Wrap();
             }
         }
     }

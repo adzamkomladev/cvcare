@@ -20,9 +20,6 @@ internal static class Symbols
     public static VectorPath Chat { get; } = Draw(path => path
         .Path("M4.6 16A9 8 0 1 1 9 19l-5.5 2zM8 9h8M8 13h5"));
 
-    public static VectorPath Layout { get; } = Draw(path => path
-        .Path("M3 4h18v16H3zM3 9h18M10 9v11"));
-
     public static VectorPath Templates { get; } = Draw(path => path
         .Path("M3 3h7v8H3zM14 3h7v5h-7zM3 15h7v6H3zM14 12h7v9h-7z"));
 
@@ -66,6 +63,15 @@ internal static class Symbols
     public static VectorPath Up { get; } = Draw(path => path.Path("M12 19V5.5M6.5 11L12 5.5l5.5 5.5"));
 
     public static VectorPath Down { get; } = Draw(path => path.Path("M12 5v13.5M6.5 13l5.5 5.5 5.5-5.5"));
+
+    public static VectorPath Eye { get; } = Draw(path => path
+        .Path("M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z").Circle(12, 12, 2.75f));
+
+    public static VectorPath EyeOff { get; } = Draw(path => path
+        .Path("M5.5 7.3C3.5 9.200 2.5 12 2.5 12S6 18.5 12 18.5c1.700 0 3.200-.5 4.500-1.200M9.500 5.800c.8-.2 1.600-.3 2.500-.3 6 0 9.500 6.500 9.500 6.500s-.8 1.600-2.300 3.200M4 4l16 16"));
+
+    public static VectorPath Image { get; } = Draw(path => path
+        .Path("M5 4h14a1.500 1.500 0 0 1 1.500 1.500v13A1.500 1.500 0 0 1 19 20H5a1.500 1.500 0 0 1-1.500-1.500v-13A1.500 1.500 0 0 1 5 4zM4 17l5-5 4 4 2.500-2.500L20 18").Circle(15, 9, 1.5f));
 
     public static VectorPath Sun { get; } = Draw(path => path
         .Circle(12, 12, 4.25f)

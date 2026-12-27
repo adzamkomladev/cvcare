@@ -31,11 +31,11 @@ public sealed class PreviewTests
         public int RenderThread { get; private set; }
         public string? Headline { get; private set; }
 
-        public PaperPreview Preview(CvDocument document, int page)
+        public PrintPlan Plan(CvDocument document)
         {
             RenderThread = Environment.CurrentManagedThreadId;
             Headline = document.Header.Single(p => p.Kind == Ink.Headline).Text;
-            return new Paper().Preview(document, page);
+            return new Paper().Plan(document);
         }
 
         public Task ExportAsync(CvDocument document, string path, CancellationToken cancellation) =>

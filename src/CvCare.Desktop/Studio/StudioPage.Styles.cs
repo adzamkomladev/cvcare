@@ -14,7 +14,7 @@ public sealed partial class StudioPage
     internal void OpenDesigner()
     {
         _design = true;
-        _preview = false;
+        _showPage = false;
     }
 
     [Command]

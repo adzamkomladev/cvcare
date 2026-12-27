@@ -85,7 +85,7 @@ public sealed class AppTests : IDisposable
         host.Type(Sample.AdvertText);
         host.Settle();
         host.Click("Tailor my CV", Role.Button);
-        host.WaitFor(() => host.FindAll("Save application").Count > 0);
+        host.WaitForCv();
         host.Click("Save application", Role.Button);
         host.WaitFor(() => host.FindAll("Edit and export").Count > 0);
         host.Click("Applications", Role.Tab);

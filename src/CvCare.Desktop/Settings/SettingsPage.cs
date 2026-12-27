@@ -3,7 +3,6 @@ using CvCare.Application.Ai;
 using CvCare.Application.Export;
 using CvCare.Application.Ports;
 using CvCare.Desktop.Components;
-using CvCare.Desktop.Look;
 
 namespace CvCare.Desktop.Settings;
 
@@ -51,7 +50,7 @@ public sealed partial class SettingsPage(
                 {
                     using (Row().ItemsCenter().Gap(10))
                     {
-                        Heading(Symbols.Sparkle, "AI provider");
+                        Heading("AI provider");
                         Spacer();
                         if (!Below(620))
                         {

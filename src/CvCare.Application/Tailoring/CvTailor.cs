@@ -95,7 +95,7 @@ public sealed class CvTailor
 
         WrittenSummary summary = await summaryWork;
         WrittenRole[] roles = await roleWork;
-        return new TailoredCv(
+        TailoredCv cv = new(
             profile.Contact,
             profile.Headline,
             summary.Lines,
@@ -108,6 +108,7 @@ public sealed class CvTailor
         {
             Sections = profile.Sections,
         };
+        return cv.CountingOnlyWhatItShows();
     }
 
     private async Task<WrittenRole[]> WriteRolesAsync(

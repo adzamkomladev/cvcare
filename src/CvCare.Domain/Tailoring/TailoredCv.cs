@@ -67,9 +67,32 @@ public sealed record TailoredCv(
 {
     public IReadOnlyList<ProfileSection> Sections { get; init; } = [];
 
+    /// <summary>Whether it was matched by words alone, which makes the score an estimate.</summary>
+    public bool Estimated { get; init; }
+
+    /// <summary>How well it matches the job, from 0 to 100, or null when there was nothing to match.</summary>
+    public int? Score => MatchScore.Of(Matches);
+
     /// <summary>How many of the job's requirements the profile answers, in full or in part.</summary>
     public int Shown => Matches.Count(match => match.Coverage is not Coverage.None);
 
     /// <summary>How many of them it answers in full.</summary>
     public int ShownInFull => Matches.Count(match => match.Coverage is Coverage.Strong);
+
+    /// <summary>The CV with nothing counted as shown that its reader won't find in it. What was left out keeps its
+    /// evidence, so that the user can ask for it.</summary>
+    public TailoredCv CountingOnlyWhatItShows()
+    {
+        HashSet<FactId> printed =
+        [
+            .. Roles.Select(role => role.RoleId), .. Education.Select(education => education.Id), .. Skills.Select(skill => skill.Id),
+            .. Sections.SelectMany(section => section.Entries).Select(entry => entry.Id),
+            .. Summary.Concat(Roles.SelectMany(role => role.Lines)).SelectMany(line => line.Evidence).Select(cited => cited.Id),
+        ];
+        return this with
+        {
+            Matches = [.. Matches.Select(match => match.Evidence.Any(cited => printed.Contains(cited.Id)) ? match
+                : match with { Coverage = Coverage.None })],
+        };
+    }
 }

@@ -28,6 +28,6 @@ internal static class Composition
         Workspace workspace = new(
             new ProfileStore(folder), new ApplicationStore(folder), new PreferencesStore(folder), TimeProvider.System);
         return new CvCareApp(workspace, new DesktopServices(new Providers(http, demo), new Paper(), new ResumeReader(),
-            new AdvertReader(), folder.Path, folder.Cipher is not null));
+            new AdvertReader(), new PictureReader(), folder.Path, folder.Cipher is not null));
     }
 }

@@ -47,7 +47,8 @@ internal static class Palette
         PopupShadow = new BoxShadow(0, 12, 32, LightInk.WithAlpha(0.16f)),
         AppColors = new Shades(
             Quiet: ColorF.FromRgb(0xF5EFED),
-            AccentSoft: ColorF.FromRgb(0xFFE1DC),
+            AccentSoft: ColorF.FromRgb(0xFFE9E5),
+            Rail: ColorF.FromRgb(0xF6F1EF),
             PaperShadow: new BoxShadow(0, 4, 22, LightInk.WithAlpha(0.10f))),
     };
 
@@ -76,7 +77,8 @@ internal static class Palette
         TooltipText = LightInk,
         AppColors = new Shades(
             Quiet: ColorF.FromRgb(0x191619),
-            AccentSoft: ColorF.FromRgb(0x49202B),
+            AccentSoft: ColorF.FromRgb(0x43232C),
+            Rail: ColorF.FromRgb(0x151215),
             PaperShadow: new BoxShadow(0, 4, 22, ColorF.FromRgb(0x000000).WithAlpha(0.40f))),
     };
 
@@ -95,5 +97,6 @@ internal static class Palette
 /// <summary>The app's own colours beside the theme's.</summary>
 /// <param name="Quiet">The desk that everything lies on.</param>
 /// <param name="AccentSoft">Behind what is picked: the open page, the open tab, the value of a setting.</param>
+/// <param name="Rail">The side of the window that the sections are listed on.</param>
 /// <param name="PaperShadow">Under a sheet of paper.</param>
-internal sealed record Shades(ColorF Quiet, ColorF AccentSoft, BoxShadow PaperShadow);
+internal sealed record Shades(ColorF Quiet, ColorF AccentSoft, ColorF Rail, BoxShadow PaperShadow);

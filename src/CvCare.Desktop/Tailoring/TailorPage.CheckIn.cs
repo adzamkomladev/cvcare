@@ -61,7 +61,7 @@ public sealed partial class TailorPage
     [Command]
     private async void AddSkills()
     {
-        if (profile.Changed || profile.Busy)
+        if (profile.Edited || profile.Busy)
         {
             toasts.Show("Save your profile edits first.", NoticeKind.Warning);
             return;
@@ -89,14 +89,5 @@ public sealed partial class TailorPage
     }
 
     [Command]
-    private void AdvertChanged()
-    {
-        _revision.Clear();
-        _terms = null;
-        _job = null;
-        _saved = null;
-        _posting = null;
-        _error = null;
-        _linkError = null;
-    }
+    private void AdvertChanged() => (_terms, _linkError) = (null, null);
 }

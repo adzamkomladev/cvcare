@@ -12,6 +12,8 @@ internal sealed class ScriptedModel : ILanguageModel
     public const string WriteRole = "You write the bullet points";
     public const string WriteSummary = "You write the opening summary";
     public const string Repair = "You correct sentences";
+    public const string ReadPictures = "You copy text out of pictures";
+    public const string DraftProfile = "You sort what someone wrote";
 
     private readonly Dictionary<string, Queue<ModelReply>> _replies = [];
 
@@ -30,7 +32,15 @@ internal sealed class ScriptedModel : ILanguageModel
             """)
         .On(WriteRole, """{"claims":[]}""")
         .On(WriteSummary, """{"claims":[{"text":"I helped move services to Kubernetes.","factIds":["a1"]}]}""")
-        .On(Repair, """{"claims":[]}""");
+        .On(Repair, """{"claims":[]}""")
+        .On(ReadPictures, """{"lines":["Platform engineer.","You will run Kubernetes in production.","Terraform is a plus."]}""")
+        .On(DraftProfile, """
+            {"fullName":"Ada Example","headline":"backend engineer","summary":[],
+             "roles":[{"title":"backend engineer","employer":"Globex","location":"",
+               "dates":"since March 2021",
+               "achievements":["I moved 12 services to Kubernetes"]}],
+             "education":[],"skills":["Kubernetes"]}
+            """);
 
     /// <summary>Replaces what a stage is answered with.</summary>
     public ScriptedModel On(string stage, params ReadOnlySpan<ModelReply> replies)

@@ -11,7 +11,7 @@ namespace CvCare.Desktop.Templates;
 /// <summary>Browse the same layouts used by the studio, with an actual print preview.</summary>
 public sealed partial class TemplatesPage(Workspace workspace, IPaper paper, ToastState toasts, Action<Template> use,
     Action design)
-    : SectionPage, IDisposable
+    : SectionPage
 {
     private readonly PrintPreview _preview = new(paper);
     private Template _choice = null!;
@@ -22,8 +22,6 @@ public sealed partial class TemplatesPage(Workspace workspace, IPaper paper, Toa
     private bool _remove;
 
     protected override bool Wide => true;
-
-    public void Dispose() => _preview.Dispose();
 
     public void Open(Template choice, TailoredCv? result)
     {
@@ -58,7 +56,7 @@ public sealed partial class TemplatesPage(Workspace workspace, IPaper paper, Toa
                 if (!narrow || _showPage)
                 {
                     using (Column(id: "preview").Share(57).Fill(Colors.App<Shades>().Quiet).Gap(12)
-                        .Pad(20).ScrollY().Scrollbars())
+                        .Pad(20).ScrollY())
                     {
                         using (Row().ItemsCenter().Gap(12))
                         {
@@ -82,13 +80,14 @@ public sealed partial class TemplatesPage(Workspace workspace, IPaper paper, Toa
 
     private void Library(bool narrow)
     {
-        float side = narrow ? 20 : 30;
+        float side = SideOf(narrow);
         using (Column(id: "library").Share(43).Gap(12))
         {
-            using (Row(id: "selection").PadX(side).Gap(8).ItemsCenter())
+            using (Row(id: "selection").PadX(side).Gap(8).ItemsCenter().WrapItems().Justify(Justify.SpaceBetween))
             {
-                Text(_choice.Name).Bold().Ellipsis().Grow();
-                Button("Set as default", DefaultCommand).Disabled(_saving || IsDefault(_choice));
+                Button("Design your own", DesignCommand, label: "Open designer")
+                    .Tooltip("Change a layout in the CV editor and save it here with a name");
+                Button("Set as default", DefaultCommand, ButtonKind.Link).Disabled(_saving || IsDefault(_choice));
             }
 
             Cards(side);
@@ -97,25 +96,19 @@ public sealed partial class TemplatesPage(Workspace workspace, IPaper paper, Toa
 
     private void Cards(float side)
     {
-        using (Column(id: "cards").Grow().Gap(12).PadX(side).PadBottom(20).ScrollY().Scrollbars())
+        using (Column(id: "cards").Grow().Gap(12).PadX(side).PadBottom(20).ScrollY())
         {
-            using (Row().Gap(8).ItemsCenter())
+            if (workspace.Preferences.Templates.Count > 0)
             {
-                Text("My templates").AsHeading().Grow();
-                Button("Open designer", DesignCommand, ButtonKind.Link);
+                Text("My templates").AsHeading();
+                foreach (Template template in workspace.Preferences.Templates)
+                {
+                    Card(template, true);
+                }
+
+                Text("Built-in templates").AsHeading().Margin(new Edges(Top: 6));
             }
 
-            if (workspace.Preferences.Templates.Count == 0)
-            {
-                Text("Customise a layout in the CV editor and save it here with a name.").Small().Muted().Wrap();
-            }
-
-            foreach (Template template in workspace.Preferences.Templates)
-            {
-                Card(template, true);
-            }
-
-            Text("Built-in templates").AsHeading().Margin(new Edges(Top: 6));
             using (Column(id: "presets").Gap(12))
             {
                 foreach (Template template in TemplateCatalog.BuiltIn)

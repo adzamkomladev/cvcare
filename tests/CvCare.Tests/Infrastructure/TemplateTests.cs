@@ -30,7 +30,7 @@ public sealed class TemplateTests : IDisposable
             Assert.Equal(original.Header, document.Header);
             Assert.Equivalent(original.Sections.OrderBy(s => s.Title).ToArray(),
                 document.Sections.OrderBy(s => s.Title).ToArray(), strict: true);
-            Assert.NotEmpty(paper.Preview(document, 0).Png);
+            Assert.NotEmpty(paper.Plan(document).Pages[0].Texts);
             string path = Path.Combine(_folder.Data.Path, layout.Name + ".pdf");
             await paper.ExportAsync(document, path, Token);
             ReadResult result = await new ResumeReader().ReadAsync(path, Token);
@@ -51,7 +51,8 @@ public sealed class TemplateTests : IDisposable
         PreferencesStore store = new(_folder.Data);
         Template custom = new("My layout", PaperStyle.Modern)
         {
-            Order = ["Projects", "Skills", "Experience"], Sidebar = ["Summary", "Skills"],
+            Order = ["Projects", "Skills", "Experience"],
+            Sidebar = ["Summary", "Skills"],
         };
         await store.SaveAsync(TemplateCatalog.WithDefault(new Preferences(), custom), Token);
         Template restored = TemplateCatalog.Default(await store.LoadAsync(Token));

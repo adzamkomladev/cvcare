@@ -8,6 +8,12 @@ namespace CvCare.Infrastructure.Chat;
 /// <summary>Each stage gets an independent chat with its own closed response schema.</summary>
 public sealed class ChatModel(IChatClient client, string model) : ILanguageModel
 {
+    private static List<AIContent> Content(ModelRequest request) =>
+    [
+        .. request.Pictures.Select(picture => new DataContent(picture.Data, picture.MediaType)),
+        new TextContent(request.Input),
+    ];
+
     public async Task<ModelReply> AskAsync(ModelRequest request, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
@@ -32,7 +38,7 @@ public sealed class ChatModel(IChatClient client, string model) : ILanguageModel
         try
         {
             ChatResponse response = await client.GetResponseAsync(
-                [new(ChatRole.System, request.Instructions), new(ChatRole.User, request.Input)], options, deadline.Token);
+                [new(ChatRole.System, request.Instructions), new(ChatRole.User, Content(request))], options, deadline.Token);
             if (response.RawRepresentation is AiFailure failure)
             {
                 return failure;
@@ -50,8 +56,8 @@ public sealed class ChatModel(IChatClient client, string model) : ILanguageModel
         {
             return new AiFailure(AiFailureReason.UnusableAnswer, "The provider returned an unreadable answer.");
         }
-        catch (Exception problem) when (!cancellation.IsCancellationRequested
-            && problem is HttpRequestException or IOException or OperationCanceledException)
+        catch (Exception problem) when (problem is HttpRequestException or IOException
+            || (problem is OperationCanceledException && !cancellation.IsCancellationRequested))
         {
             return new AiFailure(AiFailureReason.Unreachable, "Couldn't reach the model. Check the endpoint and try again.");
         }

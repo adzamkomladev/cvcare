@@ -1,120 +1,18 @@
 using CvCare.Desktop.Look;
 using CvCare.Domain.Evidence;
-using CvCare.Domain.Jobs;
 using CvCare.Domain.Tailoring;
 
 namespace CvCare.Desktop.Components;
 
-/// <summary>What each pane beside the paper says.</summary>
-public sealed partial class CvReview
+/// <summary>Where each line of the CV came from, and what was kept out of it.</summary>
+internal sealed partial class CvReview
 {
-    private void Open(TailoredCv cv)
-    {
-        switch (_pane)
-        {
-            case Pane.Match:
-                Match(cv);
-                break;
-            case Pane.Sources:
-                Sources(cv);
-                break;
-            default:
-                KeptOut(cv);
-                break;
-        }
-    }
-
-    private void Match(TailoredCv cv)
-    {
-        foreach (string note in cv.Notes)
-        {
-            Banner(NoticeKind.Warning, note).Id(note);
-        }
-
-        Score(cv);
-        Actions();
-        foreach (RequirementMatch match in cv.Matches)
-        {
-            Requirement(match);
-        }
-    }
-
-    private void Score(TailoredCv cv)
-    {
-        int all = cv.Matches.Count;
-        int strong = cv.ShownInFull;
-        int shown = cv.Shown;
-        float whole = _fresh || all == 0 ? float.PositiveInfinity : all;
-        if (_fresh)
-        {
-            // The ring starts empty and fills, so that the score is seen to be counted.
-            At(Now, SettledCommand);
-        }
-
-        using (Row(id: "score").Gap(24).ItemsCenter())
-        {
-            using (CurrentUi.Ring(116, Format($"{shown} of {all} asked for are shown"),
-                new Arc(Colors.Warning, shown / whole), new Arc(Colors.Success, strong / whole)))
-            {
-                Text($"{shown}").Role(Role.Decoration).AsTitle();
-                Text($"of {all}").Role(Role.Decoration).Small().Muted();
-            }
-
-            using (Column().Share().Gap(6))
-            {
-                Text("What you can show").AsHeading();
-                Tally(Colors.Success, strong, "shown");
-                Tally(Colors.Warning, shown - strong, "partly shown");
-                Tally(Colors.Track, all - shown, "not shown");
-            }
-        }
-    }
-
-    private void Tally(ColorF color, int count, string what)
-    {
-        using (Row(id: what).Gap(10).ItemsCenter())
-        {
-            Box(role: Role.Decoration).Size(8).KeepSize().Radius(4).Fill(color);
-            Text($"{count} {what}").Small().Muted().Wrap();
-        }
-    }
-
-    private void Requirement(RequirementMatch match)
-    {
-        (string label, NoticeKind kind) = match.Coverage switch
-        {
-            Coverage.Strong => ("Shown", NoticeKind.Success),
-            Coverage.Partial => ("Partly", NoticeKind.Warning),
-            _ => ("Not shown", NoticeKind.Neutral),
-        };
-        using (Column(id: match.Requirement.Id.Value).Gap(4))
-        {
-            using (Row().Gap(12).ItemsStart())
-            {
-                Text(match.Requirement.Quote).Bold().Wrap().Grow();
-                Badge(label, kind);
-            }
-
-            foreach (Citation citation in match.Evidence)
-            {
-                Text(citation.Text).Id(citation.Id.Value).Small().Muted().Wrap();
-            }
-
-            if (match.Requirement.Importance is Importance.NiceToHave && match.Coverage != Coverage.Strong)
-            {
-                Text("Nice to have").Small().Muted();
-            }
-
-            Improve(match);
-        }
-    }
-
     private void Sources(TailoredCv cv)
     {
         using (Row(id: "checked").Gap(10).ItemsStart())
         {
             Icon(Symbols.Shield, role: Role.Decoration).Size(18).TextColor(Colors.Success);
-            Text("Each reworded line was checked against the facts under it. Read them through before you send your CV.")
+            Text("Each reworded line was checked against the facts under it. The others are your own words.")
                 .Muted().Wrap().Grow();
         }
 
@@ -139,17 +37,12 @@ public sealed partial class CvReview
                 bool reworded = line.Origin is LineOrigin.Tailored;
                 using (Column(id: index).Gap(4))
                 {
-                    using (Row().Gap(12).ItemsStart())
-                    {
-                        Text(line.Text).Wrap().Grow();
-                        Badge(reworded ? "Reworded" : "Your words", reworded ? NoticeKind.Info : NoticeKind.Neutral);
-                    }
-
+                    Text(line.Text).Wrap();
                     if (reworded)
                     {
                         foreach (Citation citation in line.Evidence)
                         {
-                            Text($"From: {citation.Text}").Id(citation.Id.Value).Small().Muted().Wrap();
+                            Text($"Reworded from: {citation.Text}").Id(citation.Id.Value).Small().Muted().Wrap();
                         }
                     }
                 }

@@ -1,159 +1,143 @@
-using CvCare.Application.Ai;
+using CvCare.Desktop.Look;
 using CvCare.Desktop.Tailoring;
-using CvCare.Domain.Common;
-using CvCare.Domain.Tailoring;
+using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Components;
 
-/// <summary>Collect several examples, then run the same advert once with all the new evidence.</summary>
-public sealed partial class CvReview
+/// <summary>Adding evidence, each piece saved by itself, and the one button that then tailors the CV again with all of
+/// it.</summary>
+internal sealed partial class CvReview
 {
-    internal Revision? Changes { get; set; }
-    internal Action? RunAgain { get; set; }
-    internal Action<string?>? FromSaved { get; set; }
-    private bool _options;
+    private const float OptionsWidth = 340;
 
-    private void Actions()
+    private void Draft(Requirement requirement, EvidenceDraft draft)
     {
-        if (Changes is not { } changes)
+        using (Column(id: "draft").Gap(10).Pad(12).Radius(Colors.Radius).Fill(Colors.Well))
         {
-            if (FromSaved is not null)
+            if (draft.Editing)
             {
-                using (Column(id: "revise").Gap(6))
-                {
-                    Button("Revise CV", AgainCommand).AlignSelf(Align.Start);
-                    Text("Open a new draft. This saved application stays as it is.").Small().Muted().Wrap();
-                }
-            }
-
-            return;
-        }
-
-        using (Column(id: "revise").Gap(8))
-        {
-            using (Row().ItemsCenter().WrapItems().Gap(8))
-            {
-                if (changes.Drafts.Count == 0)
-                {
-                    Button("Tailor again", AgainCommand).Disabled(changes.Busy);
-                }
-
-                if (changes.Provider != Provider.Offline)
-                {
-                    Button(_options ? "Hide options" : "Writing options", OptionsCommand, ButtonKind.Link);
-                }
-            }
-
-            if (_options && changes.Provider != Provider.Offline)
-            {
-                Place(changes.Writing);
-            }
-
-            Text(changes.Provider == Provider.Offline
-                ? "Offline ranks your own words. Add examples below to improve the match."
-                : Format($"Tailor again with {changes.Provider}. Add examples or highlight facts to put first."))
-                .Small().Muted().Wrap();
-        }
-    }
-
-    private void Improve(RequirementMatch match)
-    {
-        string id = match.Requirement.Id.Value;
-        if (Changes is { } changes)
-        {
-            if (changes.Provider != Provider.Offline && match.Evidence.Count > 0)
-            {
-                Checkbox("Highlight these facts", Highlighted(match), HighlightCommand(match), id: "highlight");
-            }
-
-            if (changes.Drafts.TryGetValue(id, out EvidenceDraft? draft))
-            {
-                Editor(id, draft, changes);
-                return;
-            }
-        }
-
-        if (match.Coverage != Coverage.Strong && (FromSaved is not null || Changes is not null))
-        {
-            Button("Add evidence", AddCommand(id), ButtonKind.Link).AlignSelf(Align.Start);
-        }
-    }
-
-    private void Editor(string id, EvidenceDraft draft, Revision changes)
-    {
-        using (Column(id: "example").Gap(10).Pad(14).Radius(Colors.Radius).Fill(Colors.Well))
-        {
-            using (Field("Where did you do this?").FillWidth())
-            {
-                Select(draft.Place, draft.Places).FillWidth();
-            }
-
-            using (Field("Your evidence", null, "One example per line. Say how much you did.").FillWidth())
-            {
-                TextField(draft.Text, "What did you do, and what changed?").Height(88).FillWidth();
-            }
-
-            Text(changes.Drafts.Count > 1 && !changes.Ready
-                ? "Choose a destination and fill in each example, or discard the empty ones."
-                : "Saves your words to your profile, then checks the same advert again.").Small().Muted().Wrap();
-            using (Row().Gap(8).ItemsCenter().WrapItems())
-            {
-                Button(changes.Drafts.Count > 1 ? "Save all & tailor again" : "Save & tailor again",
-                    AgainCommand, ButtonKind.Primary).Disabled(!changes.Ready || changes.Busy);
-                Button("Discard", DiscardCommand(id), ButtonKind.Link);
-            }
-        }
-    }
-
-    private bool Highlighted(RequirementMatch match)
-    {
-        foreach (var citation in match.Evidence)
-        {
-            if (!Changes!.Highlights.Contains(citation.Id))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    [Command]
-    private void Highlight(RequirementMatch match)
-    {
-        bool remove = Highlighted(match);
-        foreach (var citation in match.Evidence)
-        {
-            HashSet<FactId> highlights = Changes!.Highlights;
-            if (remove)
-            {
-                highlights.Remove(citation.Id);
+                Editor(requirement.Id.Value, draft);
             }
             else
             {
-                highlights.Add(citation.Id);
+                Text(draft.Text.Value).Wrap();
+                using (Row().Gap(12).ItemsCenter())
+                {
+                    Text("Saved to your profile").Small().TextColor(Colors.Success).Grow();
+                    Button("Edit", RewriteCommand(draft), ButtonKind.Link, label: $"Edit evidence: {requirement.Quote}")
+                        .Disabled(draft.Storing);
+                    Button("Remove", TakeBackCommand(requirement.Id.Value), ButtonKind.Link,
+                        label: $"Remove evidence: {requirement.Quote}").Disabled(draft.Storing);
+                }
+            }
+
+            if (draft.Problem is { } problem)
+            {
+                Text(problem).Small().TextColor(Colors.Error).Wrap();
             }
         }
     }
+
+    private void Editor(string id, EvidenceDraft draft)
+    {
+        Text("Where did you do this?").Small().Bold();
+        Select(draft.Place, draft.Places, label: "Where did you do this?").FillWidth();
+        TextField(draft.Text, "What did you do, and what changed?", id: WordsOf(id), label: "Your evidence").Height(84).FillWidth();
+        using (Row().Gap(8).ItemsCenter())
+        {
+            Button("Save", SaveCommand(draft)).Bold().Disabled(!draft.Ready);
+            Button("Cancel", DiscardCommand(id), ButtonKind.Ghost).Disabled(draft.Storing);
+        }
+    }
+
+    // It stays in place under what scrolls, so that it is at hand once the last piece is saved.
+    private void Next(float side)
+    {
+        if (_run is null && Revise is null)
+        {
+            return;
+        }
+
+        Box(role: Role.Decoration).Height(1).FillWidth().KeepSize().Fill(Colors.Border);
+        using (Row(id: "next").Gap(8).ItemsCenter().KeepSize().PadX(side).PadY(12))
+        {
+            if (_run is not { } run)
+            {
+                Text("Your saved CV stays as it is.").Small().Muted().Share().Ellipsis();
+                Button("Revise CV", ReviseSavedCommand);
+                return;
+            }
+
+            Text(run switch
+            {
+                { Typing: true } => "Save what you typed first",
+                { Additions: 0 } => "Add evidence, then tailor once",
+                _ => Format($"{run.Additions} {(run.Additions == 1 ? "addition" : "additions")} ready"),
+            }).Small().Bold(run.Additions > 0).Muted(run.Additions == 0).Share().Ellipsis();
+            using (Row(id: "options"))
+            {
+                Button(Symbols.Sliders, OptionsCommand, ButtonKind.Ghost, label: "Tailoring options").Tooltip("Tailoring options");
+                if (_options)
+                {
+                    using (Popup(PopupPlacement.AboveEnd, label: "Tailoring options").OnDismiss(OptionsCommand)
+                        .Width(OptionsWidth).Pad(18).Gap(16))
+                    {
+                        Place(run.Ai);
+                    }
+                }
+            }
+
+            Button("Re-tailor CV", AgainCommand, run.Additions > 0 ? ButtonKind.Primary : ButtonKind.Standard).Bold()
+                .Disabled(run.Typing || run.Storing || run.Saving || !run.Ai.Connection.Valid);
+        }
+    }
+
+    private static string WordsOf(string id) => $"words-{id}";
+
+    [Command]
+    private void Add(string id)
+    {
+        if (_run is not { } run)
+        {
+            Revise?.Invoke(id);
+            return;
+        }
+
+        _revising!.Add(run, id);
+        _unfolded.Add(id);
+        ScrollIntoView(id);
+        Focus(WordsOf(id));
+    }
+
+    [Command]
+    private void Rewrite(EvidenceDraft draft) => draft.Edit();
+
+    [Command]
+    private void Save(EvidenceDraft draft) => _revising?.Save(draft);
+
+    [Command]
+    private void Discard(string id)
+    {
+        // Words that were saved before go back to how they were saved.
+        if (_run?.Drafts.GetValueOrDefault(id) is { } draft && !draft.Restore())
+        {
+            _revising!.Discard(_run, id);
+        }
+    }
+
+    [Command]
+    private void TakeBack(string id) => _revising!.TakeBack(_run!, id);
 
     [Command]
     private void Options() => _options = !_options;
 
     [Command]
-    private void Discard(string id) => Changes?.Drafts.Remove(id);
-
-    [Command]
-    private void Add(string id)
-    {
-        Changes?.Add(id);
-        FromSaved?.Invoke(id);
-        ScrollIntoView(id);
-    }
+    private void ReviseSaved() => Revise?.Invoke(null);
 
     [Command]
     private void Again()
     {
-        RunAgain?.Invoke();
-        FromSaved?.Invoke(null);
+        _options = false;
+        _revising!.Again(_run!);
     }
 }

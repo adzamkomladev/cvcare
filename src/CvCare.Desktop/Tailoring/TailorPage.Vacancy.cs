@@ -15,10 +15,9 @@ public sealed partial class TailorPage
     {
         using (Column(id: "vacancy").Gap(7))
         {
-            Text("Job vacancy URL").Bold();
             using (Row().Gap(8).ItemsCenter().FillWidth())
             {
-                TextField(_url, "https://company.com/jobs/…", label: "Job vacancy URL")
+                TextField(_url, "Paste a link to the advert", label: "Job vacancy URL")
                     .MinHeight(38).Grow().OnChange(UrlChangedCommand);
                 if (Fetching)
                 {
@@ -34,11 +33,6 @@ public sealed partial class TailorPage
             {
                 Banner(NoticeKind.Warning, _linkError);
             }
-            else
-            {
-                Text(Fetching ? "Reading the vacancy…" : "Fetch a public HTTPS page directly from this device.")
-                    .Small().Muted().Wrap();
-            }
         }
     }
 
@@ -53,19 +47,22 @@ public sealed partial class TailorPage
     private void CancelFetch() => _fetch?.Cancel();
 
     [Command]
-    private async void Fetch()
+    private void Fetch() => Retrieve(token => services.Adverts.FetchAsync(_url.Value.Trim(), token));
+
+    private async void Retrieve(Func<CancellationToken, Task<ReadResult>> read)
     {
-        if (Fetching || _running is not null)
+        if (Fetching)
         {
             return;
         }
 
         using CancellationTokenSource fetch = new();
         _fetch = fetch;
-        _linkError = _error = null;
+        _linkError = null;
+        string before = _advert.Value;
         try
         {
-            ReadResult result = await services.Adverts.FetchAsync(_url.Value.Trim(), fetch.Token);
+            ReadResult result = await read(fetch.Token);
             if (fetch.IsCancellationRequested)
             {
                 return;
@@ -75,7 +72,7 @@ public sealed partial class TailorPage
             {
                 case SourceText source when !string.IsNullOrWhiteSpace(source.Text) && source.Text.Length <= AdvertLimit:
                     _retrieved = source.Text;
-                    if (string.IsNullOrWhiteSpace(_advert.Value) || _advert.Value == source.Text)
+                    if (_advert.Value == source.Text || (string.IsNullOrWhiteSpace(_advert.Value) && _advert.Value == before))
                     {
                         AcceptAdvert();
                     }
@@ -115,7 +112,7 @@ public sealed partial class TailorPage
         }
 
         Focus("description");
-        toasts.Show("Advert fetched. Review it before tailoring.", NoticeKind.Success);
+        toasts.Show("Read the advert over before tailoring.", NoticeKind.Success);
     }
 
     [Command]

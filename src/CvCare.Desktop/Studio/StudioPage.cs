@@ -11,15 +11,13 @@ namespace CvCare.Desktop.Studio;
 
 /// <summary>Where a CV is arranged, styled and exported: the general one, or the one made for a job.</summary>
 public sealed partial class StudioPage(Workspace workspace, DesktopServices services, ToastState toasts)
-    : SectionPage, IDisposable
+    : SectionPage
 {
+    private readonly PrintPreview _preview = new(services.Paper);
     private EditionForm _form = null!;
     private JobApplicationId? _application;
-    private ImageSource? _image;
-    private int _page;
-    private int _pages;
     private bool _design;
-    private bool _preview;
+    private bool _showPage;
     private bool _reset;
     private bool _saving;
     private int _revision;
@@ -29,33 +27,23 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
 
     private JobApplication? Application => workspace.Applications.FirstOrDefault(job => job.Id == _application);
 
-    public void Dispose()
-    {
-        // A drawing still on its way is for a page that has closed.
-        _revision++;
-        _pending = false;
-        _image?.Dispose();
-    }
-
     public void Open(JobApplication? job = null)
     {
         _application = job?.Id;
         _open = null;
-        _preview = _design = false;
+        _showPage = _design = false;
         Load(job is null ? workspace.Preferences.General : job.Edition);
         Changed = false;
     }
 
     private void Load(CvDocument? document)
     {
-        _image?.Dispose();
-        _image = null;
-        _pages = _page = 0;
         _form = new EditionForm(document ?? Editions.Create(Application?.Cv ?? OfflineTailor.General(workspace.Profile),
             Application?.Layout ?? TemplateCatalog.Default(workspace.Preferences)));
 
         _color.Value = _form.Style.Accent;
-        Refresh();
+        _revision++;
+        _preview.Show(_form.Read());
     }
 
     protected override bool Wide => true;
@@ -81,12 +69,12 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
             bool compact = Below(Stacked);
             using (Row(id: "studio").Grow())
             {
-                if (!compact || !_preview)
+                if (!compact || !_showPage)
                 {
                     Editor(compact);
                 }
 
-                if (!compact || _preview)
+                if (!compact || _showPage)
                 {
                     Desk(compact);
                 }
@@ -105,40 +93,22 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
         }
     }
 
-    // Typing draws the page once it pauses; anything else draws it at once.
+    // Setting a page takes a few milliseconds and only the latest edit waits, so the paper keeps up with the typing.
     [Command]
-    private async void Typed()
-    {
-        Changed = true;
-        int revision = ++_revision;
-        await Task.Delay(140);
-        if (revision == _revision)
-        {
-            RequestPreview();
-        }
-    }
+    private void Typed() => Refresh();
 
     private void Refresh()
     {
         _revision++;
         Changed = true;
-        RequestPreview();
-    }
-
-    [Command]
-    private void Page(int direction)
-    {
-        _page = Math.Clamp(_page + direction, 0, _pages - 1);
-        bool changed = Changed;
-        Refresh();
-        Changed = changed;
+        _preview.Update(_form.Read());
     }
 
     [Command]
     private void Design(bool design) => _design = design;
 
     [Command]
-    private void Preview() => _preview = !_preview;
+    private void Preview() => _showPage = !_showPage;
 
     [Command]
     private void AskReset() => _reset = true;
@@ -151,5 +121,6 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
     {
         _reset = false;
         Load(null);
+        Changed = true;
     }
 }

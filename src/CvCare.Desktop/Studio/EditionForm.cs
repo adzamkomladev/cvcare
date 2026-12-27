@@ -55,13 +55,30 @@ internal sealed class ItemForm(PaperItem original) : EntryForm(original.Visible)
     public PaperItem Read() => new([.. Lines.Select(line => line.Read())], Visible);
 }
 
-internal sealed class LineForm(Paragraph original) : EntryForm(original.Visible)
+internal sealed class LineForm : EntryForm
 {
-    public TextEditor Editor { get; } = new()
-    {
-        Value = original.Text,
-        Multiline = original.Kind is Ink.Body or Ink.Bullet,
-    };
+    private readonly Paragraph _original;
 
-    public Paragraph Read() => original.Edit(Editor.Value) with { Visible = Visible };
+    public LineForm(Paragraph original) : base(original.Visible)
+    {
+        _original = original;
+        Editor = new TextEditor
+        {
+            Value = original.Text,
+            Multiline = original.Kind is not (Ink.Name or Ink.Headline or Ink.Skill),
+            EnterSends = !Long,
+        };
+
+        // A long line shows its beginning, not its end.
+        Editor.MoveTo(0);
+    }
+
+    public TextEditor Editor { get; }
+
+    private bool Long => _original.Kind is Ink.Body or Ink.Bullet;
+
+    // A title may wrap in its field, but is one line on the CV.
+    private string Typed => Long ? Editor.Value : Editor.Value.ReplaceLineEndings(" ");
+
+    public Paragraph Read() => _original.Edit(Typed) with { Visible = Visible };
 }

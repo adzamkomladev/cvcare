@@ -15,7 +15,11 @@ public interface ILanguageModel
 /// <param name="Effort">The requested level or the stage default for providers that need one.</param>
 /// <param name="AutomaticEffort">Use provider defaults where possible.</param>
 public sealed record ModelRequest(
-    string Instructions, string Input, string AnswerSchema, Effort Effort, bool AutomaticEffort = false);
+    string Instructions, string Input, string AnswerSchema, Effort Effort, bool AutomaticEffort = false)
+{
+    /// <summary>Pictures to read along with the input. Data, like the rest of it.</summary>
+    public IReadOnlyList<Picture> Pictures { get; init; } = [];
+}
 
 /// <summary>How hard the model should think, set for each stage by how much judgement it takes.</summary>
 public enum Effort

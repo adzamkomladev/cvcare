@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.ServerSentEvents;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CvCare.Application.Ai;
 using CvCare.Application.Ports;
@@ -26,7 +27,7 @@ public sealed class ResponsesModel(HttpClient http, Func<CancellationToken, Task
             }
 
             using JsonDocument schema = JsonDocument.Parse(request.AnswerSchema);
-            ResponseRequest body = new(model, request.Instructions, [new Input("user", request.Input)], false, true,
+            ResponseRequest body = new(model, request.Instructions, [new Input("user", Content(request))], false, true,
                 new Output(new Format("json_schema", "answer", true, schema.RootElement)),
                 request.AutomaticEffort ? null : new Reasoning(request.Effort.ToString().ToLowerInvariant()));
             using HttpRequestMessage message = new(HttpMethod.Post, ChatAccount.Resource + "/responses")
@@ -64,20 +65,29 @@ public sealed class ResponsesModel(HttpClient http, Func<CancellationToken, Task
                 }
             }
         }
-        catch (Exception e) when (!cancellation.IsCancellationRequested && e is HttpRequestException or IOException
-            or JsonException or StorageException or OperationCanceledException or FormatException)
+        catch (Exception e) when (e is HttpRequestException or IOException or JsonException or StorageException or FormatException
+            || (e is OperationCanceledException && !cancellation.IsCancellationRequested))
         {
             // Never surface response bodies or credentials.
         }
 
         return new AiFailure(AiFailureReason.Unreachable, "The ChatGPT response didn't finish. Try again.");
     }
+
+    private static JsonNode Content(ModelRequest request) => request.Pictures.Count == 0
+        ? JsonValue.Create(request.Input)
+        : new JsonArray(
+        [
+            .. request.Pictures.Select(picture =>
+                new JsonObject { ["type"] = "input_image", ["image_url"] = picture.DataUri }),
+            new JsonObject { ["type"] = "input_text", ["text"] = request.Input },
+        ]);
 }
 
 internal sealed record ResponseRequest(string Model, string Instructions, Input[] Input, bool Store, bool Stream,
     Output Text, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Reasoning? Reasoning);
 internal sealed record Reasoning(string Effort);
-internal sealed record Input(string Role, string Content);
+internal sealed record Input(string Role, JsonNode Content);
 internal sealed record Output(Format Format);
 internal sealed record Format(string Type, string Name, bool Strict, JsonElement Schema);
 internal sealed record ResponseEvent(string? Type, string? Delta);

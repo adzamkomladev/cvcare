@@ -12,7 +12,8 @@
     <PackageReference Include="bblanchon.PDFium.Linux" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Paper/Fonts/*.ttf" LogicalName="fonts/%(Filename)%(Extension)" />
+    <!-- Beside the app rather than inside it: the window and the PDF read the same files. -->
+    <Content Include="Paper/Fonts/*.ttf" Link="Assets/Fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="Paper/Fonts/LICENSE" CopyToOutputDirectory="PreserveNewest" TargetPath="licenses/Liberation.txt" />
   </ItemGroup>
 </Project>

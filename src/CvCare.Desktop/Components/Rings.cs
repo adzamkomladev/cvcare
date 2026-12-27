@@ -8,6 +8,12 @@ internal readonly record struct Arc(ColorF Color, float Share);
 /// <summary>Rings that show how much of something is there. What goes in the middle goes in the using.</summary>
 internal static class Rings
 {
+    public const float Small = 44;
+    public const float Large = 84;
+
+    // From here on a CV shows most of what the job asks for.
+    private const int Good = 70;
+
     extension(Ui<Command> ui)
     {
         /// <summary>Arcs that all start at the top, each drawn over the one before it: give the longest first.</summary>
@@ -26,6 +32,18 @@ internal static class Rings
             }
 
             return ring;
+        }
+
+        /// <summary>How well a CV matches its job, in percent, or a dash where there is no score.</summary>
+        /// <param name="empty">Draws the ring before it fills.</param>
+        public void Score(int? score, float size, bool empty = false)
+        {
+            float share = empty ? 0 : (score ?? 0) / 100f;
+            ColorF color = score >= Good ? ui.Theme.Success : ui.Theme.Warning;
+            using (ui.Ring(size, score is { } known ? $"{known}% match with the job" : "No score", new Arc(color, share)))
+            {
+                ui.Text(score is { } percent ? ui.Format($"{percent}%") : "–").Role(Role.Decoration).Bold().FontSize(size / 4);
+            }
         }
     }
 }

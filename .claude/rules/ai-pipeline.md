@@ -2,6 +2,7 @@
 paths:
   - "src/CvCare.Application/Ai/**"
   - "src/CvCare.Application/Tailoring/**"
+  - "src/CvCare.Application/Import/**"
   - "src/CvCare.Domain/Grounding/**"
   - "src/CvCare.Domain/Evidence/**"
   - "src/CvCare.Infrastructure/Anthropic/**"

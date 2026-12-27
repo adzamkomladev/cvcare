@@ -43,7 +43,7 @@ internal sealed class EvidenceMatcher(StageRunner runner)
             string[] names = [.. requirement.Names.Where(name => JobTerms.Contains(requirement.Quote, name))];
             if (names.Length > 0)
             {
-                evidence = [.. evidence.Where(fact => names.Any(name => JobTerms.Contains(fact.Text, name)))];
+                evidence = [.. evidence.Where(fact => names.Any(name => Shows(fact, name)))];
             }
             else
             {
@@ -51,7 +51,7 @@ internal sealed class EvidenceMatcher(StageRunner runner)
             }
 
             Coverage coverage = evidence.Count == 0 ? Coverage.None
-                : names.Any(name => !evidence.Any(fact => JobTerms.Contains(fact.Text, name))
+                : names.Any(name => !evidence.Any(fact => Shows(fact, name))
                     || !Proficiency.Supported(requirement.Quote, name, evidence))
                     ? Coverage.Partial : match.Coverage;
             found.TryAdd(
@@ -63,11 +63,14 @@ internal sealed class EvidenceMatcher(StageRunner runner)
             found.GetValueOrDefault(requirement.Id) ?? Omitted(requirement, highlighted))];
     }
 
+    // "Never used Rust" names it and shows the opposite.
+    private static bool Shows(Fact fact, string name) => JobTerms.Contains(fact.Text, name) && !Denial.In(fact.Text);
+
     // A missing answer can still surface a highlighted fact that names the tool, never as proof of proficiency.
     private static RequirementMatch Omitted(Requirement requirement, IReadOnlyList<Fact> highlighted)
     {
         Citation[] related = [.. highlighted
-            .Where(f => requirement.Names.Any(name => JobTerms.Contains(f.Text, name)))
+            .Where(f => requirement.Names.Any(name => Shows(f, name)))
             .Select(Citation.Of)];
         return new RequirementMatch(requirement, related.Length > 0 ? Coverage.Partial : Coverage.None, related);
     }

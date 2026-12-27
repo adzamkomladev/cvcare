@@ -45,7 +45,7 @@ public sealed partial class SettingsPage
         PaperStyle style = selected.Style;
         using (Sheet("defaults"))
         {
-            Heading(Symbols.Layout, "CV layout & export", "Use this template for new CVs. Saved applications keep their own layout.");
+            Heading("CV layout & export", "Use this template for new CVs. Saved applications keep their own layout.");
             bool narrow = Below(900);
             using (Row().Gap(16).Direction(narrow ? Axis.Column : Axis.Row))
             {
@@ -77,7 +77,7 @@ public sealed partial class SettingsPage
     {
         using (Sheet("appearance"))
         {
-            Heading(Symbols.Sun, "Appearance", "Theme changes take effect immediately.");
+            Heading("Appearance", "Theme changes take effect immediately.");
             using (Row(id: "themes", role: Role.RadioGroup, label: "Theme").RovingFocus(Roving.Segments).Gap(10))
             {
                 ThemeChoice(Appearance.System, Symbols.Monitor);
@@ -109,7 +109,7 @@ public sealed partial class SettingsPage
     {
         using (Sheet("storage"))
         {
-            Heading(Symbols.Shield, "Your data", services.Encrypted
+            Heading("Your data", services.Encrypted
                 ? "Local files are encrypted with a key in your system keyring. Exported PDFs are unencrypted."
                 : "Sample workspace. These test files are separate from your personal data.");
             using (Row().Gap(8).ItemsCenter().Fill(Colors.Well).Pad(12).Radius(8))

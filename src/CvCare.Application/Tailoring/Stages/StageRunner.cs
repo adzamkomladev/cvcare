@@ -14,7 +14,7 @@ internal sealed class StageRunner(ILanguageModel model, TailoringOptions options
     public TailoringOptions Options => options;
 
     public async Task<StageResult<TAnswer>> RunAsync<TAnswer>(
-        Stage<TAnswer> stage, PromptInput input, CancellationToken cancellation)
+        Stage<TAnswer> stage, PromptInput input, CancellationToken cancellation, IReadOnlyList<Picture>? pictures = null)
     {
         string instructions = stage.Instructions;
         if (stage.Name is "write-role" or "write-summary")
@@ -23,7 +23,8 @@ internal sealed class StageRunner(ILanguageModel model, TailoringOptions options
         }
 
         ModelRequest request = new(instructions, input.ToString(), stage.Schema,
-            options.Effort ?? stage.Effort, AutomaticEffort: options.Effort is null);
+            options.Effort ?? stage.Effort, AutomaticEffort: options.Effort is null)
+        { Pictures = pictures ?? [] };
         AiFailure failure = Unusable();
         for (int attempt = 0; attempt < Attempts; attempt++)
         {

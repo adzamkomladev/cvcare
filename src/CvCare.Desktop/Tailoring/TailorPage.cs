@@ -6,11 +6,11 @@ using CvCare.Application.Tailoring;
 using CvCare.Desktop.Components;
 using CvCare.Desktop.Profile;
 using CvCare.Domain.Applications;
-using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Tailoring;
 
-/// <summary>From an advert to a checked CV for it.</summary>
+/// <summary>From adverts to checked CVs for them. Each CV is a run of its own, so that one can be reviewed while others
+/// are being made.</summary>
 public sealed partial class TailorPage(
     Workspace workspace,
     DesktopServices services,
@@ -20,171 +20,142 @@ public sealed partial class TailorPage(
     Action<Section> open,
     Action<Provider> configure) : SectionPage, IDisposable
 {
-    private readonly TextEditor _advert = new() { Multiline = true };
     private readonly CvReview _review = new(services.Paper, () => open(Section.Templates));
-    private readonly Revision _revision = new(workspace);
-    private CancellationTokenSource? _running;
-    private TailoringStep _step;
-    private JobPosting? _posting;
-    private TailoredJob? _job;
-    private JobApplication? _saved;
-    private bool _reviewing;
-    private bool _saving;
-    private string? _error;
+    private readonly ModelChoice _ai = new(workspace, configure);
+    private TailorRun? _open;
+    private TailorRun? _doomed;
+    private bool _clearing;
 
-    protected override bool Wide => _running is null && _reviewing && _job is not null;
+    /// <summary>Whether the page is the one on screen. A CV that is done while it isn't says so.</summary>
+    public bool Showing { get; set; }
+
+    /// <summary>Whether closing the window would lose something.</summary>
+    public bool Changed => _runs.Exists(Unsaved);
+
+    protected override bool Wide => _open is { Busy: false, Job: not null };
 
     public void Dispose()
     {
         _fetch?.Cancel();
-        _running?.Cancel();
-        _review.Dispose();
+        foreach (TailorRun run in _runs)
+        {
+            run.Queued = false;
+            run.Work?.Cancel();
+        }
     }
 
     protected override void Render()
     {
-        using (Content("Tailor a CV - CV Care"))
+        using (Content("Tailor a CV - CV Care").OnFileDrop(DropPicturesCommand))
         {
-            if (_running is null && _reviewing && _job is { } job)
+            switch (_open)
             {
-                Result(job);
-            }
-            else
-            {
-                Start();
+                case { Busy: true } run:
+                    Working(run);
+                    break;
+                case { Job: { } job } run:
+                    Result(run, job);
+                    break;
+                case { } run:
+                    Stopped(run);
+                    break;
+                default:
+                    Start();
+                    break;
             }
         }
 
-        if (_starting)
+        if (_doomed is { } doomed)
         {
-            Confirm("Start a new application?", "The current unsaved advert and edits will be discarded.",
-                "Start new", ClearApplicationCommand, StayCommand, kind: ButtonKind.Destructive);
+            Confirm("Remove this CV?", doomed.Busy ? "It is still being tailored." : "It hasn't been saved to your applications.",
+                "Remove", RemoveCommand(doomed), StayCommand, kind: ButtonKind.Destructive);
         }
-        else if (_discarding)
+        else if (_clearing)
         {
-            Confirm("Discard unsaved evidence?", "Your saved profile and CV will stay as they are.",
-                "Discard", DiscardCommand, StayCommand, kind: ButtonKind.Destructive);
+            Confirm("Clear this form?", "The advert and details you entered will be removed.",
+                "Clear", ClearFormCommand, StayCommand, kind: ButtonKind.Destructive);
         }
     }
 
-    private void Result(TailoredJob job)
+    private void Result(TailorRun run, TailoredJob job)
     {
-        using (Header(job.Brief.Title, job.Brief.Company, back: LeaveCommand))
+        using (Header(run.Name, run.Place, back: BackCommand))
         {
-            CopyButton(CopyCommand);
-            if (_saved is { } saved)
+            CopyButton(CopyCommand(job));
+
+            // One thing to do next: tailor again once something was added, or else keep the CV.
+            ButtonKind kind = run.Additions > 0 || run.Typing ? ButtonKind.Standard : ButtonKind.Primary;
+            if (SavedOf(run) is { } saved)
             {
-                Button("Edit and export", EditCommand(saved), ButtonKind.Primary).Bold().Disabled(Changed);
+                Button("Edit and export", EditCommand(saved), kind).Bold();
             }
             else
             {
-                Button("Save application", TrackCommand, ButtonKind.Primary).Bold().Disabled(_saving || Changed);
+                Button("Save application", TrackCommand(run), kind).Bold().Disabled(run.Saving);
             }
         }
 
-        if (_error is not null)
+        if (run.Problem is { } problem)
         {
-            Banner(NoticeKind.Error, _error);
+            using (Centred(Row(id: "problem")).PadBottom(12))
+            {
+                Banner(NoticeKind.Error, problem).Grow();
+            }
         }
 
         Place(_review);
     }
 
-    [Command]
-    private async void Tailor()
+    // It failed or was stopped before there was a CV. The details can be changed, or tried as they are.
+    private void Stopped(TailorRun run)
     {
-        if (_running is not null || _saving || _adding || Fetching || !_revision.Ready || !Ready)
+        using (Header(run.Name, run.Place, back: BackCommand))
         {
-            return;
         }
 
-        using CancellationTokenSource running = new();
-        _running = running;
-        _error = null;
-        _step = TailoringStep.ReadingAdvert;
-        JobPosting posting = new(_advert.Value);
-        try
+        using (Body("stopped"))
+        using (Sheet("stopped-sheet"))
         {
-            // The steps come from whichever thread the work is on; Post brings them to this one.
-            Connection connection = _revision.Connection;
-            if (!await SaveEvidenceAsync(running.Token))
+            Heading(run.Problem is null ? "Stopped before it was done" : "This CV couldn't be made",
+                run.Problem ?? "Nothing was kept from this try.");
+            Place(run.Ai);
+            using (Row().Gap(8).WrapItems())
             {
-                return;
+                Button("Try again", MakeCommand(run), ButtonKind.Primary).Bold().Disabled(!run.Ai.Connection.Valid);
+                Button("Edit job details", ReuseCommand(run));
             }
-
-            var saved = workspace.Profile;
-            TailoringOptions options = _revision.Writing.Options with { Highlights = _revision.Highlights };
-            TailoringResult result = connection.Provider == Provider.Offline
-                ? await Task.Run(() => OfflineTailor.Tailor(saved, posting, running.Token), running.Token)
-                : await new CvTailor(services.Providers.Connect(connection), options).TailorAsync(
-                    saved, posting, step => Post(StepCommand(step)), running.Token);
-            running.Token.ThrowIfCancellationRequested();
-            Show(posting, result);
-        }
-        catch (StorageException problem)
-        {
-            _error = problem.Message;
-        }
-        catch (OperationCanceledException)
-        {
-            // The user pressed Stop: whatever was on the page before stays.
-        }
-        finally
-        {
-            _running = null;
         }
     }
 
-    private void Show(JobPosting posting, TailoringResult result)
-    {
-        switch (result)
-        {
-            case TailoredJob job:
-                job = WithDetails(job);
-                (_posting, _job, _saved, _reviewing) = (posting, job, null, true);
-                _review.Changes = _revision;
-                _review.RunAgain = Tailor;
-                _review.Show(job.Cv, SelectedTemplate);
-                break;
-            case AiFailure failure:
-                _error = failure.Message;
-                break;
-        }
-    }
+    private JobApplication? SavedOf(TailorRun run) => workspace.Applications.FirstOrDefault(job => job.Id == run.SavedAs);
+
+    // Whether letting go of it loses something.
+    private bool Unsaved(TailorRun run) => run.Busy || run.Typing || (run.Job is not null && SavedOf(run) is null);
 
     [Command]
-    private void Step(TailoringStep step) => _step = step;
+    private void Back() => _open = null;
 
     [Command]
-    private void Stop() => _running?.Cancel();
+    private void Stay() => (_doomed, _clearing) = (null, false);
 
     [Command]
-    private void Review() => _reviewing = true;
-
-    [Command]
-    private void Copy() => Copy(Editions.Markdown(Editions.Create(_job!.Cv, _review.Layout)));
+    private void Copy(TailoredJob job) => Copy(Editions.Markdown(Editions.Create(job.Cv, _review.Layout)));
 
     [Command]
     private void Edit(JobApplication saved) => edit(saved);
 
     [Command]
-    private async void Track()
+    private async void Track(TailorRun run)
     {
-        if (_job is not { } job || _posting is not { } posting || _saving || Changed)
+        if (run is not { Job: { } job, Saving: false, Busy: false })
         {
             return;
         }
 
-        _saving = true;
-        _revision.Busy = true;
+        run.Saving = true;
         try
         {
-            JobApplication saved = await workspace.TrackAsync(posting, job, _review.Layout, CancellationToken.None);
-            if (job == _job)
-            {
-                _saved = saved;
-            }
-
+            run.SavedAs = (await workspace.TrackAsync(run.Posting, job, run.Template, CancellationToken.None)).Id;
             toasts.Show("Saved to your applications", NoticeKind.Success);
         }
         catch (StorageException problem)
@@ -193,8 +164,7 @@ public sealed partial class TailorPage(
         }
         finally
         {
-            _saving = false;
-            _revision.Busy = false;
+            run.Saving = false;
         }
     }
 }

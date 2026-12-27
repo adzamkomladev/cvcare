@@ -1,6 +1,7 @@
 using CvCare.Domain.Common;
 using CvCare.Domain.Evidence;
 using CvCare.Domain.Grounding;
+using CvCare.Domain.Profiles;
 using CvCare.Tests.Support;
 
 namespace CvCare.Tests.Domain;
@@ -33,6 +34,20 @@ public sealed class ClaimCheckerTests
     [InlineData("Moved a million services to Kubernetes", "a1", "million")]
     public void A_number_the_evidence_lacks_is_refused(string text, string fact, string number) =>
         Assert.Contains(new UnsupportedNumber(number), IssuesOf(text, fact));
+
+    [Theory]
+    [InlineData("I have never used Rust in production", "Used Rust in production", false)]
+    [InlineData("I haven’t used Terraform yet", "Used Terraform", false)]
+    [InlineData("No experience with Rust", "Experience with Rust", false)]
+    [InlineData("Never missed a deadline", "Never missed a deadline", true)]
+    [InlineData("Not only wrote Rust but taught it", "Wrote Rust", true)]
+    public void Evidence_that_denies_something_cannot_show_it(string fact, string claim, bool passes)
+    {
+        Achievement said = new(new FactId("x1"), fact);
+        ClaimChecker checker = new(FactBook.From(Sample.Profile with { Roles = [Sample.Acme with { Achievements = [said] }] }), []);
+
+        Assert.Equal(passes, checker.Check(new Claim(claim, [said.Id])) is Supported);
+    }
 
     [Theory]
     [InlineData("Helped move services to Kubernetes on AWS", "a1", "AWS")]

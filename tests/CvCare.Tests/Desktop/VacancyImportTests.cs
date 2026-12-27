@@ -30,6 +30,7 @@ public sealed class VacancyImportTests : IDisposable
         host.Settle();
         host.Click("Tailor my CV", Role.Button);
         host.WaitFor(() => host.FindAll("Save application").Count > 0);
+        host.Settle();
         host.Click("Save application", Role.Button);
         host.WaitFor(() => host.FindAll("Edit and export").Count > 0);
         var saved = Assert.Single((await new ApplicationStore(_folder.Data).ListAsync(Token)).Applications);

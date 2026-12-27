@@ -52,12 +52,17 @@ public sealed class DocumentTests : IDisposable
     {
         Paper paper = new();
         CvDocument document = Editions.Create(Sample.Cv, PaperStyle.Modern with { Columns = columns, Size = size });
-        PaperPreview preview = paper.Preview(document with
+        PrintPlan plan = paper.Plan(document with
         {
             Sections = [new PaperSection("Publications", true, [new PaperItem([new Paragraph(Ink.Body, new string('A', 6000))])])],
-        }, 1);
-        Assert.True(preview.Pages > 1);
-        Assert.True(preview.Png.AsSpan(1, 3).SequenceEqual("PNG"u8));
+        });
+        Assert.True(plan.Pages.Count > 1);
+        Assert.All(plan.Pages.SelectMany(page => page.Texts), text =>
+        {
+            Assert.InRange(text.X, 0, plan.Width);
+            Assert.InRange(text.X + text.Width, 0, plan.Width);
+            Assert.InRange(text.Baseline, 0, plan.Height);
+        });
     }
 
     [Fact]

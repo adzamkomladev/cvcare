@@ -46,7 +46,8 @@ public static class TemplateCatalog
         preferences.Templates.Concat(BuiltIn).FirstOrDefault(t => IsDefault(preferences, t))
         ?? new Template("My default", preferences.DefaultStyle)
         {
-            Order = preferences.DefaultOrder, Sidebar = preferences.DefaultSidebar,
+            Order = preferences.DefaultOrder,
+            Sidebar = preferences.DefaultSidebar,
         };
 
     public static bool IsDefault(Preferences preferences, Template template) =>
@@ -55,7 +56,9 @@ public static class TemplateCatalog
 
     public static Preferences WithDefault(Preferences preferences, Template template) => preferences with
     {
-        DefaultStyle = template.Style, DefaultOrder = template.Order, DefaultSidebar = template.Sidebar,
+        DefaultStyle = template.Style,
+        DefaultOrder = template.Order,
+        DefaultSidebar = template.Sidebar,
     };
 
     public static string Description(Template template) => template.Name switch

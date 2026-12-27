@@ -161,13 +161,13 @@ public sealed partial class ProfilePage
     private void Added(object form)
     {
         _open = form;
-        Edited();
+        Touched();
     }
 
     [Command]
     private void Remove(object form)
     {
         _form.Remove(form);
-        Edited();
+        Touched();
     }
 }

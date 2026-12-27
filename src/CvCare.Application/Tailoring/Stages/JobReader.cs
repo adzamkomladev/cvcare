@@ -27,6 +27,7 @@ internal sealed class JobReader(StageRunner runner)
                     && advert.Contains(quote, StringComparison.OrdinalIgnoreCase)
                     && JobTerms.Overlaps(requirement.Text, quote))
                 .DistinctBy(r => Comparable(r.Text), StringComparer.OrdinalIgnoreCase)
+                .DistinctBy(r => string.Join('\n', [Comparable(r.Quote), .. r.Names.Order(StringComparer.OrdinalIgnoreCase)]), StringComparer.OrdinalIgnoreCase)
                 .Select((requirement, index) => new Requirement(
                     new RequirementId($"q{index + 1}"),
                     PromptInput.OneLine(requirement.Text),

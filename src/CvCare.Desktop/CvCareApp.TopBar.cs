@@ -37,7 +37,7 @@ public sealed partial class CvCareApp
             using (Row().Width(narrow ? null : RailWidth).Share(narrow).Height(BarHeight).ItemsCenter()
                 .PadStart(narrow ? 20 : 24).Fill(narrow ? Colors.Surface : Rail))
             {
-                Image(Brand.Logo(!narrow || Colors.IsDark), label: Brand.Name).Size(LogoHeight * Brand.LogoShape, LogoHeight);
+                Image(Brand.Logo(Colors.IsDark), label: Brand.Name).Size(LogoHeight * Brand.LogoShape, LogoHeight);
             }
 
             Search(narrow);

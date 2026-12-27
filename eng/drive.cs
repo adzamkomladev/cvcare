@@ -5,7 +5,9 @@
 //   dotnet run eng/drive.cs -- --keep "check"                 the same, with the data the last run left
 //
 // Paste an advert that mentions Kubernetes and Terraform. The stand-in answers with one good claim, and one that isn't
-// true, so that both ways through the checker can be seen. Build the app first: this runs what was last built.
+// true, so that both ways through the checker can be seen. A screenshot is read as such an advert, whatever is in it. To
+// draft a profile, write: I'm Ada Example, a backend engineer. I've worked at Globex since March 2021. I moved 12 services
+// to Kubernetes. Build the app first: this runs what was last built.
 
 using System.Diagnostics;
 using System.Net;
@@ -89,7 +91,7 @@ static async Task ReplyAsync(HttpListenerContext context)
 {
     using StreamReader reader = new(context.Request.InputStream);
     JsonNode request = JsonNode.Parse(await reader.ReadToEndAsync())!;
-    string answer = Answer((string)request["system"]!, (string)request["messages"]![0]!["content"]!).ToJsonString();
+    string answer = Answer((string)request["system"]!, (string)request["messages"]![0]!["content"]!.AsArray()[^1]!["text"]!).ToJsonString();
     JsonObject[] events =
     [
         new() { ["type"] = "content_block_start", ["content_block"] = new JsonObject { ["type"] = "text" } },
@@ -130,6 +132,16 @@ static JsonNode Answer(string instructions, string input)
             """,
         _ when instructions.StartsWith("You write the opening", StringComparison.Ordinal) =>
             $$"""{"claims":[{"text":"I helped move services to Kubernetes.","factIds":["{{fact}}"]}]}""",
+        _ when instructions.StartsWith("You copy text", StringComparison.Ordinal) => """
+            {"lines":["Platform engineer at Globex","You will run Kubernetes in production.","Terraform is a plus."]}
+            """,
+        _ when instructions.StartsWith("You sort what", StringComparison.Ordinal) => """
+            {"fullName":"Ada Example","headline":"backend engineer","summary":[],
+             "roles":[{"title":"backend engineer","employer":"Globex","location":"","dates":"since March 2021",
+               "achievements":["I moved 12 services to Kubernetes",
+                 "I led a team of 40"]}],
+             "education":[],"skills":["Kubernetes","Rust"]}
+            """,
         _ => """{"claims":[]}""",
     };
     return JsonNode.Parse(json)!;

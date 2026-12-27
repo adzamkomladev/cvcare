@@ -3,6 +3,7 @@ using CvCare.Domain.Common;
 using CvCare.Domain.Evidence;
 using CvCare.Domain.Jobs;
 using CvCare.Domain.Profiles;
+using CvCare.Domain.Tailoring;
 using CvCare.Tests.Support;
 
 namespace CvCare.Tests.Application;
@@ -19,6 +20,22 @@ public sealed class MatchingTests
         FactBook book = FactBook.From(Sample.Profile);
         Citation[] expected = [.. book.All.Where(f => JobTerms.Overlaps(line, f.Text)).Select(Citation.Of)];
         Assert.Equal(expected, new EvidenceIndex(book).Find(JobTerms.Keywords(line)));
+    }
+
+    [Fact]
+    public async Task Evidence_against_a_skill_does_not_show_it()
+    {
+        Achievement denial = new(new FactId("x1"), "I have never used Terraform");
+        CareerProfile profile = Sample.Profile with { Roles = [Sample.Acme with { Achievements = [.. Sample.Acme.Achievements, denial] }] };
+        ScriptedModel model = ScriptedModel.Working().On(ScriptedModel.Match,
+            """{"matches":[{"requirementId":"q2","coverage":"Strong","factIds":["x1"]}]}""");
+        CancellationToken token = TestContext.Current.CancellationToken;
+
+        TailoringResult asked = await new CvTailor(model).TailorAsync(profile, new JobPosting(Sample.AdvertText), _ => { }, token);
+        TailoringResult local = OfflineTailor.Tailor(profile, new JobPosting("Terraform required"), token);
+
+        Assert.True(asked is TailoredJob { Cv: var cv } && cv.Matches.All(match => match.Coverage is Coverage.None));
+        Assert.True(local is TailoredJob { Cv: { Score: 0, Estimated: true } });
     }
 
     [Fact]

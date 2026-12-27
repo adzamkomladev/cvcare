@@ -6,13 +6,12 @@ using SkiaSharp;
 
 namespace CvCare.Infrastructure.Paper;
 
-/// <summary>All measurements and baselines are PDF points. Both outputs consume this page plan.</summary>
-internal sealed class Typesetter(PaperStyle style) : IDisposable
+/// <summary>Breaks a CV into lines and the lines into pages. All measurements and baselines are PDF points.</summary>
+internal sealed class Typesetter(PaperStyle style, FaceSet faces) : IDisposable
 {
     private const float Margin = 39;
     private readonly PaperStyle _style = style;
     private readonly Dictionary<Ink, SKFont> _fonts = [];
-    private readonly Dictionary<string, SKTypeface> _faces = [];
     private readonly List<List<PrintLine>> _pages = [[]];
     private int _page;
     private float _y = Margin;
@@ -86,7 +85,7 @@ internal sealed class Typesetter(PaperStyle style) : IDisposable
                 _y = Margin;
             }
 
-            _pages[_page].Add(new PrintLine(lines[i], font, kind, x, _y + font.Size, width, indent,
+            _pages[_page].Add(new PrintLine(lines[i], font, Face(kind), kind, x, _y + font.Size, width, indent,
                 i == 0 ? prefix : "", alignment, i == lines.Length - 1));
             _y += advance;
         }
@@ -104,18 +103,6 @@ internal sealed class Typesetter(PaperStyle style) : IDisposable
             return font;
         }
 
-        bool bold = kind is Ink.Name or Ink.Title or Ink.Heading;
-        bool serif = _style.Typeface == Typeface.Serif || (_style.Typeface == Typeface.Paired && bold);
-        string resource = $"fonts/Liberation{(serif ? "Serif" : "Sans")}-{(bold ? "Bold" : "Regular")}.ttf";
-        if (!_faces.TryGetValue(resource, out SKTypeface? face))
-        {
-            using Stream stream = typeof(Typesetter).Assembly.GetManifestResourceStream(resource)
-                ?? throw new InvalidOperationException("A bundled font is missing.");
-            using SKData data = SKData.Create(stream);
-            face = SKTypeface.FromData(data);
-            _faces.Add(resource, face);
-        }
-
         int delta = kind switch
         {
             Ink.Name => 17,
@@ -125,9 +112,22 @@ internal sealed class Typesetter(PaperStyle style) : IDisposable
             Ink.Detail or Ink.Contact => -1,
             _ => 0
         };
-        font = new SKFont(face, _style.Points + delta);
+        font = faces.Font(Face(kind), _style.Points + delta);
         _fonts.Add(kind, font);
         return font;
+    }
+
+    private PrintFace Face(Ink kind)
+    {
+        bool bold = kind is Ink.Name or Ink.Title or Ink.Heading;
+        bool serif = _style.Typeface == Typeface.Serif || (_style.Typeface == Typeface.Paired && bold);
+        return (serif, bold) switch
+        {
+            (true, true) => PrintFace.SerifBold,
+            (true, false) => PrintFace.Serif,
+            (false, true) => PrintFace.SansBold,
+            _ => PrintFace.Sans,
+        };
     }
 
     private static IEnumerable<string> Wrap(string text, SKFont font, float width)
@@ -182,13 +182,8 @@ internal sealed class Typesetter(PaperStyle style) : IDisposable
         {
             font.Dispose();
         }
-
-        foreach (SKTypeface face in _faces.Values)
-        {
-            face.Dispose();
-        }
     }
 }
 
-internal sealed record PrintLine(string Text, SKFont Font, Ink Kind, float X, float Y, float Width, float Indent,
+internal sealed record PrintLine(string Text, SKFont Font, PrintFace Face, Ink Kind, float X, float Y, float Width, float Indent,
     string Prefix, Alignment Alignment, bool Last);

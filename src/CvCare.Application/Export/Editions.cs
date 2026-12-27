@@ -110,12 +110,3 @@ public static class Editions
         .. role.Lines.Select(line => new Paragraph(Ink.Bullet, line.Text, Source: line)),
     ]);
 }
-
-public sealed record PaperPreview(int Pages, byte[] Png);
-
-public interface IPaper
-{
-    PaperPreview Preview(CvDocument document, int page);
-
-    Task ExportAsync(CvDocument document, string path, CancellationToken cancellation);
-}

@@ -27,6 +27,12 @@ internal static class Stage
 
     public static readonly Stage<RepairAnswer> RepairClaims =
         new("repair-claims", AnswerJson.Default.RepairAnswer, Effort.Medium);
+
+    public static readonly Stage<PicturesAnswer> ReadPictures =
+        new("read-pictures", AnswerJson.Default.PicturesAnswer, Effort.Low);
+
+    public static readonly Stage<ProfileAnswer> DraftProfile =
+        new("draft-profile", AnswerJson.Default.ProfileAnswer, Effort.Medium);
 }
 
 internal static class Assets

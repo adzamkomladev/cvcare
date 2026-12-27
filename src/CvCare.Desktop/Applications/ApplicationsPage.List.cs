@@ -1,7 +1,6 @@
 using CvCare.Desktop.Components;
 using CvCare.Desktop.Look;
 using CvCare.Domain.Applications;
-using CvCare.Domain.Tailoring;
 
 namespace CvCare.Desktop.Applications;
 
@@ -92,15 +91,7 @@ public sealed partial class ApplicationsPage
             using (Row(role: Role.Button, label: $"Open the CV for {title}").OnClick(OpenCommand(id)).Grow().MinWidth(0)
                 .Gap(16).ItemsCenter().PadX(12).PadY(14).Radius(Colors.CardRadius))
             {
-                TailoredCv cv = application.Cv;
-                (int shown, int asked) = (cv.Shown, cv.Matches.Count);
-                float whole = Math.Max(asked, 1);
-                using (CurrentUi.Ring(42, Format($"{shown} of {asked} asked for are shown"),
-                    new Arc(Colors.Warning, shown / whole), new Arc(Colors.Success, cv.ShownInFull / whole)))
-                {
-                    Text($"{shown}/{asked}").Role(Role.Decoration).Caption().Bold();
-                }
-
+                CurrentUi.Score(application.Cv.Score, Rings.Small);
                 using (Column().Grow().MinWidth(0).Gap(2))
                 {
                     Text(title).Bold().Ellipsis();

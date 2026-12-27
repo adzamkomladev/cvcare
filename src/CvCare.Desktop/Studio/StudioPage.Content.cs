@@ -1,36 +1,37 @@
 using CvCare.Desktop.Look;
-using CvCare.Domain.Evidence;
 using CvCare.Domain.Tailoring;
 
 namespace CvCare.Desktop.Studio;
 
-/// <summary>The part of the studio that says what is on the CV, in what words and in what order.</summary>
+/// <summary>What is on the CV and in what order, laid out as an outline of the page. What can be done to a part shows
+/// when it is pointed at.</summary>
 public sealed partial class StudioPage
 {
     private int? _open;
 
     private void Entries()
     {
-        using (Column(id: "header").Gap(12))
+        using (Column(id: "header").Gap(8))
         {
-            Heading(Symbols.Person, "CV header", "Edits here apply only to this draft.");
             foreach (LineForm line in _form.Header)
             {
-                using (Column(id: line.Key))
+                string label = line.Read().Kind.ToString();
+                using (Row(id: line.Key).Gap(12).ItemsCenter())
                 {
-                    Line(line, line.Read().Kind.ToString());
+                    Text(label).Small().Muted().Width(64 * CurrentUi.TextScale).KeepSize();
+                    TextField(line.Editor, label: label).OnChange(TypedCommand).MinHeight(36).Share();
                 }
             }
         }
 
-        using (Column(id: "sections").Gap(8))
+        using (Column(id: "sections").Gap(2))
         {
-            Heading(Symbols.Layout, "Sections");
             foreach ((int index, SectionForm section) in _form.Sections.Index())
             {
-                using (Column(id: section.Key).Radius(10).Border(1, Colors.Border).PadX(8).PadY(4))
+                using (Column(id: section.Key))
                 {
                     Section(section, index);
+                    Divider();
                 }
             }
         }
@@ -39,113 +40,123 @@ public sealed partial class StudioPage
     private void Section(SectionForm section, int index)
     {
         bool open = _open == section.Key;
-        using (Row(id: "head").ItemsCenter())
+        using (Row(id: "head").ItemsCenter().Margin(new Edges(-10, 0)).Radius(Colors.Radius).HoverFill(Colors.Hover))
         {
-            Switch("", section.Visible, ToggleCommand(section), label: $"Show {section.Title}");
-            FoldHead(section.Title, "", open, FoldCommand(section.Key));
-            Sort(_form.Sections, index, section.Title);
+            using (Row(id: "fold", role: Role.Button, label: section.Title).OnClick(FoldCommand(section.Key)).Expanded(open)
+                .Share().Gap(10).ItemsCenter().PadX(10).PadY(11).Radius(Colors.Radius))
+            {
+                Icon(Icons.ChevronDown, role: Role.Decoration).Size(14).Muted().Rotate(open ? 0 : -90);
+                Text(section.Title).Bold().Muted(!section.Visible).Ellipsis();
+                Text($"{section.Items.Count}").Small().Muted();
+            }
+
+            Tools(section, _form.Sections, index, section.Title, across: Align.Center);
         }
 
         if (open)
         {
-            using (Column(id: "items").Gap(20).PadTop(8).PadBottom(24))
-            {
-                if (_form.Style.Columns != Columns.Full)
-                {
-                    Checkbox("Place in sidebar", section.Sidebar, SidebarCommand(section));
-                }
+            Contents(section);
+        }
+    }
 
+    private void Contents(SectionForm section)
+    {
+        bool chips = section.Items.TrueForAll(item => item.Lines is [var only] && only.Read().Kind is Ink.Skill);
+        using (Column(id: "items").Gap(14).PadTop(6).PadBottom(20))
+        {
+            if (chips)
+            {
+                using (Row(id: "chips").Gap(8).WrapItems())
+                {
+                    foreach ((int number, ItemForm item) in section.Items.Index())
+                    {
+                        Chip(section, item, number);
+                    }
+                }
+            }
+            else
+            {
                 foreach ((int number, ItemForm item) in section.Items.Index())
                 {
-                    using (Column(id: item.Key).Gap(8))
+                    using (Column(id: item.Key).Gap(2))
                     {
                         Item(section, item, number);
                     }
                 }
+            }
+
+            if (_form.Style.Columns != Columns.Full)
+            {
+                Button(section.Sidebar ? "Move to main column" : "Move to sidebar", SidebarCommand(section), ButtonKind.Link)
+                    .AlignSelf(Align.Start);
             }
         }
     }
 
     private void Item(SectionForm section, ItemForm item, int number)
     {
-        using (Row(id: "head").Gap(4).ItemsCenter())
-        {
-            Checkbox($"{section.Title} {number + 1}", item.Visible, ToggleCommand(item)).Bold().Grow();
-            Sort(section.Items, number, section.Title);
-        }
-
-        if (!item.Visible)
-        {
-            return;
-        }
-
         int first = item.Lines.FindIndex(line => line.Read().Kind == Ink.Bullet);
         foreach ((int index, LineForm line) in item.Lines.Index())
         {
-            string label = line.Read().Kind switch
+            // The first line stands for the whole entry: what is done to it is done to all of it.
+            string name = item.Lines[0].Editor.Value;
+            using (Row(id: line.Key).Gap(8).ItemsStart().Margin(new Edges(-10, 0)).PadX(10).Radius(Colors.Radius)
+                .HoverFill(Colors.Hover))
             {
-                Ink.Body => "Summary text",
-                Ink.Title => "Title",
-                Ink.Detail => "Details",
-                Ink.Skill => "Skill",
-                _ => $"Bullet {index - first + 1}",
-            };
-            using (Column(id: line.Key))
-            {
-                Line(line, label, line.Read().Kind == Ink.Bullet ? () => Sort(item.Lines, index, label, first) : null);
-            }
-        }
-    }
-
-    private void Line(LineForm line, string label, Action? order = null)
-    {
-        Paragraph paragraph = line.Read();
-        CvLine? reworded = paragraph.Source is { Origin: LineOrigin.Tailored } source ? source : null;
-        using (Column(id: label).Gap(4))
-        {
-            using (Row().Gap(8).ItemsCenter())
-            {
-                if (paragraph.Kind is Ink.Bullet or Ink.Detail)
+                Line(line, item.Visible);
+                if (index == 0 && !line.Visible)
                 {
-                    Checkbox(label, line.Visible, ToggleCommand(line)).Grow();
+                    // Left off by itself, in a draft from before the first line stood for the entry.
+                    Tools(line, item.Lines, index, name, item.Lines.Count);
+                }
+                else if (index == 0)
+                {
+                    Tools(item, section.Items, number, name);
+                }
+                else if (line.Read().Kind is Ink.Bullet)
+                {
+                    Tools(line, item.Lines, index, $"point {index - first + 1} of {name}", first);
                 }
                 else
                 {
-                    Text(label).Small().Bold().Grow();
+                    Tools(line, item.Lines, index, $"dates and place of {name}", item.Lines.Count);
                 }
-
-                if (reworded is not null)
-                {
-                    Badge("Reworded", NoticeKind.Info);
-                }
-
-                order?.Invoke();
             }
 
-            if (!line.Visible)
+            if (!item.Visible)
             {
                 return;
-            }
-
-            TextField(line.Editor, label: label).OnChange(TypedCommand).MinHeight(line.Editor.Multiline ? 70 : 36);
-            foreach (Citation citation in reworded?.Evidence ?? [])
-            {
-                Text($"From: {citation.Text}").Id(citation.Id.Value).Small().Muted().Wrap();
             }
         }
     }
 
-    private void Sort<T>(List<T> values, int index, string title, int first = 0)
+    /// <summary>What can be done to a part, out of the way until it is pointed at. What is hidden says so always.</summary>
+    /// <param name="first">Where the parts begin that can change places with it.</param>
+    /// <param name="across">Where they are on it: at the top of what may be many lines, in the middle of one.</param>
+    private void Tools<T>(EntryForm entry, List<T> peers, int index, string name, int first = 0,
+        Align across = Align.Start)
     {
-        if (values.Count - first < 2)
+        // Over the words rather than beside them, so that they have the whole width.
+        Container<Command> tools = Row(id: "tools").KeepSize();
+        if (entry.Visible)
         {
-            return;
+            tools = tools.Pin(Align.End, across).Fill(Colors.RaisedSurface).Radius(Colors.Radius).ShowOnHover();
         }
 
-        Button(Symbols.Up, MoveCommand(() => Swap(values, index, index - 1)), ButtonKind.Ghost, label: $"Move {title} up")
-            .Disabled(index == first).Tooltip("Move up");
-        Button(Symbols.Down, MoveCommand(() => Swap(values, index, index + 1)), ButtonKind.Ghost, label: $"Move {title} down")
-            .Disabled(index == values.Count - 1).Tooltip("Move down");
+        using (tools)
+        {
+            if (peers.Count - first > 1)
+            {
+                Button(Symbols.Up, MoveCommand(() => Swap(peers, index, index - 1)), ButtonKind.Ghost, label: $"Move {name} up")
+                    .Disabled(index == first).Tooltip("Move up");
+                Button(Symbols.Down, MoveCommand(() => Swap(peers, index, index + 1)), ButtonKind.Ghost, label: $"Move {name} down")
+                    .Disabled(index == peers.Count - 1).Tooltip("Move down");
+            }
+
+            Button(entry.Visible ? Symbols.Eye : Symbols.EyeOff, ToggleCommand(entry), ButtonKind.Ghost,
+                    label: $"{(entry.Visible ? "Hide" : "Show")} {name}")
+                .Tooltip(entry.Visible ? "Leave off the CV" : "Put back on the CV");
+        }
     }
 
     private static void Swap<T>(List<T> values, int a, int b) => (values[a], values[b]) = (values[b], values[a]);

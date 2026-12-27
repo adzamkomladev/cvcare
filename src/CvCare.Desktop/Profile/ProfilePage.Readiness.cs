@@ -16,7 +16,7 @@ public sealed partial class ProfilePage
 
     private void Readiness()
     {
-        if (!_guided || Overview || _missing.Count == Needs && _part == Part.About)
+        if (!_guided || Overview || Cramped || _missing.Count == Needs && _part == Part.About)
         {
             return;
         }

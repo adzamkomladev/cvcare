@@ -14,7 +14,15 @@ internal sealed record MessagesRequest(
     OutputConfig OutputConfig,
     string Fallbacks);
 
-internal sealed record InputMessage(string Role, string Content);
+internal sealed record InputMessage(string Role, IReadOnlyList<InputBlock> Content);
+
+/// <summary>Words or a picture: each kind fills in its own property.</summary>
+internal sealed record InputBlock(
+    string Type,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Text = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ImageSource? Source = null);
+
+internal sealed record ImageSource(string Type, string MediaType, ReadOnlyMemory<byte> Data);
 
 internal sealed record OutputConfig(string Effort, OutputFormat Format);
 
