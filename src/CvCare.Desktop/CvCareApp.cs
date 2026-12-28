@@ -48,6 +48,7 @@ public sealed partial class CvCareApp : App, IDisposable
         _profile = new ProfilePage(workspace, _toasts, services.Imports, services.Providers, Open, Configure);
         _studio = new StudioPage(workspace, services, _toasts);
         _tailor = new TailorPage(workspace, services, _toasts, _profile, Edit, Open, Configure);
+        workspace.ApplicationDeleted += _tailor.Forget;
         _templates = new TemplatesPage(workspace, services.Paper, _toasts, UseTemplate, OpenDesigner);
         _applications = new ApplicationsPage(workspace, _toasts, Edit, Open, _tailor.Resume,
             _tailor.NewApplication, services.Paper);
@@ -57,7 +58,15 @@ public sealed partial class CvCareApp : App, IDisposable
     protected override async void Started(UiContext ui)
     {
         _window = ui;
-        await _workspace.LoadAsync(CancellationToken.None);
+        await _workspace.LoadAsync(CancellationToken.None, _encrypted ? Ready : null);
+        if (!_loaded)
+        {
+            Ready();
+        }
+    }
+
+    private void Ready()
+    {
         _profile.ShowSaved();
         _settings.Loaded();
         _tailor.Connected(_workspace.Preferences.Connection);
@@ -114,6 +123,7 @@ public sealed partial class CvCareApp : App, IDisposable
     public void Dispose()
     {
         _settings.Dispose();
+        _workspace.ApplicationDeleted -= _tailor.Forget;
         _profile.Stop();
         _tailor.Dispose();
         _workspace.Dispose();
@@ -176,20 +186,6 @@ public sealed partial class CvCareApp : App, IDisposable
     {
         _settings.Configure(provider);
         Go(Section.Settings);
-    }
-
-    [Command]
-    private async void Wear(Appearance appearance)
-    {
-        try
-        {
-            await _workspace.UpdateAsync(p => p with { Appearance = appearance }, CancellationToken.None);
-            Theme = Palette.For(appearance);
-        }
-        catch (StorageException problem)
-        {
-            _toasts.Show(problem.Message, NoticeKind.Error);
-        }
     }
 
     // No toast has an action yet. The command is what makes the window render again as one comes and goes.

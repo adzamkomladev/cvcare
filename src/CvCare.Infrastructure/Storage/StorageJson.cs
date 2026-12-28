@@ -10,7 +10,13 @@ namespace CvCare.Infrastructure.Storage;
 /// <summary>What is on disk: the data, and the version of its shape. A change of shape raises the version and adds a
 /// step that brings the old one up to date.</summary>
 internal sealed record Document<T>(int Version, T Data)
-    where T : class;
+    where T : class
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ApplicationSummary? Listing { get; init; }
+}
+
+internal sealed record ListingHeader(int Version, ApplicationSummary? Listing = null);
 
 /// <summary>An id is a plain string in a file.</summary>
 internal sealed class StringIdConverter<TId> : JsonConverter<TId>
@@ -39,4 +45,6 @@ internal sealed class StringIdConverter<TId> : JsonConverter<TId>
 [JsonSerializable(typeof(Document<CareerProfile>))]
 [JsonSerializable(typeof(Document<JobApplication>))]
 [JsonSerializable(typeof(Document<Preferences>))]
+[JsonSerializable(typeof(Document<BackupContents>))]
+[JsonSerializable(typeof(ListingHeader))]
 internal sealed partial class StorageJson : JsonSerializerContext;

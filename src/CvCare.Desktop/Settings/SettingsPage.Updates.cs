@@ -8,7 +8,11 @@ public sealed partial class SettingsPage
     internal UpdateCenter Updates { get; } = new(services.Updates);
     private bool _savingUpdates;
 
-    public void Dispose() => Updates.Dispose();
+    public void Dispose()
+    {
+        _lookup?.Cancel();
+        Updates.Dispose();
+    }
 
     private void UpdateSettings()
     {

@@ -14,8 +14,6 @@ public sealed record Picture
 
     public ReadOnlyMemory<byte> Data { get; }
 
-    public string DataUri => $"data:{MediaType};base64,{Convert.ToBase64String(Data.Span)}";
-
     /// <summary>The picture in these bytes, or why it can't be used. Goes by what is in the file, not its name.</summary>
     public static PictureResult From(ReadOnlyMemory<byte> data)
     {

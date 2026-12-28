@@ -8,6 +8,11 @@ using CvCare.Infrastructure.Paper;
 using PaperBench;
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+if (args is ["workloads"])
+{
+    return await Workloads.RunAsync();
+}
+
 if (args is ["fonts", string proof])
 {
     return await FontProof.RunAsync(proof);

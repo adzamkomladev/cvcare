@@ -18,6 +18,8 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
     private JobApplicationId? _application;
     private bool _design;
     private bool _showPage;
+    private bool _newPreview;
+    private int _previewRevision;
     private bool _reset;
     private bool _saving;
     private int _revision;
@@ -25,7 +27,7 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
     public bool Changed { get; private set; }
     public bool EditingJob => _application is not null;
 
-    private JobApplication? Application => workspace.Applications.FirstOrDefault(job => job.Id == _application);
+    private JobApplication? Application => workspace.History.Find(_application);
 
     public void Open(JobApplication? job = null)
     {
@@ -43,7 +45,7 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
 
         _color.Value = _form.Style.Accent;
         _revision++;
-        _preview.Show(_form.Read());
+        _newPreview = true;
     }
 
     protected override bool Wide => true;
@@ -76,6 +78,7 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
 
                 if (!compact || _showPage)
                 {
+                    RefreshPreview();
                     Desk(compact);
                 }
             }
@@ -101,7 +104,25 @@ public sealed partial class StudioPage(Workspace workspace, DesktopServices serv
     {
         _revision++;
         Changed = true;
-        _preview.Update(_form.Read());
+    }
+
+    private void RefreshPreview()
+    {
+        if (_previewRevision == _revision)
+        {
+            return;
+        }
+
+        _previewRevision = _revision;
+        if (_newPreview)
+        {
+            _newPreview = false;
+            _preview.Show(_form.Read());
+        }
+        else
+        {
+            _preview.Update(_form.Read());
+        }
     }
 
     [Command]

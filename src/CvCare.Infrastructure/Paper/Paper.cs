@@ -32,7 +32,13 @@ public sealed class Paper : IPaper
                 throw new StorageException(warning);
             }
 
-            using (FileStream file = File.Create(draft))
+            FileStreamOptions options = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
+            if (!OperatingSystem.IsWindows())
+            {
+                options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            }
+
+            using (FileStream file = new(draft, options))
             {
                 PdfWriter.Write(plan, _faces, file, cancellation);
             }

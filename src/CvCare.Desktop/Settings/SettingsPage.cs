@@ -88,7 +88,7 @@ public sealed partial class SettingsPage(
         Connection selected = _drafts.GetValueOrDefault(provider) ?? workspace.Preferences.ForProvider(provider);
         _model.Value = selected.Model;
         _endpoint.Value = selected.Endpoint;
-        Endpoint();
+        RefreshCredentials();
         RefreshProviders();
     }
 

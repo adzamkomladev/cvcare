@@ -15,6 +15,21 @@ public sealed class SettingsTests : IDisposable
     public void Dispose() => _folder.Dispose();
 
     [Fact]
+    public async Task A_legacy_workspace_warns_until_encryption_finishes()
+    {
+        await new ProfileStore(_folder.Data).SaveAsync(Sample.Profile, Token);
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        DocumentCipher cipher = new(new FakeKeys(Convert.ToBase64String(new byte[32])));
+        using HeadlessHost host = _folder.Open(fonts, providers: _providers, cipher: cipher);
+        host.WaitFor(() => host.FindAll("Unencrypted files · CV Care v" + BuildInfo.Version).Count > 0);
+        Click(host, "Settings", Role.Tab);
+        Click(host, "Encrypt existing files");
+        host.WaitFor(() => host.FindAll("Encrypted · CV Care v" + BuildInfo.Version).Count > 0);
+        Assert.True(DocumentCipher.Encrypted(await File.ReadAllBytesAsync(_folder.Data.ProfileFile, Token)));
+        Assert.Empty(host.FindAll("Encrypt existing files"));
+    }
+
+    [Fact]
     public void The_sidebar_and_settings_identify_the_running_build_and_sample_data()
     {
         using FontLibrary? fonts = FontLibrary.CreateDefault();
@@ -90,6 +105,23 @@ public sealed class SettingsTests : IDisposable
         Click(host, "Sign out");
         Assert.False(_providers.HasSavedSession);
         Assert.Empty(host.Check());
+    }
+
+    [Fact]
+    public void Endpoint_edits_wait_for_a_pause_and_query_credentials_off_the_editor_thread()
+    {
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = _folder.Open(fonts, providers: _providers);
+        Click(host, "Settings", Role.Tab);
+        ProviderMenu(host, "Ollama");
+        host.WaitFor(() => !_providers.Lookups.IsEmpty);
+        _providers.Lookups.Clear();
+        Click(host, "API base URL", Role.TextField);
+        host.Key(Keys.A, KeyModifiers.Ctrl);
+        host.Type("https://example.test");
+        host.Type("/v1");
+        host.WaitFor(() => !_providers.Lookups.IsEmpty);
+        Assert.NotEqual(Environment.CurrentManagedThreadId, Assert.Single(_providers.Lookups));
     }
 
     [Fact]

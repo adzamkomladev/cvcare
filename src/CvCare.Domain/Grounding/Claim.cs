@@ -25,6 +25,8 @@ public sealed record EvidenceFromElsewhere(string FactText) : ClaimIssue;
 
 public sealed record UnsupportedNumber(string Number) : ClaimIssue;
 
+public sealed record ChangedMeaning : ClaimIssue;
+
 public sealed record UnsupportedTerm(string Term) : ClaimIssue;
 
 public sealed record InflatedOwnership(string Verb) : ClaimIssue;
@@ -47,6 +49,7 @@ public static class ClaimIssueText
             UnknownFact(var id) => $"It cites \"{id}\", which isn't in the profile.",
             EvidenceFromElsewhere(var text) => $"It cites something done elsewhere: \"{text}\".",
             UnsupportedNumber(var number) => $"\"{number}\" isn't in the evidence it cites.",
+            ChangedMeaning => "Keep the original measurement, direction, attribution and qualifications.",
             UnsupportedTerm(var term) => $"\"{term}\" isn't in the evidence it cites.",
             InflatedOwnership(var verb) => $"\"{verb}\" claims more responsibility than the evidence does.",
             DeniedByEvidence(var text) => $"Its evidence says that this isn't so: \"{text}\".",

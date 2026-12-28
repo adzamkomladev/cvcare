@@ -11,8 +11,8 @@ public sealed partial class TailorPage
     private readonly TextEditor _company = new();
 
     private bool HasAdvert => !string.IsNullOrWhiteSpace(_advert.Value) && _advert.Value.Length <= AdvertLimit;
-    private bool HasInput => _url.Value.Length + _advert.Value.Length + _title.Value.Length + _company.Value.Length > 0;
-    private bool Ready => HasAdvert && _ai.Connection.Valid;
+    private bool HasInput => _pending.Count > 0 || _url.Value.Length + _advert.Value.Length + _title.Value.Length + _company.Value.Length > 0;
+    private bool Ready => HasAdvert && _ai.Connection.Valid && _pending.Count == 0;
 
     private void Start()
     {
@@ -52,6 +52,7 @@ public sealed partial class TailorPage
                         PictureButton();
                     }
 
+                    PictureReview();
                     JobLink();
                     Description();
                     JobDetails();
@@ -114,6 +115,7 @@ public sealed partial class TailorPage
 
     private void Clear()
     {
+        _pending.Clear();
         _url.Value = _advert.Value = _title.Value = _company.Value = "";
         (_template, _retrieved) = (null, null);
         _ai.Use(workspace.Preferences.Connection);

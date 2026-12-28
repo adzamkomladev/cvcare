@@ -9,6 +9,7 @@ permissions:
   contents: read
 
 env:
+  CvCareAudit: 'true'
   VERSION: 1.1.${{ github.run_number }}
   DOTNET_NOLOGO: '1'
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
@@ -20,9 +21,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { rid: win-x64, runner: windows-2025 }
-          - { rid: osx-arm64, runner: macos-26 }
-          - { rid: osx-x64, runner: macos-26-intel }
+          - rid: win-x64
+            runner: ${{ github.ref == 'refs/heads/main' && vars.CVCARE_WINDOWS_RUNNER || 'windows-2025' }}
+          - rid: osx-arm64
+            runner: ${{ github.ref == 'refs/heads/main' && vars.CVCARE_MAC_ARM_RUNNER || 'macos-26' }}
+          - rid: osx-x64
+            runner: ${{ github.ref == 'refs/heads/main' && vars.CVCARE_MAC_INTEL_RUNNER || 'macos-26-intel' }}
           - { rid: linux-x64, runner: ubuntu-24.04 }
           - { rid: linux-arm64, runner: ubuntu-24.04-arm }
     runs-on: ${{ matrix.runner }}
@@ -42,6 +46,10 @@ jobs:
       - run: dotnet build
       - run: dotnet test --no-build
       - run: dotnet run eng/installer.cs -- ${{ env.VERSION }}
+        env:
+          CVCARE_WINDOWS_CERT: ${{ github.ref == 'refs/heads/main' && vars.CVCARE_WINDOWS_CERT || '' }}
+          CVCARE_MAC_IDENTITY: ${{ github.ref == 'refs/heads/main' && vars.CVCARE_MAC_IDENTITY || '' }}
+          CVCARE_NOTARY_PROFILE: ${{ github.ref == 'refs/heads/main' && vars.CVCARE_NOTARY_PROFILE || '' }}
       - run: dotnet run eng/test-installer.cs -- ${{ env.VERSION }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -95,7 +103,8 @@ jobs:
             Install this version to get in-app notifications for future releases.
             You can check manually or turn off automatic checks in **Settings → App updates**.
 
-            The MSI has no publisher signature. The Mac app is ad hoc signed and has no Apple notarization.
+            ${{ vars.CVCARE_WINDOWS_CERT && 'The MSI is publisher signed.' || 'The MSI has no publisher signature.' }}
+            ${{ vars.CVCARE_MAC_IDENTITY && 'The Mac disk image is signed and notarized.' || 'The Mac app is ad hoc signed and has no Apple notarization.' }}
             Windows or macOS may warn or block launch. Each matching `.sha256` is a checksum.
             [Installation instructions](${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/README.md#install)
         run: >-

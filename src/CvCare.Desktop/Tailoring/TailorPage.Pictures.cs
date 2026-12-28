@@ -1,6 +1,5 @@
 using CvCare.Application.Ai;
 using CvCare.Application.Import;
-using CvCare.Application.Ports;
 using CvCare.Desktop.Look;
 
 namespace CvCare.Desktop.Tailoring;
@@ -9,6 +8,7 @@ namespace CvCare.Desktop.Tailoring;
 public sealed partial class TailorPage
 {
     private static readonly FileFilter[] PictureFiles = [new("Pictures", "png;jpg;jpeg;webp;gif")];
+    private readonly List<(Picture Picture, string Name)> _pending = [];
 
     private void PictureButton() =>
         Button(Symbols.Image, "Add screenshots", PickPicturesCommand, ButtonKind.Ghost).Disabled(Fetching)
@@ -67,33 +67,105 @@ public sealed partial class TailorPage
     {
         if (ClipboardImage() is { } bytes && CanReadPictures())
         {
-            Retrieve(token => Picture.From(bytes) switch
+            switch (Picture.From(bytes))
             {
-                Picture picture => AdvertPictures.ReadAsync([picture], services.Providers.Connect(_ai.Connection), token),
-                PictureProblem problem => Task.FromResult<ReadResult>(new ReadFailure(problem.Message)),
-            });
+                case Picture picture:
+                    _pending.Clear();
+                    _pending.Add((picture, "Clipboard image"));
+                    break;
+                case PictureProblem problem:
+                    _linkError = problem.Message;
+                    break;
+            }
         }
     }
 
-    private void ReadPictures(string[] paths)
+    private async void ReadPictures(string[] paths)
     {
-        Connection connection = _ai.Connection;
-        Retrieve(async token =>
+        using CancellationTokenSource fetch = new();
+        _fetch = fetch;
+        _linkError = null;
+        _pending.Clear();
+        try
         {
-            List<Picture> pictures = [];
-            foreach (string path in paths.Take(AdvertPictures.Most + 1))
+            List<(Picture, string)> pictures = [];
+            if (paths.Length > AdvertPictures.Most)
             {
-                switch (await services.Pictures.ReadAsync(path, token))
+                _linkError = "Choose up to eight screenshots.";
+                return;
+            }
+
+            int remaining = AdvertPictures.MaxBytes;
+            foreach (string path in paths)
+            {
+                switch (await services.Pictures.ReadAsync(path, fetch.Token))
                 {
                     case Picture picture:
-                        pictures.Add(picture);
+                        remaining -= picture.Data.Length;
+                        if (remaining < 0)
+                        {
+                            _linkError = "Choose screenshots totalling up to 30 MB.";
+                            return;
+                        }
+
+                        pictures.Add((picture, Path.GetFileName(path)));
                         break;
                     case PictureProblem problem:
-                        return new ReadFailure(problem.Message);
+                        _linkError = problem.Message;
+                        return;
                 }
             }
 
-            return await AdvertPictures.ReadAsync(pictures, services.Providers.Connect(connection), token);
-        });
+            fetch.Token.ThrowIfCancellationRequested();
+            _pending.AddRange(pictures);
+        }
+        catch (OperationCanceledException) when (fetch.IsCancellationRequested)
+        {
+            // No pictures have been sent.
+        }
+        finally
+        {
+            _fetch = null;
+        }
+    }
+
+    private void PictureReview()
+    {
+        if (_pending.Count == 0)
+        {
+            return;
+        }
+
+        Connection connection = _ai.Connection;
+        string destination = connection.Custom ? connection.Endpoint : connection.Provider.ToString();
+        Text($"Review screenshots for {destination}").Bold().Wrap();
+        Text("The entire image will be sent. Remove any pictures containing private details.").Small().Muted().Wrap();
+        foreach (var (index, item) in _pending.Index())
+        {
+            using (Row(id: index).Gap(8).ItemsCenter())
+            {
+                Text($"{item.Name} · {item.Picture.Data.Length:N0} bytes").Small().Wrap().Grow();
+                Button("Remove", RemovePictureCommand(index), ButtonKind.Link);
+            }
+        }
+
+        Button("Send screenshots", SendPicturesCommand).Disabled(_ai.Offline || !connection.Valid || Fetching);
+    }
+
+    [Command]
+    private void RemovePicture(int index) => _pending.RemoveAt(index);
+
+    [Command]
+    private void SendPictures()
+    {
+        if (_pending.Count == 0 || !CanReadPictures())
+        {
+            return;
+        }
+
+        Picture[] pictures = [.. _pending.Select(item => item.Picture)];
+        _pending.Clear();
+        Connection connection = _ai.Connection;
+        Retrieve(token => AdvertPictures.ReadAsync(pictures, services.Providers.Connect(connection), token));
     }
 }

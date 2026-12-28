@@ -1,7 +1,6 @@
 using CvCare.Application.Ai;
 using CvCare.Domain.Common;
 using CvCare.Domain.Evidence;
-using CvCare.Domain.Grounding;
 using CvCare.Domain.Jobs;
 using CvCare.Domain.Profiles;
 using CvCare.Domain.Tailoring;
@@ -64,9 +63,9 @@ public static class OfflineTailor
 
             Requirement requirement = new(new RequirementId($"q{matches.Count + 1}"), line, line, words,
                 Optional(line) ? Importance.NiceToHave : Importance.MustHave);
-            Citation[] evidence = [.. index.Find(words).Where(cited => !Denial.In(cited.Text))];
+            (Citation[] evidence, bool exact) = index.Match(line, words);
             Coverage coverage = evidence.Length == 0 ? Coverage.None
-                : evidence.Any(cited => JobTerms.Contains(cited.Text, line)) ? Coverage.Strong : Coverage.Partial;
+                : exact ? Coverage.Strong : Coverage.Partial;
             matches.Add(new RequirementMatch(requirement, coverage, evidence));
         }
 

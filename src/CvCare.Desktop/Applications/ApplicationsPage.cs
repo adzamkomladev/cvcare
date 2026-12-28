@@ -42,11 +42,11 @@ public sealed partial class ApplicationsPage(
                 StayCommand,
                 kind: ButtonKind.Destructive);
         }
-        else if (Find(_doomedId) is { } doomed)
+        else if (_doomedId is { } id && workspace.Applications.FirstOrDefault(job => job.Id == id) is { } doomed)
         {
             Confirm(
                 "Delete this application?",
-                Format($"The CV made for {doomed.Brief.Title} goes with it. This can't be undone."),
+                Format($"Delete the CV for {doomed.Title} and close its linked tailoring result, including unsaved edits? This can't be undone."),
                 "Delete",
                 DeleteCommand,
                 CancelDeleteCommand,
@@ -54,8 +54,7 @@ public sealed partial class ApplicationsPage(
         }
     }
 
-    private JobApplication? Find(JobApplicationId? id) =>
-        id is null ? null : workspace.Applications.FirstOrDefault(application => application.Id == id);
+    private JobApplication? Find(JobApplicationId? id) => workspace.History.Find(id);
 
     private void Revise(string? requirement)
     {

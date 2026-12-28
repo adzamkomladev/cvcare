@@ -42,7 +42,8 @@ internal sealed partial class ModelChoice(Workspace workspace, Action<Provider> 
     /// <summary>The same choice for another CV, which can then change by itself.</summary>
     public ModelChoice Copy()
     {
-        ModelChoice copy = new(workspace, configure) { Options = Options };
+        ModelChoice copy = new(workspace, configure) { Options = Options, _excludeSummary = _excludeSummary };
+        copy._excluded.UnionWith(_excluded);
         copy.Use(Connection);
         return copy;
     }
@@ -77,6 +78,7 @@ internal sealed partial class ModelChoice(Workspace workspace, Action<Provider> 
             }
         }
 
+        Sharing();
         Writing();
     }
 

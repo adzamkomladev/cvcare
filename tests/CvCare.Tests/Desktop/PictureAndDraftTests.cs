@@ -25,6 +25,9 @@ public sealed class PictureAndDraftTests : IDisposable
         host.Press("Tailor a CV", Role.Tab);
 
         host.DropFiles(600, 400, [path]);
+        host.WaitFor(() => host.FindAll("Send screenshots").Count > 0);
+        Assert.Empty(model.Requests);
+        host.Press("Send screenshots");
         host.WaitFor(() => host.Find("Job advert", Role.TextField).Value?.Length > 0);
 
         Assert.StartsWith("Platform engineer", host.Find("Job advert", Role.TextField).Value, StringComparison.Ordinal);
@@ -47,6 +50,8 @@ public sealed class PictureAndDraftTests : IDisposable
         host.Click("Job advert", Role.TextField);
         host.Type("Mine");
         host.DropFiles(600, 400, [path]);
+        host.WaitFor(() => host.FindAll("Send screenshots").Count > 0);
+        host.Click("Send screenshots", Role.Button);
         host.Click("Job advert", Role.TextField);
         host.Key(Keys.A, KeyModifiers.Ctrl);
         host.Key(Keys.Delete);
@@ -70,6 +75,8 @@ public sealed class PictureAndDraftTests : IDisposable
         host.ContextClick("Job advert", Role.TextField);
         host.Settle();
         host.Click("Paste", Role.MenuItem);
+        host.WaitFor(() => host.FindAll("Send screenshots").Count > 0);
+        host.Press("Send screenshots");
 
         host.WaitFor(() => host.Find("Job advert", Role.TextField).Value?.Length > 0);
     }

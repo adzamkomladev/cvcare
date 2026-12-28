@@ -47,24 +47,24 @@ internal static partial class Quantities
     };
 
     /// <summary>Each number, as written and as compared.</summary>
-    public static IEnumerable<(string Written, string Value)> In(string text)
+    public static IEnumerable<(string Written, string Value, int Index)> In(string text)
     {
         foreach (Match scale in BareScalePattern().Matches(text))
         {
-            yield return (scale.Value, scale.Value.ToLowerInvariant());
+            yield return (scale.Value, scale.Value.ToLowerInvariant(), scale.Index);
         }
 
         foreach (Match match in NumberPattern().Matches(text))
         {
             string value = ValueOf(match.Groups["digits"].Value, match.Groups["unit"].Value);
-            yield return (match.Value.Trim(), match.Groups["currency"].Value + value);
+            yield return (match.Value.Trim(), match.Groups["currency"].Value + value, match.Index);
         }
 
         foreach (Match match in LetterWordPattern().Matches(text))
         {
             if (NumberWords.TryGetValue(match.Value, out string? value))
             {
-                yield return (match.Value, value);
+                yield return (match.Value, value, match.Index);
             }
         }
     }

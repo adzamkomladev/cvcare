@@ -10,6 +10,28 @@ namespace CvCare.Tests.Application;
 
 public sealed class MatchingTests
 {
+    [Fact]
+    public void Shared_terms_do_not_repeat_phrase_preparation_for_each_citation()
+    {
+        CareerProfile profile = Sample.Profile with
+        {
+            Roles = [Sample.Acme with
+            {
+                Achievements = [.. Enumerable.Range(1, 50).Select(i =>
+                    new Achievement(new FactId($"t{i}"), $"Maintained Kubernetes service {i} in production"))],
+            }],
+            Skills = [],
+        };
+        JobPosting job = new(string.Join('\n', Enumerable.Range(1, 30).Select(i => $"Kubernetes deployment for product {i}")));
+        CancellationToken token = TestContext.Current.CancellationToken;
+        OfflineTailor.Tailor(profile, job, token);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        TailoringResult result = OfflineTailor.Tailor(profile, job, token);
+        long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True(result is TailoredJob tailored && tailored.Cv.Matches.Sum(m => m.Evidence.Count) == 1500);
+        Assert.True(bytes < 2_000_000, $"Allocated {bytes} bytes.");
+    }
+
     [Theory]
     [InlineData("Go and Kubernetes experience")]
     [InlineData("Services on kubernetes")]

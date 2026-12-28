@@ -51,6 +51,25 @@ public sealed class PictureRequestTests
         Assert.Equal("input_text", content[1].GetProperty("type").GetString());
     }
 
+    [Theory]
+    [InlineData(3072)]
+    [InlineData(6151)]
+    public void Picture_chunks_preserve_binary_data_and_text_order(int length)
+    {
+        byte[] bytes = new byte[length];
+        new Random(53).NextBytes(bytes);
+        SamplePicture.Header().CopyTo(bytes, 0);
+        Assert.True(Picture.From(bytes) is Picture);
+        if (Picture.From(bytes) is Picture picture)
+        {
+            var content = MessageContent.Of(Request with { Pictures = [picture, SamplePicture.Png()] });
+            byte[] json = JsonSerializer.SerializeToUtf8Bytes(new Input("user", content), ResponseJson.Default.Input);
+            JsonElement parts = JsonElement.Parse(json).GetProperty("content");
+            Assert.Equal($"data:image/png;base64,{Convert.ToBase64String(bytes)}", parts[0].GetProperty("image_url").GetString());
+            Assert.Equal("input_text", parts[2].GetProperty("type").GetString());
+        }
+    }
+
     private static async Task<JsonElement> SentAsync(Func<HttpClient, ILanguageModel> connect)
     {
         FakeAnthropic server = new(() => FakeAnthropic.Stream("{}"));

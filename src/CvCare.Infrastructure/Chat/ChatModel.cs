@@ -8,7 +8,7 @@ namespace CvCare.Infrastructure.Chat;
 /// <summary>Each stage gets an independent chat with its own closed response schema.</summary>
 public sealed class ChatModel(IChatClient client, string model) : ILanguageModel
 {
-    private static List<AIContent> Content(ModelRequest request) =>
+    internal static List<AIContent> Content(ModelRequest request) =>
     [
         .. request.Pictures.Select(picture => new DataContent(picture.Data, picture.MediaType)),
         new TextContent(request.Input),

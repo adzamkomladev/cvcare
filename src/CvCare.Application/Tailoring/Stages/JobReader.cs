@@ -5,16 +5,28 @@ using CvCare.Domain.Jobs;
 namespace CvCare.Application.Tailoring.Stages;
 
 /// <summary>Stage 1: what does the advert ask for? Keeps only requirements the advert really contains.</summary>
-internal sealed class JobReader(StageRunner runner)
+internal sealed class JobReader(StageRunner runner, AdvertAnalysis? analysis)
 {
     public async Task<StageResult<JobBrief>> ReadAsync(JobPosting posting, CancellationToken cancellation)
     {
+        cancellation.ThrowIfCancellationRequested();
+        if (analysis?.Find(posting, runner.Options.Effort) is { } cached)
+        {
+            return new StageOutput<JobBrief>(cached);
+        }
+
         PromptInput input = new PromptInput().Section("job_advert", posting.Text);
-        return await runner.RunAsync(Stage.ReadJob, input, cancellation) switch
+        StageResult<JobBrief> result = await runner.RunAsync(Stage.ReadJob, input, cancellation) switch
         {
             StageOutput<ReadJobAnswer>(var answer) => ToBrief(posting, answer),
             AiFailure failure => failure,
         };
+        if (result is StageOutput<JobBrief>(var brief))
+        {
+            analysis?.Remember(posting, runner.Options.Effort, brief);
+        }
+
+        return result;
     }
 
     private static StageResult<JobBrief> ToBrief(JobPosting posting, ReadJobAnswer answer)

@@ -1,6 +1,5 @@
 using CvCare.Application.Ports;
 using CvCare.Desktop.Look;
-using CvCare.Domain.Applications;
 
 namespace CvCare.Desktop;
 
@@ -98,14 +97,30 @@ public sealed partial class CvCareApp
     };
 
     [Command]
+    private async void Wear(Appearance appearance)
+    {
+        try
+        {
+            await _workspace.UpdateAsync(p => p with { Appearance = appearance }, CancellationToken.None);
+            Theme = Palette.For(appearance);
+        }
+        catch (StorageException problem)
+        {
+            _toasts.Show(problem.Message, NoticeKind.Error);
+        }
+    }
+
+    [Command]
     private void Find()
     {
         _finds =
         [
             .. Enum.GetValues<Section>().Select(section =>
                 new PaletteCommand<Command>(NameOf(section), OpenCommand(section), "Go to", Icon: IconOf(section))),
+            .. _workspace.HistoryLoading ? new[] { new PaletteCommand<Command>(
+                "Opening saved applications", OpenCommand(Section.Applications), "Applications") } : [],
             .. _workspace.Applications.Select(job => new PaletteCommand<Command>(
-                job.Brief.Title, OpenJobCommand(job), job.Brief.Company, Icon: Symbols.Briefcase, Keywords: "application job")),
+                job.Title, OpenJobCommand(job), job.Company, Icon: Symbols.Briefcase, Keywords: "application job")),
             .. Enum.GetValues<Appearance>().Select(appearance => new PaletteCommand<Command>(
                 $"{appearance} theme", WearCommand(appearance), "Theme", Icon: IconOf(appearance), Keywords: "appearance colour mode")),
         ];
@@ -116,7 +131,7 @@ public sealed partial class CvCareApp
     private void Close() => _palette.Close();
 
     [Command]
-    private void OpenJob(JobApplication job)
+    private void OpenJob(ApplicationSummary job)
     {
         Go(Section.Applications);
         _applications.Visit(job);

@@ -8,6 +8,15 @@ namespace CvCare.Tests.Domain;
 
 public sealed class ClaimCheckerTests
 {
+    [Fact]
+    public void A_reordered_pair_keeps_its_own_percentages()
+    {
+        Achievement fact = Sample.Migration with { Text = "Reduced latency by 20% and costs by 5%." };
+        var profile = Sample.Profile with { Roles = [Sample.Acme with { Achievements = [fact] }] };
+        ClaimChecker checker = new(FactBook.From(profile), []);
+        Assert.True(checker.Check(new Claim("Reduced costs by 5% and latency by 20%.", [fact.Id])) is Supported);
+    }
+
     private readonly ClaimChecker _checker = new(FactBook.From(Sample.Profile), Sample.Requirements);
 
     [Theory]

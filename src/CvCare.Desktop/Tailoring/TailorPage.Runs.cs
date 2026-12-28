@@ -72,7 +72,7 @@ public sealed partial class TailorPage
         if (!run.Busy && !run.Saving && !run.Storing && run.Ai.Connection.Valid)
         {
             run.Queued = true;
-            run.Career = workspace.Profile;
+            run.Career = run.Ai.SelectedProfile(workspace.Profile);
             run.Problem = null;
             run.Step = TailoringStep.ReadingAdvert;
             Next();
@@ -101,7 +101,7 @@ public sealed partial class TailorPage
             // The steps come from whichever thread the work is on; Post brings them to this one.
             TailoringResult result = connection.Provider == Provider.Offline
                 ? await Task.Run(() => OfflineTailor.Tailor(career, run.Posting, work.Token), work.Token)
-                : await new CvTailor(services.Providers.Connect(connection), run.Options).TailorAsync(
+                : await new CvTailor(services.Providers.Connect(connection), run.Options, run.AnalysisFor(connection)).TailorAsync(
                     career, run.Posting, step => Post(StepCommand(run, step)), work.Token);
             work.Token.ThrowIfCancellationRequested();
             Finish(run, result);

@@ -12,6 +12,7 @@ public sealed partial class SettingsPage
     private bool _deleting;
     private ApiKeySource _source;
     private bool _canSave;
+    private CancellationTokenSource? _lookup;
     private static string Keyring => OperatingSystem.IsWindows() ? "Windows Credential Manager" : "the system keyring";
 
     private void Credentials()
@@ -66,27 +67,67 @@ public sealed partial class SettingsPage
     }
 
     [Command]
-    private void Endpoint()
+    private void Endpoint() => RefreshCredentials(defer: true);
+
+    private async void RefreshCredentials(bool defer = false)
     {
+        _lookup?.Cancel();
+        using CancellationTokenSource lookup = new();
+        _lookup = lookup;
+        Connection connection = Draft;
         _key.Value = "";
         _revealed = _deleting = _canSave = false;
         _source = ApiKeySource.None;
         try
         {
-            if (_choice == Provider.ChatGPT)
+            if (connection.Provider == Provider.ChatGPT)
             {
-                _session = services.Providers.Account?.HasSavedSession == true;
+                _session = false;
+                bool saved = await Task.Run(() => services.Providers.Account?.HasSavedSession == true, lookup.Token);
+                if (!lookup.IsCancellationRequested)
+                {
+                    _session = saved;
+                }
             }
-            else if (_choice != Provider.Offline)
+            else if (connection.Provider != Provider.Offline)
             {
-                IApiKeyStore keys = services.Providers.Keys(Draft);
+                IApiKeyStore keys = services.Providers.Keys(connection);
                 _canSave = keys.CanSave;
-                _source = keys.Source;
+                if (connection.Custom && (!Uri.TryCreate(connection.Endpoint, UriKind.Absolute, out Uri? uri)
+                    || !Connection.AllowedEndpoint(uri)))
+                {
+                    return;
+                }
+
+                if (defer)
+                {
+                    await Task.Delay(300, lookup.Token);
+                }
+
+                ApiKeySource source = await Task.Run(() => keys.Source, lookup.Token);
+                if (!lookup.IsCancellationRequested)
+                {
+                    _source = source;
+                }
             }
+        }
+        catch (OperationCanceledException) when (lookup.IsCancellationRequested)
+        {
+            // The destination changed while this lookup was pending.
         }
         catch (StorageException error)
         {
-            toasts.Show(error.Message, NoticeKind.Error);
+            if (!lookup.IsCancellationRequested)
+            {
+                toasts.Show(error.Message, NoticeKind.Error);
+            }
+        }
+        finally
+        {
+            if (_lookup == lookup)
+            {
+                _lookup = null;
+            }
         }
     }
 
@@ -112,7 +153,7 @@ public sealed partial class SettingsPage
         try
         {
             services.Providers.Keys(Draft).Save(_key.Value.Trim());
-            Endpoint();
+            RefreshCredentials();
             return true;
         }
         catch (StorageException error)
@@ -135,7 +176,7 @@ public sealed partial class SettingsPage
         try
         {
             services.Providers.Keys(Draft).Delete();
-            Endpoint();
+            RefreshCredentials();
             toasts.Show("API key removed", NoticeKind.Success);
         }
         catch (StorageException error)

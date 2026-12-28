@@ -1,3 +1,4 @@
+using CvCare.Application.Ports;
 using CvCare.Desktop.Components;
 using CvCare.Desktop.Look;
 using CvCare.Domain.Applications;
@@ -26,6 +27,12 @@ public sealed partial class ApplicationsPage
 
         using (Body("applications", gap: 20))
         {
+            if (workspace.HistoryLoading)
+            {
+                Spinner(label: "Opening saved applications");
+                return;
+            }
+
             foreach (string problem in workspace.ApplicationProblems)
             {
                 Banner(NoticeKind.Warning, problem).Id(problem);
@@ -46,7 +53,7 @@ public sealed partial class ApplicationsPage
             using (Column(id: "list", role: Role.List, label: "Applications").Gap(10))
             {
                 bool any = false;
-                foreach (JobApplication application in workspace.Applications.Where(IsShown))
+                foreach (ApplicationSummary application in workspace.Applications.Where(IsShown))
                 {
                     any = true;
                     Application(application);
@@ -81,26 +88,26 @@ public sealed partial class ApplicationsPage
         }
     }
 
-    private void Application(JobApplication application)
+    private void Application(ApplicationSummary application)
     {
         string id = application.Id.Value;
-        string title = application.Brief.Title;
+        string title = application.Title;
         using (Row(id: id, role: Role.ListItem).Gap(4).ItemsCenter().PadEnd(8).Radius(Colors.CardRadius)
             .Fill(Colors.Surface).Border(1, Colors.Border).HoverFill(Colors.Well))
         {
             using (Row(role: Role.Button, label: $"Open the CV for {title}").OnClick(OpenCommand(id)).Grow().MinWidth(0)
                 .Gap(16).ItemsCenter().PadX(12).PadY(14).Radius(Colors.CardRadius))
             {
-                CurrentUi.Score(application.Cv.Score, Rings.Small);
+                CurrentUi.Score(application.Score, Rings.Small);
                 using (Column().Grow().MinWidth(0).Gap(2))
                 {
                     Text(title).Bold().Ellipsis();
-                    Text(application.Brief.Company).Small().Muted().Ellipsis();
+                    Text(application.Company).Small().Muted().Ellipsis();
                 }
 
                 if (application.Layout is { } layout && !Below(1080))
                 {
-                    Text(layout.Name).Small().Muted().MaxWidth(128).Ellipsis();
+                    Text(layout).Small().Muted().MaxWidth(128).Ellipsis();
                 }
 
                 if (!Below(Tight))
@@ -115,12 +122,12 @@ public sealed partial class ApplicationsPage
         }
     }
 
-    private bool IsShown(JobApplication application)
+    private bool IsShown(ApplicationSummary application)
     {
         string sought = _search.Value.Trim();
         return (_filter is null || application.Status == _filter)
-            && (application.Brief.Title.Contains(sought, StringComparison.CurrentCultureIgnoreCase)
-                || application.Brief.Company.Contains(sought, StringComparison.CurrentCultureIgnoreCase));
+            && (application.Title.Contains(sought, StringComparison.CurrentCultureIgnoreCase)
+                || application.Company.Contains(sought, StringComparison.CurrentCultureIgnoreCase));
     }
 
     [Command]

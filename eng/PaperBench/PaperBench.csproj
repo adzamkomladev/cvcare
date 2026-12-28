@@ -7,5 +7,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/CvCare.Infrastructure/CvCare.Infrastructure.csproj" />
     <Compile Include="../../tests/CvCare.Tests/Support/Sample.cs" Link="Sample.cs" />
+    <Compile Include="../../tests/CvCare.Tests/Support/SamplePicture.cs" Link="SamplePicture.cs" />
   </ItemGroup>
 </Project>

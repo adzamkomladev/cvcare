@@ -1,6 +1,7 @@
 #!/usr/bin/env dotnet
 #:include installer/Payload.cs
 #:include installer/Tool.cs
+#:include installer/Signing.cs
 #:include installer/UnixPackages.cs
 
 // From the solution root: dotnet run eng/installer.cs -- 1.0.0
@@ -45,11 +46,13 @@ Directory.SetCurrentDirectory(Path.GetFullPath(Path.Combine(
 string output = Path.GetFullPath("artifacts/installer");
 string publish = Path.Combine(output, "publish");
 string prefix = Path.Combine(output, $"CvCare-{version}-{rid}");
-Tool.Run("dotnet", "publish", "src/CvCare.Desktop", "-c", "Release", "-r", rid, $"-p:Version={version}", "-o", publish);
+Tool.Run("dotnet", "publish", "src/CvCare.Desktop", "-c", "Release", "-r", rid, $"-p:Version={version}",
+    $"-p:CvCareSigned={Signing.Enabled}", "-o", publish);
 Notices(publish, rid);
 if (OperatingSystem.IsWindows())
 {
     string msi = prefix + ".msi";
+    Signing.Windows(Path.Combine(publish, "CvCare.exe"));
     Tool.Run("dotnet", "tool", "restore");
     // Private fonts have version numbers but no PE language. Package them as language neutral.
     Tool.Run("dotnet", "tool", "run", "wix", "--", "build", "eng/installer/CvCare.wxs", "-arch", "x64", "-sw1101",
@@ -57,6 +60,7 @@ if (OperatingSystem.IsWindows())
         "-o", msi);
     // ICE91 warns about per-user paths in machine installations. This MSI only installs for the current user.
     Tool.Run("dotnet", "tool", "run", "wix", "--", "msi", "validate", msi, "-sice", "ICE91");
+    Signing.Windows(msi);
     Checksum(msi);
 }
 else
