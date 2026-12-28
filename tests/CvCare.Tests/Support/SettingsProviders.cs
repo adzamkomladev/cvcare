@@ -6,6 +6,7 @@ namespace CvCare.Tests.Support;
 /// <summary>Only record the destination, never the value typed into the password field.</summary>
 internal sealed class SettingsProviders : IProviders, IChatAccount
 {
+    public System.Collections.Concurrent.ConcurrentQueue<int> Lookups { get; } = [];
     public Provider? SavedFor { get; private set; }
     public bool HasSavedSession { get; private set; }
     public IChatAccount Account => this;
@@ -23,7 +24,14 @@ internal sealed class SettingsProviders : IProviders, IChatAccount
     private sealed class Credentials(SettingsProviders owner, Provider provider) : IApiKeyStore
     {
         public bool CanSave => true;
-        public ApiKeySource Source => owner.SavedFor == provider ? ApiKeySource.Saved : ApiKeySource.None;
+        public ApiKeySource Source
+        {
+            get
+            {
+                owner.Lookups.Enqueue(Environment.CurrentManagedThreadId);
+                return owner.SavedFor == provider ? ApiKeySource.Saved : ApiKeySource.None;
+            }
+        }
         public string? Read() => throw new NotSupportedException();
         public void Save(string key) => owner.SavedFor = provider;
         public void Delete() => owner.SavedFor = null;

@@ -41,6 +41,11 @@ internal sealed class UpdatePackage(HttpClient http, Uri url, string name, long 
 
             deadline.Token.ThrowIfCancellationRequested();
             File.Move(draft, path);
+            if (UpdatePublisher.Required && !await UpdatePublisher.TrustedAsync(path, deadline.Token).ConfigureAwait(false))
+            {
+                return IntegrityFailure();
+            }
+
             staging = null;
             return new DownloadedUpdate(path, token => OpenAsync(path, token));
         }
@@ -56,6 +61,7 @@ internal sealed class UpdatePackage(HttpClient http, Uri url, string name, long 
                 try
                 {
                     File.Delete(Path.Combine(staging.FullName, "download.part"));
+                    File.Delete(Path.Combine(staging.FullName, name));
                     staging.Delete();
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -118,6 +124,11 @@ internal sealed class UpdatePackage(HttpClient http, Uri url, string name, long 
             await using FileStream file = File.OpenRead(path);
             if (file.Length != size || !Convert.ToHexString(await SHA256.HashDataAsync(file, cancellation).ConfigureAwait(false))
                     .Equals(sha256, StringComparison.OrdinalIgnoreCase))
+            {
+                return IntegrityFailure();
+            }
+
+            if (UpdatePublisher.Required && !await UpdatePublisher.TrustedAsync(path, cancellation).ConfigureAwait(false))
             {
                 return IntegrityFailure();
             }

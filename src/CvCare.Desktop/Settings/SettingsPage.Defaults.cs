@@ -110,8 +110,13 @@ public sealed partial class SettingsPage
         using (Sheet("storage"))
         {
             Heading("Your data", services.Encrypted
-                ? "Local files are encrypted with a key in your system keyring. Exported PDFs are unencrypted."
+                ? "New saves use your system keyring. PDF and clipboard exports are unencrypted."
                 : "Sample workspace. These test files are separate from your personal data.");
+            if (services.Documents is { } documents)
+            {
+                Protection(documents);
+            }
+
             using (Row().Gap(8).ItemsCenter().Fill(Colors.Well).Pad(12).Radius(8))
             {
                 Icon(Symbols.Folder, role: Role.Decoration).Size(18).Muted();

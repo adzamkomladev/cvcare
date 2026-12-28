@@ -20,12 +20,10 @@ public static class JobTerms
         [.. Terms.Written(text).Where(word => !Common.Contains(word) && word.Any(char.IsLetter))
             .Distinct(StringComparer.OrdinalIgnoreCase)];
 
-    public static bool Contains(string text, string name)
-    {
-        string normalized = string.Join(' ', Terms.Written(text));
-        string sought = string.Join(' ', Terms.Written(name));
-        return sought.Length > 0 && $" {normalized} ".Contains($" {sought} ", StringComparison.OrdinalIgnoreCase);
-    }
+    internal static string Phrase(string text) => $" {string.Join(' ', Terms.Written(text))} ";
+
+    public static bool Contains(string text, string name) =>
+        Phrase(name) is { Length: > 2 } sought && Phrase(text).Contains(sought, StringComparison.OrdinalIgnoreCase);
 
     public static bool Overlaps(string text, string evidence) =>
         Keywords(text).Select(Terms.Normalize).Any(Terms.Words(evidence).Contains);

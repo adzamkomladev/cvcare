@@ -14,6 +14,15 @@ public sealed class GitHubUpdateTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private static readonly byte[] Content = "package"u8.ToArray();
 
+    [Fact]
+    public async Task An_unsigned_package_does_not_have_a_trusted_publisher()
+    {
+        using Support.TemporaryFolder folder = new();
+        string file = Path.Combine(folder.Data.Path, OperatingSystem.IsMacOS() ? "test.dmg" : "test.msi");
+        await File.WriteAllBytesAsync(file, Content, Token);
+        Assert.False(await UpdatePublisher.TrustedAsync(file, Token));
+    }
+
     [Theory]
     [InlineData("win-x64", "C:/app/", "msi", PackageKind.WindowsInstaller)]
     [InlineData("osx-x64", "/Applications/", "dmg", PackageKind.MacDiskImage)]

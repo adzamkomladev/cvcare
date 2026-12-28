@@ -35,11 +35,11 @@ public sealed class CvTailor
     private readonly RoleWriter _roles;
     private readonly SummaryWriter _summary;
 
-    public CvTailor(ILanguageModel model, TailoringOptions? options = null)
+    public CvTailor(ILanguageModel model, TailoringOptions? options = null, AdvertAnalysis? analysis = null)
     {
         StageRunner runner = new(model, options ?? new TailoringOptions());
         ClaimGrounder grounder = new(runner);
-        _jobs = new JobReader(runner);
+        _jobs = new JobReader(runner, analysis);
         _matcher = new EvidenceMatcher(runner);
         _roles = new RoleWriter(runner, grounder);
         _summary = new SummaryWriter(runner, grounder);

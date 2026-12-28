@@ -15,7 +15,8 @@ public interface IProfileStore
 
 public interface IApplicationStore
 {
-    Task<ApplicationList> ListAsync(CancellationToken cancellation);
+    Task<ApplicationList> ListAsync(CancellationToken cancellation, bool summariesOnly = false);
+    Task<JobApplication?> GetAsync(JobApplicationId id, CancellationToken cancellation);
 
     Task SaveAsync(JobApplication application, CancellationToken cancellation);
 
@@ -25,7 +26,10 @@ public interface IApplicationStore
 /// <param name="Applications">Every tracked application that can be read, the last changed first.</param>
 /// <param name="Unreadable">The files that can't: shown, so that one damaged file never hides itself or the
 /// rest.</param>
-public sealed record ApplicationList(IReadOnlyList<JobApplication> Applications, IReadOnlyList<string> Unreadable);
+public sealed record ApplicationList(IReadOnlyList<JobApplication> Applications, IReadOnlyList<string> Unreadable)
+{
+    public IReadOnlyList<ApplicationSummary> Summaries { get; init; } = [];
+}
 
 /// <summary>Keeps the AI provider's key somewhere safer than a file.</summary>
 public interface IApiKeyStore

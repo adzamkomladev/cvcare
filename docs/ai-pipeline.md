@@ -52,6 +52,7 @@ score is shown as an estimate.
 
 - a claim that cites nothing, or a fact that doesn't exist;
 - a fact from another role;
+- a measurement with a changed subject or relation, or a dropped qualification such as a target, when recognised;
 - a number that isn't in the evidence ("2m", "2 million" and "2,000,000" are one number; "40%", "40" and "$40" are three);
 - a tool, product or company that isn't in the evidence, above all one the advert names;
 - "led", "managed", "senior" and the like where the evidence shows no such responsibility;
@@ -82,6 +83,12 @@ model input. Changing the layout reuses the checked CV locally.
 
 The application form can override the saved provider and model. The same connection
 is used across stages of a run. New applications start with the connection from Settings.
+
+Use **Review what will be sent** to exclude facts before starting a run. Excluded facts
+are also left out of its CV. The stored profile is unchanged. Review your selection again
+when reopening a job. Pictures require a separate **Send screenshots** action.
+A run can reuse a validated advert brief for the same posting, connection and effort.
+Matching and claim checks still run with the selected evidence.
 
 Auto keeps Claude's stage defaults of low effort for reading and medium for other stages.
 Other adapters omit the effort field in Auto. Choosing Low, Medium or High overrides every

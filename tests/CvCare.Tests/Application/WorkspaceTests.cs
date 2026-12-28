@@ -29,7 +29,7 @@ public sealed class WorkspaceTests : IDisposable
         await next.LoadAsync(Cancellation);
 
         Assert.Equivalent(Sample.Profile, next.Profile, strict: true);
-        JobApplication read = Assert.Single(next.Applications);
+        JobApplication read = Assert.IsType<JobApplication>(next.History.Find(Assert.Single(next.Applications).Id));
         Assert.Equal(ApplicationStatus.Interviewing, read.Status);
         Assert.Equivalent(Sample.Cv, read.Cv, strict: true);
     }

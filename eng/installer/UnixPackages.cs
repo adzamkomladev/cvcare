@@ -119,10 +119,11 @@ internal static class UnixPackages
             """);
         Run("plutil", "-lint", plist);
         Icon(root, resources);
-        Run("codesign", "--force", "--sign", "-", Path.Combine(bin, "libpdfium.dylib"));
-        Run("codesign", "--force", "--sign", "-", app);
+        Signing.Mac(Path.Combine(bin, "libpdfium.dylib"));
+        Signing.Mac(app);
         Run("codesign", "--verify", "--deep", "--strict", app);
         Run("hdiutil", "create", "-ov", "-volname", "CV Care", "-srcfolder", volume, "-format", "UDZO", dmg);
+        Signing.Notarize(dmg);
         Run("hdiutil", "verify", dmg);
     }
 

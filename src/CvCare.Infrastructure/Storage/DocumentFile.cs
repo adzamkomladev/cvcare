@@ -6,32 +6,63 @@ namespace CvCare.Infrastructure.Storage;
 
 /// <summary>Reads and writes one JSON document. A write is whole or not at all, and a file that can't be read is
 /// reported and left as it is, never replaced by an empty one.</summary>
-internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> json, DocumentCipher? cipher)
+internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> json, DataFolder folder, Func<T, bool>? matches = null)
     where T : class
 {
     private const int CurrentVersion = 1;
 
     /// <summary>The data, or null when there is no file yet.</summary>
-    public async Task<T?> ReadAsync(CancellationToken cancellation)
+    public Task<T?> ReadAsync(CancellationToken cancellation, Action<ApplicationSummary>? listed = null) =>
+        ReadAsync(listed, migrate: false, cancellation);
+
+    private Task UpgradeAsync(CancellationToken cancellation) => ReadAsync(null, migrate: true, cancellation);
+
+    private async Task<T?> ReadAsync(Action<ApplicationSummary>? listed, bool migrate, CancellationToken cancellation)
     {
         try
         {
             byte[] bytes = await File.ReadAllBytesAsync(path, cancellation);
-            if (DocumentCipher.Encrypted(bytes))
+            bool encrypted = DocumentCipher.Encrypted(bytes);
+            if (encrypted)
             {
-                bytes = cipher?.Open(bytes, Path.GetFileName(path)) ?? throw new StorageException("Locked document.");
+                bytes = folder.Cipher?.Open(bytes, Path.GetFileName(path)) ?? throw new StorageException("Locked document.");
+                if (listed is not null && JsonSerializer.Deserialize(bytes, StorageJson.Default.ListingHeader)
+                    is { Version: CurrentVersion, Listing: { } summary })
+                {
+                    listed(summary);
+                    folder.Documents.Record(path, true, UpgradeAsync);
+                    return null;
+                }
             }
 
             Document<T>? document = JsonSerializer.Deserialize(bytes, json);
-            return document switch
+            T data = document switch
             {
-                { Version: CurrentVersion } when DocumentChecks.Valid(document.Data) => document.Data,
+                { Version: CurrentVersion } when DocumentChecks.Valid(document.Data) && matches?.Invoke(document.Data) != false
+                    => document.Data,
                 { Version: > CurrentVersion } => throw new StorageException($"{path} was saved by a newer CvCare."),
                 _ => throw new StorageException($"{path} isn't a CvCare document."),
             };
+            if (folder.Cipher is not null)
+            {
+                folder.Documents.Record(path, encrypted, UpgradeAsync);
+                if (migrate && !encrypted)
+                {
+                    if (document.Listing is { } listing && (data is not Domain.Applications.JobApplication job
+                        || listing != ApplicationSummary.From(job)))
+                    {
+                        throw new StorageException("The application summary doesn't match the saved document.");
+                    }
+
+                    await PersistAsync(bytes, verifyOriginal: true, cancellation);
+                }
+            }
+
+            return data;
         }
         catch (Exception missing) when (missing is FileNotFoundException or DirectoryNotFoundException)
         {
+            folder.Documents.Forget(path);
             return null;
         }
         catch (Exception problem) when (problem is JsonException or IOException or UnauthorizedAccessException)
@@ -48,15 +79,21 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
             throw new StorageException("Check for invalid or repeated entries. Nothing was saved.");
         }
 
+        Document<T> document = new(CurrentVersion, data)
+        {
+            Listing = folder.Cipher is not null && data is Domain.Applications.JobApplication application
+                ? ApplicationSummary.From(application) : null,
+        };
+        await PersistAsync(JsonSerializer.SerializeToUtf8Bytes(document, json), verifyOriginal: false, cancellation);
+    }
+
+    private async Task PersistAsync(byte[] plain, bool verifyOriginal, CancellationToken cancellation)
+    {
         // Written beside the real file and moved over it, so a crash halfway leaves the old one whole.
         string draft = $"{path}.{Guid.NewGuid():N}.tmp";
         try
         {
-            byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(new Document<T>(CurrentVersion, data), json);
-            if (cipher is not null)
-            {
-                bytes = cipher.Protect(bytes, Path.GetFileName(path));
-            }
+            byte[] bytes = folder.Cipher?.Protect(plain, Path.GetFileName(path)) ?? plain;
 
             string directory = Path.GetDirectoryName(path)!;
             FileStreamOptions options = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write };
@@ -76,7 +113,23 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
                 stream.Flush(flushToDisk: true);
             }
 
+            if (verifyOriginal)
+            {
+                byte[] staged = await File.ReadAllBytesAsync(draft, cancellation);
+                byte[] verified = folder.Cipher!.Open(staged, Path.GetFileName(path));
+                byte[] current = await File.ReadAllBytesAsync(path, cancellation);
+                if (!verified.AsSpan().SequenceEqual(plain) || !current.AsSpan().SequenceEqual(plain))
+                {
+                    throw new StorageException("Couldn't verify the migration. The original file has been left in place.");
+                }
+            }
+
+            cancellation.ThrowIfCancellationRequested();
             File.Move(draft, path, overwrite: true);
+            if (folder.Cipher is not null)
+            {
+                folder.Documents.Record(path, true, UpgradeAsync);
+            }
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
         {

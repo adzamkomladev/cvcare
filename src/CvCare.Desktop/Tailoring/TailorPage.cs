@@ -21,7 +21,7 @@ public sealed partial class TailorPage(
     Action<Provider> configure) : SectionPage, IDisposable
 {
     private readonly CvReview _review = new(services.Paper, () => open(Section.Templates));
-    private readonly ModelChoice _ai = new(workspace, configure);
+    private readonly ModelChoice _ai = new(workspace, configure, services.Providers.ClaudeGateway);
     private TailorRun? _open;
     private TailorRun? _doomed;
     private bool _clearing;
@@ -127,7 +127,7 @@ public sealed partial class TailorPage(
         }
     }
 
-    private JobApplication? SavedOf(TailorRun run) => workspace.Applications.FirstOrDefault(job => job.Id == run.SavedAs);
+    private JobApplication? SavedOf(TailorRun run) => workspace.History.Find(run.SavedAs);
 
     // Whether letting go of it loses something.
     private bool Unsaved(TailorRun run) => run.Busy || run.Typing || (run.Job is not null && SavedOf(run) is null);

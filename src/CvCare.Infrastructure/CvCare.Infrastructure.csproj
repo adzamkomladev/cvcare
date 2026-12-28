@@ -2,6 +2,7 @@
   <PropertyGroup>
     <!-- LibraryImport's generated marshalling, for Windows Credential Manager. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants Condition="'$(CvCareSigned)' == 'true'">$(DefineConstants);CVCARE_SIGNED</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="CvCare.Tests" />

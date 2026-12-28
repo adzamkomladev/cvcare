@@ -1,4 +1,5 @@
 using CvCare.Application.Export;
+using CvCare.Application.Ports;
 using CvCare.Desktop.Look;
 using CvCare.Domain.Applications;
 using CvCare.Domain.Common;
@@ -22,7 +23,7 @@ public sealed partial class ApplicationsPage
     private JobDetails Details => field ??= new(toasts, Save);
 
     /// <summary>Opens an application from elsewhere, once any unsaved details are dealt with.</summary>
-    public void Visit(JobApplication application)
+    public void Visit(ApplicationSummary application)
     {
         _leaving = Changed;
         if (!_leaving)
@@ -54,10 +55,21 @@ public sealed partial class ApplicationsPage
     }
 
     [Command]
-    private void Open(string id)
+    private async void Open(string id)
     {
-        _openId = JobApplicationId.From(id);
-        if (Find(_openId) is { } application)
+        JobApplicationId key = JobApplicationId.From(id);
+        _openId = key;
+        try
+        {
+            await workspace.OpenAsync(key, CancellationToken.None);
+        }
+        catch (StorageException problem)
+        {
+            toasts.Show(problem.Message, NoticeKind.Error);
+            return;
+        }
+
+        if (_openId == key && Find(key) is { } application)
         {
             _status.Selected = (int)application.Status;
             _advert.Words = application.Posting.Text;

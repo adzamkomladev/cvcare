@@ -75,7 +75,8 @@ public sealed class TailoringTests : IDisposable
 
         host.Press("Re-tailor CV");
         host.WaitForCv();
-        Assert.Equal(calls * 2, model.Requests.Count);
+        Assert.Equal((calls * 2) - 1, model.Requests.Count);
+        Assert.Equal(1, model.CountOf(ScriptedModel.ReadJob));
         Assert.Contains(model.Requests, r => r.Input.Contains(Example) && r.Input.Contains("Ran Kubernetes for the billing API"));
     }
 

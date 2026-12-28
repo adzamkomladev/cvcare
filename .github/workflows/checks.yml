@@ -1,0 +1,50 @@
+name: CV Care checks
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  CvCareAudit: 'true'
+
+jobs:
+  verify:
+    name: Test on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, ubuntu-24.04, macos-26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: '11.0.x'
+      - name: Audit direct and transitive dependencies
+        run: dotnet restore -p:NuGetAuditMode=all
+      - run: dotnet build --no-restore
+      - run: dotnet test --no-build
+      - name: Check synthetic PDF text, layout and export timings
+        if: runner.os == 'Windows'
+        run: dotnet run --project eng/PaperBench -c Release -- artifacts/bench
+      - name: Measure synthetic history, matching and screenshot preparation
+        if: runner.os == 'Windows'
+        run: dotnet run --project eng/PaperBench --no-build -c Release -- workloads
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: runner.os == 'Windows'
+        with:
+          name: performance
+          path: artifacts/bench/*.csv
+          if-no-files-found: error
+          retention-days: 14

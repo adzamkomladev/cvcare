@@ -19,7 +19,7 @@ internal static class Composition
             && Environment.GetEnvironmentVariable(DataFolder.Variable) is { Length: > 0 };
         if (!demo)
         {
-            folder = folder with { Cipher = new DocumentCipher(new ApiKeyStore(null, "CvCare/DocumentKey")) };
+            folder = new DataFolder(folder.Path, new DocumentCipher(new ApiKeyStore(null, "CvCare/DocumentKey")));
         }
 
         HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
@@ -30,7 +30,7 @@ internal static class Composition
         Workspace workspace = new(
             new ProfileStore(folder), new ApplicationStore(folder), new PreferencesStore(folder), TimeProvider.System);
         return new CvCareApp(workspace, new DesktopServices(new Providers(http, demo), new Paper(), new ResumeReader(),
-            new AdvertReader(), new PictureReader(), folder.Path, folder.Cipher is not null,
+            new AdvertReader(), new PictureReader(), folder.Path, demo ? null : folder.Documents,
             demo ? null : new GitHubUpdates(BuildInfo.Version)));
     }
 }

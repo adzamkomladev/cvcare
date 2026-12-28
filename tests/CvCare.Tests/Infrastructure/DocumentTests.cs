@@ -28,6 +28,15 @@ public sealed class DocumentTests : IDisposable
         CvDocument document = Editions.Create(Sample.Cv, PaperStyle.Modern);
         string path = Path.Combine(_folder.Data.Path, "document.pdf");
         await paper.ExportAsync(document, path, Token);
+        if (!OperatingSystem.IsWindows())
+        {
+            const UnixFileMode Allowed = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            Assert.Equal((UnixFileMode)0, File.GetUnixFileMode(path) & ~Allowed);
+            File.SetUnixFileMode(path, Allowed | UnixFileMode.OtherRead);
+            await paper.ExportAsync(document, path, Token);
+            Assert.Equal((UnixFileMode)0, File.GetUnixFileMode(path) & ~Allowed);
+        }
+
         Assert.True(new FileInfo(path).Length < 1_000_000, "Share font faces across headings and body sizes.");
         ReadResult result = await new ResumeReader().ReadAsync(path, Token);
         Assert.True(result is SourceText);
@@ -85,7 +94,7 @@ public sealed class DocumentTests : IDisposable
     public async Task Protected_documents_detect_tampering_and_never_store_the_key()
     {
         string secret = Convert.ToBase64String(new byte[32]);
-        DataFolder data = _folder.Data with { Cipher = new DocumentCipher(new FakeKeys(secret)) };
+        DataFolder data = new(_folder.Data.Path, new DocumentCipher(new FakeKeys(secret)));
         ProfileStore profiles = new(data);
         await profiles.SaveAsync(Sample.Profile, Token);
         byte[] bytes = await File.ReadAllBytesAsync(data.ProfileFile, Token);
@@ -101,17 +110,23 @@ public sealed class DocumentTests : IDisposable
     [Fact]
     public async Task Saved_layout_edits_notes_and_first_application_date_survive_reopening()
     {
-        DataFolder data = _folder.Data with { Cipher = new DocumentCipher(new FakeKeys(Convert.ToBase64String(new byte[32]))) };
+        DataFolder data = new(_folder.Data.Path, new DocumentCipher(new FakeKeys(Convert.ToBase64String(new byte[32]))));
         using CvCare.Application.Workspace workspace = new(new ProfileStore(data), new ApplicationStore(data),
             new PreferencesStore(data), TimeProvider.System);
         CvDocument draft = Editions.Create(Sample.Cv, PaperStyle.Modern);
         await workspace.UpdateAsync(p => p with { General = draft, Templates = [new Template("Mine", draft.Style)] }, Token);
-        JobApplication job = await workspace.TrackAsync(new JobPosting("Advert"), new TailoredJob(Sample.Brief, Sample.Cv), Token);
+        JobApplication job = await workspace.TrackAsync(new JobPosting("Advert"), new TailoredJob(Sample.Brief, Sample.Cv),
+            workspace.Preferences.Templates.Single(), Token);
         await workspace.MoveAsync(job.Id, ApplicationStatus.Applied, Token);
         await workspace.ChangeAsync(job.Id, entry => entry with { Notes = "Friday", Edition = draft }, Token);
         await workspace.MoveAsync(job.Id, ApplicationStatus.Offer, Token);
         await workspace.LoadAsync(Token);
-        JobApplication read = Assert.Single(workspace.Applications);
+        var listing = Assert.Single(workspace.Applications);
+        Assert.Equal("Mine", listing.Layout);
+        Assert.Equal(job.Cv.Score, listing.Score);
+        Assert.Null(workspace.History.Find(listing.Id));
+        await workspace.OpenAsync(listing.Id, Token);
+        JobApplication read = Assert.IsType<JobApplication>(workspace.History.Find(listing.Id));
         Assert.NotNull(read.AppliedOn);
         Assert.Equal("Friday", read.Notes);
         Assert.Equivalent(draft, read.Edition, strict: true);

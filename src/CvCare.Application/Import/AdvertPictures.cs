@@ -12,7 +12,7 @@ public static class AdvertPictures
     public const int Most = 8;
 
     // All of them go in one request, which every provider limits in size.
-    private const int MaxBytes = 30_000_000;
+    public const int MaxBytes = 30_000_000;
 
     public static async Task<ReadResult> ReadAsync(
         IReadOnlyList<Picture> pictures, ILanguageModel model, CancellationToken cancellation)

@@ -75,6 +75,14 @@ public sealed partial class TailorPage
     // A step counts for half while it goes on.
     private static float Done(TailorRun run) => ((int)run.Step + 0.5f) / Enum.GetValues<TailoringStep>().Length;
 
+    public void Forget(CvCare.Domain.Common.JobApplicationId id)
+    {
+        foreach (TailorRun run in _runs.Where(run => run.SavedAs == id).ToArray())
+        {
+            Remove(run);
+        }
+    }
+
     [Command]
     private void AskRemove(TailorRun run)
     {

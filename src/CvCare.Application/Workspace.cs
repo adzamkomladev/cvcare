@@ -22,11 +22,11 @@ public sealed class Workspace(
     /// would replace the file that couldn't be read.</summary>
     public string? ProfileProblem { get; private set; }
 
-    /// <summary>The last changed first.</summary>
-    public IReadOnlyList<JobApplication> Applications { get; private set; } = [];
+    public ApplicationHistory History { get; } = new(store);
+    public IReadOnlyList<ApplicationSummary> Applications => History.Items;
 
     /// <summary>What couldn't be read of the applications, a line each.</summary>
-    public IReadOnlyList<string> ApplicationProblems { get; private set; } = [];
+    public IReadOnlyList<string> ApplicationProblems => History.Problems;
 
     public Preferences Preferences { get; private set; } = new();
 
@@ -36,29 +36,56 @@ public sealed class Workspace(
 
     public void Dispose() => _turn.Dispose();
 
-    public async Task LoadAsync(CancellationToken cancellation)
+    public bool HistoryLoading { get; private set; }
+    public event Action<JobApplicationId>? ApplicationDeleted;
+
+    public async Task LoadAsync(CancellationToken cancellation, Action? ready = null)
     {
         PreferencesProblem = await ProblemOf(async () => Preferences = await settings.LoadAsync(cancellation));
         ProfileProblem = await ProblemOf(async () => Profile = await profiles.LoadAsync(cancellation));
-        string? problem = await ProblemOf(async () =>
+        HistoryLoading = true;
+        try
         {
-            ApplicationList list = await store.ListAsync(cancellation);
-            Applications = list.Applications;
-            ApplicationProblems = [.. list.Unreadable.Select(path => $"{path} couldn't be read.")];
-        });
-        if (problem is not null)
+            await InTurnAsync(async () =>
+            {
+                ready?.Invoke();
+                await History.LoadAsync(cancellation);
+            }, cancellation);
+        }
+        finally
         {
-            ApplicationProblems = [problem];
+            HistoryLoading = false;
         }
     }
 
+    public Task OpenAsync(JobApplicationId id, CancellationToken cancellation) =>
+        InTurnAsync(() => History.OpenAsync(id, cancellation), cancellation);
+
     /// <exception cref="StorageException">It couldn't be saved.</exception>
-    public async Task SaveProfileAsync(CareerProfile profile, CancellationToken cancellation)
+    public Task SaveProfileAsync(CareerProfile profile, CancellationToken cancellation) => InTurnAsync(async () =>
     {
         RefuseWhile(ProfileProblem);
         await profiles.SaveAsync(profile, cancellation);
         Profile = profile;
-    }
+    }, cancellation);
+
+    public int Unreadable => (ProfileProblem is null ? 0 : 1) + (PreferencesProblem is null ? 0 : 1)
+        + ApplicationProblems.Count;
+
+    public Task EncryptAsync(ILocalDocuments documents, CancellationToken cancellation) =>
+        InTurnAsync(() => Task.Run(() => documents.EncryptAsync(cancellation), cancellation), cancellation);
+
+    public Task BackupAsync(ILocalDocuments documents, string path, string password, CancellationToken cancellation) =>
+        InTurnAsync(async () =>
+        {
+            if (Unreadable > 0)
+            {
+                throw new StorageException("Resolve unreadable documents before creating a backup.");
+            }
+
+            var snapshot = new BackupContents(Profile, Preferences, await History.SnapshotAsync(cancellation));
+            await documents.BackupAsync(snapshot, path, password, cancellation);
+        }, cancellation);
 
     /// <exception cref="StorageException">They couldn't be saved.</exception>
     public Task UpdateAsync(Func<Preferences, Preferences> change, CancellationToken cancellation)
@@ -84,8 +111,11 @@ public sealed class Workspace(
             with
         { Layout = layout };
 
-        await store.SaveAsync(application, cancellation);
-        Applications = [application, .. Applications];
+        await InTurnAsync(async () =>
+        {
+            await store.SaveAsync(application, cancellation);
+            History.Remember(application);
+        }, cancellation);
         return application;
     }
 
@@ -99,7 +129,7 @@ public sealed class Workspace(
         JobApplicationId id, Func<JobApplication, JobApplication> change, CancellationToken cancellation) =>
         InTurnAsync(async () =>
         {
-            JobApplication? current = Applications.FirstOrDefault(application => application.Id == id);
+            JobApplication? current = await History.OpenAsync(id, cancellation);
             if (current is null || change(current) is var changed && changed == current)
             {
                 return;
@@ -107,14 +137,15 @@ public sealed class Workspace(
 
             changed = changed with { UpdatedAt = time.GetUtcNow() };
             await store.SaveAsync(changed, cancellation);
-            Applications = [changed, .. Applications.Where(application => application.Id != id)];
+            History.Remember(changed);
         }, cancellation);
 
     /// <exception cref="StorageException">It couldn't be deleted.</exception>
     public Task DeleteAsync(JobApplicationId id, CancellationToken cancellation) => InTurnAsync(async () =>
     {
         await store.DeleteAsync(id, cancellation);
-        Applications = [.. Applications.Where(application => application.Id != id)];
+        History.Forget(id);
+        ApplicationDeleted?.Invoke(id);
     }, cancellation);
 
     private async Task InTurnAsync(Func<Task> change, CancellationToken cancellation)

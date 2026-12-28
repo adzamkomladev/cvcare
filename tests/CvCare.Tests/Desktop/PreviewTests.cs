@@ -8,6 +8,22 @@ namespace CvCare.Tests.Desktop;
 public sealed class PreviewTests
 {
     [Fact]
+    public void A_hidden_preview_only_lays_out_the_latest_edit_when_opened()
+    {
+        using TemporaryFolder folder = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        RecordingPaper paper = new();
+        using HeadlessHost host = folder.Open(fonts, paper, width: 680);
+        host.Press("General CV", Role.Tab);
+        host.Click("Headline", Role.TextField);
+        host.Type("Engineer");
+        host.Settle();
+        Assert.Equal(0, paper.RenderThread);
+        host.Press("Preview");
+        host.WaitFor(() => paper.Headline == "Engineer");
+    }
+
+    [Fact]
     public void Link_icons_can_be_switched_on_and_off_without_editing_contact_text()
     {
         using TemporaryFolder folder = new();

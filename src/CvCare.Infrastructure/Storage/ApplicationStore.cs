@@ -8,21 +8,30 @@ namespace CvCare.Infrastructure.Storage;
 /// others.</summary>
 public sealed class ApplicationStore(DataFolder folder) : IApplicationStore
 {
-    public async Task<ApplicationList> ListAsync(CancellationToken cancellation)
+    public Task<JobApplication?> GetAsync(JobApplicationId id, CancellationToken cancellation) =>
+        Open(PathOf(id)).ReadAsync(cancellation);
+
+    public async Task<ApplicationList> ListAsync(CancellationToken cancellation, bool summariesOnly = false)
     {
         List<JobApplication> applications = [];
+        List<ApplicationSummary> summaries = [];
         List<string> unreadable = [];
         foreach (string path in Files())
         {
             try
             {
-                if (await Open(path).ReadAsync(cancellation) is { } application)
+                void Listed(ApplicationSummary summary)
                 {
-                    if (!string.Equals(path, PathOf(application.Id), StringComparison.Ordinal))
+                    if (PathOf(summary.Id) != path || !Enum.IsDefined(summary.Status) || summary.Score is < 0 or > 100)
                     {
-                        throw new StorageException("The application id does not match its file.");
+                        throw new StorageException("Invalid application summary.");
                     }
 
+                    summaries.Add(summary);
+                }
+
+                if (await Open(path).ReadAsync(cancellation, summariesOnly ? Listed : null) is { } application)
+                {
                     applications.Add(application);
                 }
             }
@@ -32,7 +41,7 @@ public sealed class ApplicationStore(DataFolder folder) : IApplicationStore
             }
         }
 
-        return new ApplicationList([.. applications.OrderByDescending(entry => entry.UpdatedAt)], unreadable);
+        return new ApplicationList([.. applications.OrderByDescending(entry => entry.UpdatedAt)], unreadable) { Summaries = summaries };
     }
 
     public Task SaveAsync(JobApplication application, CancellationToken cancellation) =>
@@ -45,6 +54,7 @@ public sealed class ApplicationStore(DataFolder folder) : IApplicationStore
         try
         {
             File.Delete(path);
+            folder.Documents.Forget(path);
             return Task.CompletedTask;
         }
         catch (DirectoryNotFoundException)
@@ -58,7 +68,7 @@ public sealed class ApplicationStore(DataFolder folder) : IApplicationStore
     }
 
     private DocumentFile<JobApplication> Open(string path) =>
-        new(path, StorageJson.Default.DocumentJobApplication, folder.Cipher);
+        new(path, StorageJson.Default.DocumentJobApplication, folder, application => PathOf(application.Id) == path);
 
     private string[] Files()
     {

@@ -93,8 +93,9 @@ public sealed class ClaimChecker(FactBook facts, IReadOnlyList<Requirement> requ
         }
 
         // The role a line stands under is on the page above it, so its own words count as evidence too.
-        string evidence = string.Join('\n', cited.SelectMany(EvidenceOf).Concat(scope is null ? [] : EvidenceOf(new RoleFact(scope))));
-        issues.AddRange(UnsupportedWording(claim.Text, evidence));
+        string[] sources = [.. cited.SelectMany(EvidenceOf), .. scope is null ? [] : EvidenceOf(new RoleFact(scope))];
+        issues.AddRange(ClaimContext.Issues(claim.Text, sources));
+        issues.AddRange(UnsupportedWording(claim.Text, string.Join('\n', sources)));
         foreach (string name in _technologies)
         {
             if (JobTerms.Contains(claim.Text, name) && !Proficiency.Supported(claim.Text, name, cited))
@@ -108,15 +109,6 @@ public sealed class ClaimChecker(FactBook facts, IReadOnlyList<Requirement> requ
 
     private IEnumerable<ClaimIssue> UnsupportedWording(string claim, string evidence)
     {
-        HashSet<string> numbers = [.. Quantities.In(evidence).Select(number => number.Value)];
-        foreach ((string written, string value) in Quantities.In(claim).DistinctBy(number => number.Value))
-        {
-            if (!numbers.Contains(value))
-            {
-                yield return new UnsupportedNumber(written);
-            }
-        }
-
         HashSet<string> evidenceWords = Terms.Words(evidence);
         IEnumerable<string> names = Terms.Named(claim)
             .Concat(Terms.Written(claim).Where(word => _advertTerms.Contains(Terms.Normalize(word))))

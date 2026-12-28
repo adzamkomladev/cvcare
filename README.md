@@ -107,8 +107,9 @@ The other remote models and browser login are disabled in the sample.
    company fields label the application. Check skills locally and add only ones you have.
    Choose **AI provider**, model, **AI effort**, **Level of detail** and **CV template**
    for this application. **Set up** opens Settings for credentials and provider defaults.
-   With an AI provider, **Add screenshots** reads the advert from pictures. You can also paste
-   or drop them. Each job you add gets a run of its own: three are made at a time, and you can
+   With an AI provider, use **Review what will be sent** to exclude facts for this run.
+   Add, paste or drop pictures, review the list, then choose **Send screenshots** to read
+   the advert. Each job you add gets a run of its own. Three are made at a time, and you can
    review one while others finish.
    The options beside **Re-tailor CV** adjust the provider, effort and detail for the next run.
    Use **Auto** for models that don't support an explicit effort setting.
@@ -141,6 +142,14 @@ the keyring). Old readable JSON is upgraded one file at a time on save. Keep the
 key when backing up your files. An encrypted file alone cannot restore a lost key.
 PDF and clipboard exports are unencrypted.
 
+**Settings → Your data** shows encrypted files, readable legacy files and read problems.
+Use **Encrypt existing files** to upgrade readable files. **Create backup** saves the profile,
+drafts, settings and applications to a new `.cvcare` file (up to 128 MiB). Choose a strong
+passphrase of at least 16 characters and keep it separately. Provider credentials stay behind.
+To restore, enter that passphrase and choose **Recover a copy**. This creates an encrypted
+folder beside the backup. Copy the recovery path, set `CVCARE_DATA` to that folder and
+restart CV Care. Your original workspace remains in place.
+
 ### Optional AI
 
 The offline matcher uses keyword overlap and reorders original wording. In Settings
@@ -165,6 +174,12 @@ without embedded credentials, a query or a fragment. The saved key is separate f
 gateway. An explicit `ANTHROPIC_API_KEY` takes precedence at the configured gateway.
 
 ## Release from GitHub
+
+[Pull request and weekly checks](.github/workflows/checks.yml) run the tests and
+[NuGet audit](https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages)
+on three platforms. To repeat the synthetic Windows benchmarks locally, run
+`dotnet run --project eng/PaperBench -c Release -- artifacts/bench` and then
+`dotnet run --project eng/PaperBench -c Release -- workloads`. See `artifacts/bench/*.csv`.
 
 Each push to `main` starts [Desktop installers](.github/workflows/release.yml).
 GitHub Actions builds and tests on each target OS and CPU. It opens each
@@ -211,10 +226,8 @@ containing `bin` and `lib` and the Windows SDK library directory containing
 the extracted files with the last publish, so run it before building another
 version.
 
-To distribute publisher-signed builds, sign the Windows executable before
-packaging and the MSI after validation. On macOS use a Developer ID certificate
-and [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
-Generate checksums after signing. Review the notices in `eng/installer/notices`
+For publisher-signed builds, follow the [signing setup](docs/decisions/0015-data-and-release-safety.md#release-setup).
+The installer generates checksums after signing. Review the notices in `eng/installer/notices`
 on dependency changes. The publish directory also contains debug symbols.
 
 ## Publish without an installer

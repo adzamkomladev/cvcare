@@ -87,13 +87,13 @@ public sealed partial class CvCareApp
     private void Privacy()
     {
         Box(role: Role.Decoration).FillWidth().Height(1).Fill(Colors.Border).Margin(new Edges(0, 8));
-        string status = _encrypted ? "Encrypted" : "Sample data";
+        string status = _loaded ? _settings.ProtectionStatus : "Opening files";
         using (Row(id: "privacy", role: Role.Button, label: $"{status} · CV Care {Brand.Version}")
             .OnClick(OpenCommand(Section.Settings)).Tooltip("Local data and version")
             .Gap(7).ItemsCenter().Pad(10).Radius(Colors.Radius).HoverFill(Colors.Hover))
         {
             Icon(_encrypted ? Symbols.Shield : Symbols.Folder, role: Role.Decoration).Size(15)
-                .TextColor(_encrypted ? Colors.Success : Colors.AccentText);
+                .TextColor(status == "Encrypted" ? Colors.Success : Colors.AccentText);
             Text(status).Caption().Ellipsis().Grow();
             Text(Brand.Version).Caption().Muted().KeepSize();
         }

@@ -1,0 +1,106 @@
+using CvCare.Application;
+using CvCare.Application.Ports;
+using CvCare.Domain.Applications;
+using CvCare.Domain.Jobs;
+using CvCare.Infrastructure.Storage;
+using CvCare.Tests.Support;
+
+namespace CvCare.Tests.Infrastructure;
+
+public sealed class ProtectionTests
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private static DataFolder Secured(string path) =>
+        new(path, new DocumentCipher(new FakeKeys(Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)))));
+
+    [Fact]
+    public async Task Migrating_preserves_every_byte_of_the_validated_original()
+    {
+        using TemporaryFolder temp = new();
+        await new ProfileStore(temp.Data).SaveAsync(Sample.Profile, Token);
+        DataFolder folder = Secured(temp.Data.Path);
+        string path = folder.ProfileFile;
+        await File.AppendAllTextAsync(path, "  ", Token);
+        byte[] original = await File.ReadAllBytesAsync(path, Token);
+        await new ProfileStore(folder).LoadAsync(Token);
+        await folder.Documents.EncryptAsync(Token);
+        byte[] encrypted = await File.ReadAllBytesAsync(path, Token);
+        Assert.Equal(original, folder.Cipher!.Open(encrypted, Path.GetFileName(path)));
+    }
+
+    [Fact]
+    public async Task A_cancelled_migration_or_unavailable_keyring_leaves_the_original_in_place()
+    {
+        using TemporaryFolder temp = new();
+        await new ProfileStore(temp.Data).SaveAsync(Sample.Profile, Token);
+        DataFolder folder = new(temp.Data.Path, new DocumentCipher(new FakeKeys("unavailable")));
+        byte[] original = await File.ReadAllBytesAsync(folder.ProfileFile, Token);
+        await new ProfileStore(folder).LoadAsync(Token);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => folder.Documents.EncryptAsync(new(true)));
+        await Assert.ThrowsAsync<StorageException>(() => folder.Documents.EncryptAsync(Token));
+        Assert.Equal(1, folder.Documents.LegacyCount);
+        Assert.Equal(original, await File.ReadAllBytesAsync(folder.ProfileFile, Token));
+        Assert.Empty(Directory.GetFiles(folder.Path, "*.tmp"));
+    }
+
+    [Fact]
+    public async Task Migration_counts_valid_files_and_leaves_unreadable_ones_intact()
+    {
+        using TemporaryFolder temp = new();
+        await new ProfileStore(temp.Data).SaveAsync(Sample.Profile, Token);
+        await new PreferencesStore(temp.Data).SaveAsync(new Preferences(), Token);
+        JobApplication job = JobApplication.Start(new JobPosting(Sample.AdvertText), Sample.Brief, Sample.Cv, DateTimeOffset.UtcNow);
+        await new ApplicationStore(temp.Data).SaveAsync(job, Token);
+        DataFolder folder = Secured(temp.Data.Path);
+        string bad = Path.Combine(folder.ApplicationsFolder, "bad.json");
+        await File.WriteAllTextAsync(bad, "broken", Token);
+        using Workspace workspace = new(new ProfileStore(folder), new ApplicationStore(folder),
+            new PreferencesStore(folder), TimeProvider.System);
+        await workspace.LoadAsync(Token);
+        Assert.Equal(1, workspace.Unreadable);
+        Assert.Equal(3, folder.Documents.LegacyCount);
+        Assert.Equal(0, folder.Documents.ProtectedCount);
+        await workspace.SaveProfileAsync(Sample.Profile, Token);
+        Assert.Equal(2, folder.Documents.LegacyCount);
+        await workspace.EncryptAsync(folder.Documents, Token);
+        Assert.Equal(0, folder.Documents.LegacyCount);
+        Assert.Equal(3, folder.Documents.ProtectedCount);
+        Assert.Equal("broken", await File.ReadAllTextAsync(bad, Token));
+        await workspace.DeleteAsync(job.Id, Token);
+        Assert.Equal(2, folder.Documents.ProtectedCount);
+    }
+
+    [Fact]
+    public async Task Recovery_uses_the_new_key_and_never_overwrites_the_originals()
+    {
+        using TemporaryFolder temp = new();
+        DataFolder original = Secured(temp.Data.Path);
+        DataFolder recipient = Secured(temp.Data.Path);
+        const string Passphrase = "only a test passphrase";
+        string path = Path.Combine(temp.Data.Path, "backup.cvcare");
+        JobApplication job = JobApplication.Start(new JobPosting(Sample.AdvertText), Sample.Brief, Sample.Cv, DateTimeOffset.UtcNow);
+        await new ProfileStore(original).SaveAsync(Sample.Profile, Token);
+        await new PreferencesStore(original).SaveAsync(new Preferences { Appearance = Appearance.Dark }, Token);
+        await new ApplicationStore(original).SaveAsync(job, Token);
+        using Workspace workspace = new(new ProfileStore(original), new ApplicationStore(original),
+            new PreferencesStore(original), TimeProvider.System);
+        await workspace.LoadAsync(Token);
+        Assert.Null(workspace.History.Find(job.Id));
+        byte[] previous = await File.ReadAllBytesAsync(original.ProfileFile, Token);
+        await workspace.BackupAsync(original.Documents, path, Passphrase, Token);
+        byte[] bytes = await File.ReadAllBytesAsync(path, Token);
+        Assert.True(bytes.AsSpan().IndexOf("Ada Example"u8) < 0);
+        await Assert.ThrowsAsync<StorageException>(() => recipient.Documents.RecoverAsync(path, "incorrect", Token));
+        string recovered = await recipient.Documents.RecoverAsync(path, Passphrase, Token);
+        DataFolder folder = new(recovered, recipient.Cipher);
+        Assert.True(DocumentCipher.Encrypted(await File.ReadAllBytesAsync(folder.ProfileFile, Token)));
+        Assert.Equivalent(Sample.Profile, await new ProfileStore(folder).LoadAsync(Token), strict: true);
+        Assert.Equal(Appearance.Dark, (await new PreferencesStore(folder).LoadAsync(Token)).Appearance);
+        Assert.Equal(job.Id, Assert.Single((await new ApplicationStore(folder).ListAsync(Token)).Applications).Id);
+        Assert.Equal(previous, await File.ReadAllBytesAsync(original.ProfileFile, Token));
+        bytes[^1] ^= 1;
+        await File.WriteAllBytesAsync(path, bytes, Token);
+        await Assert.ThrowsAsync<StorageException>(() => recipient.Documents.RecoverAsync(path, Passphrase, Token));
+    }
+}
