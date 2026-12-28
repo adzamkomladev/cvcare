@@ -5,9 +5,9 @@
   <ItemGroup>
     <PackageVersion Include="CushtyUI" Version="0.2.0" />
     <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
-    <PackageVersion Include="bblanchon.PDFium.Win32" Version="152.0.7961" />
-    <PackageVersion Include="bblanchon.PDFium.Linux" Version="152.0.7961" />
-    <PackageVersion Include="bblanchon.PDFium.macOS" Version="152.0.7961" />
+    <PackageVersion Include="bblanchon.PDFium.Win32" Version="162.0.8230" />
+    <PackageVersion Include="bblanchon.PDFium.Linux" Version="162.0.8230" />
+    <PackageVersion Include="bblanchon.PDFium.macOS" Version="162.0.8230" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.2" />
   </ItemGroup>
 </Project>
