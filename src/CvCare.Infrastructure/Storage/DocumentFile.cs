@@ -12,7 +12,12 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
     private const int CurrentVersion = 1;
 
     /// <summary>The data, or null when there is no file yet.</summary>
-    public async Task<T?> ReadAsync(CancellationToken cancellation, Action<ApplicationSummary>? listed = null)
+    public Task<T?> ReadAsync(CancellationToken cancellation, Action<ApplicationSummary>? listed = null) =>
+        ReadAsync(listed, migrate: false, cancellation);
+
+    private Task UpgradeAsync(CancellationToken cancellation) => ReadAsync(null, migrate: true, cancellation);
+
+    private async Task<T?> ReadAsync(Action<ApplicationSummary>? listed, bool migrate, CancellationToken cancellation)
     {
         try
         {
@@ -41,6 +46,16 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
             if (folder.Cipher is not null)
             {
                 folder.Documents.Record(path, encrypted, UpgradeAsync);
+                if (migrate && !encrypted)
+                {
+                    if (document.Listing is { } listing && (data is not Domain.Applications.JobApplication job
+                        || listing != ApplicationSummary.From(job)))
+                    {
+                        throw new StorageException("The application summary doesn't match the saved document.");
+                    }
+
+                    await PersistAsync(bytes, verifyOriginal: true, cancellation);
+                }
             }
 
             return data;
@@ -56,18 +71,6 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
         }
     }
 
-    private async Task UpgradeAsync(CancellationToken cancellation)
-    {
-        if (await ReadAsync(cancellation) is { } data)
-        {
-            await WriteAsync(data, cancellation);
-            if (await ReadAsync(cancellation) is null)
-            {
-                throw new StorageException("The encrypted document could not be verified.");
-            }
-        }
-    }
-
     public async Task WriteAsync(T data, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
@@ -76,20 +79,21 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
             throw new StorageException("Check for invalid or repeated entries. Nothing was saved.");
         }
 
+        Document<T> document = new(CurrentVersion, data)
+        {
+            Listing = folder.Cipher is not null && data is Domain.Applications.JobApplication application
+                ? ApplicationSummary.From(application) : null,
+        };
+        await PersistAsync(JsonSerializer.SerializeToUtf8Bytes(document, json), verifyOriginal: false, cancellation);
+    }
+
+    private async Task PersistAsync(byte[] plain, bool verifyOriginal, CancellationToken cancellation)
+    {
         // Written beside the real file and moved over it, so a crash halfway leaves the old one whole.
         string draft = $"{path}.{Guid.NewGuid():N}.tmp";
         try
         {
-            Document<T> document = new(CurrentVersion, data)
-            {
-                Listing = folder.Cipher is not null && data is Domain.Applications.JobApplication application
-                    ? ApplicationSummary.From(application) : null,
-            };
-            byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(document, json);
-            if (folder.Cipher is { } cipher)
-            {
-                bytes = cipher.Protect(bytes, Path.GetFileName(path));
-            }
+            byte[] bytes = folder.Cipher?.Protect(plain, Path.GetFileName(path)) ?? plain;
 
             string directory = Path.GetDirectoryName(path)!;
             FileStreamOptions options = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write };
@@ -109,6 +113,18 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
                 stream.Flush(flushToDisk: true);
             }
 
+            if (verifyOriginal)
+            {
+                byte[] staged = await File.ReadAllBytesAsync(draft, cancellation);
+                byte[] verified = folder.Cipher!.Open(staged, Path.GetFileName(path));
+                byte[] current = await File.ReadAllBytesAsync(path, cancellation);
+                if (!verified.AsSpan().SequenceEqual(plain) || !current.AsSpan().SequenceEqual(plain))
+                {
+                    throw new StorageException("Couldn't verify the migration. The original file has been left in place.");
+                }
+            }
+
+            cancellation.ThrowIfCancellationRequested();
             File.Move(draft, path, overwrite: true);
             if (folder.Cipher is not null)
             {

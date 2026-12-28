@@ -11,6 +11,11 @@ public sealed class MeaningTests
 {
     [Theory]
     [InlineData("Reduced latency by 20% and costs by 5%.", "Reduced latency by 5% and costs by 20%.")]
+    [InlineData("Reduced latency by 20% and increased sales by 5%.", "Increased latency by 20% and reduced sales by 5%.")]
+    [InlineData("Cut build time by 20% and deploy time by 5%.", "Cut build time by 5% and deploy time by 20%.")]
+    [InlineData("Cut build time from 8 ms to 3 ms and deploy time from 7 ms to 4 ms.",
+        "Cut build time from 8 ms to 4 ms and deploy time from 7 ms to 3 ms.")]
+    [InlineData("Managed 5 engineers for part of a month.", "Managed 5 engineers for a month.")]
     [InlineData("Reduced latency from 120 ms to 90 ms.", "Reduced latency from 90 ms to 120 ms.")]
     [InlineData("Target was to reduce costs by 20%.", "Reduced costs by 20%.")]
     [InlineData("Managed 3 to 5 engineers.", "Managed over 5 engineers.")]

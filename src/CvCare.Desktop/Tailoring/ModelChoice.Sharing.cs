@@ -48,7 +48,7 @@ internal sealed partial class ModelChoice
             return;
         }
 
-        Text($"The advert and checked items go to {Connection.Provider}. Unchecked items stay out of this CV.").Small().Wrap();
+        Text($"The advert and checked items go to {Recipient}. Unchecked items stay out of this CV.").Small().Wrap();
         Text("Contact fields stay local. Check the text for personal details.").Small().Wrap();
         CareerProfile profile = workspace.Profile;
         if (profile.Summary.Length > 0)

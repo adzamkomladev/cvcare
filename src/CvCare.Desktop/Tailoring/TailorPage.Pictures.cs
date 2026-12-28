@@ -137,8 +137,7 @@ public sealed partial class TailorPage
         }
 
         Connection connection = _ai.Connection;
-        string destination = connection.Custom ? connection.Endpoint : connection.Provider.ToString();
-        Text($"Review screenshots for {destination}").Bold().Wrap();
+        Text($"Review screenshots for {_ai.Recipient}").Bold().Wrap();
         Text("The entire image will be sent. Remove any pictures containing private details.").Small().Muted().Wrap();
         foreach (var (index, item) in _pending.Index())
         {

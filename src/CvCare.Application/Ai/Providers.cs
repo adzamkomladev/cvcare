@@ -32,6 +32,9 @@ public interface IProviders
 {
     IChatAccount? Account { get; }
 
+    /// <summary>An optional gateway that receives Claude requests in place of Anthropic.</summary>
+    Uri? ClaudeGateway => null;
+
     IApiKeyStore Keys(Connection connection);
 
     ILanguageModel Connect(Connection connection);

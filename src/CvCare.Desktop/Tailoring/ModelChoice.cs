@@ -7,7 +7,7 @@ using CvCare.Desktop.Look;
 namespace CvCare.Desktop.Tailoring;
 
 /// <summary>Who words a CV and how: the provider, its model, the effort and the length. Each CV keeps its own.</summary>
-internal sealed partial class ModelChoice(Workspace workspace, Action<Provider> configure) : View
+internal sealed partial class ModelChoice(Workspace workspace, Action<Provider> configure, Uri? claudeGateway) : View
 {
     private static readonly SelectOption[] Providers =
     [
@@ -29,7 +29,15 @@ internal sealed partial class ModelChoice(Workspace workspace, Action<Provider> 
     public bool Offline => Connection.Provider is Provider.Offline;
 
     /// <summary>Where the profile goes, for the user to know before it does.</summary>
-    public string Destination => Offline ? "Stays on this device." : $"Your profile facts and the advert go to {Connection.Provider}.";
+    public string Recipient => Connection switch
+    {
+        { Provider: Provider.Claude } when claudeGateway is not null && Connection.AllowedEndpoint(claudeGateway)
+            => $"Claude via {claudeGateway.GetLeftPart(UriPartial.Authority)}",
+        { Custom: true, Valid: true } => Connection.Endpoint,
+        _ => Connection.Provider.ToString(),
+    };
+
+    public string Destination => Offline ? "Stays on this device." : $"Your selected facts and the advert go to {Recipient}.";
 
     public void Use(Connection connection)
     {
@@ -42,7 +50,7 @@ internal sealed partial class ModelChoice(Workspace workspace, Action<Provider> 
     /// <summary>The same choice for another CV, which can then change by itself.</summary>
     public ModelChoice Copy()
     {
-        ModelChoice copy = new(workspace, configure) { Options = Options, _excludeSummary = _excludeSummary };
+        ModelChoice copy = new(workspace, configure, claudeGateway) { Options = Options, _excludeSummary = _excludeSummary };
         copy._excluded.UnionWith(_excluded);
         copy.Use(Connection);
         return copy;

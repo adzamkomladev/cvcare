@@ -33,25 +33,49 @@ internal static partial class ClaimContext
         }
     }
 
-    private static (string Relation, string Subject) Meaning(string text, (string Written, string Value, int Index) number)
+    private readonly record struct Measurement(string Relation, string Subject, string Direction = "", string Unit = "");
+
+    private static Measurement Meaning(string text, (string Written, string Value, int Index) number)
     {
-        string[] before = [.. Terms.Written(text[..number.Index]).Select(Terms.Normalize).TakeLast(3)];
-        string[] after = [.. Terms.Written(text[(number.Index + number.Written.Length)..]).Select(Terms.Normalize).Take(2)];
+        // Bound the work per quantity even when a provider returns a long list of numbers.
+        string prefix = text[Math.Max(0, number.Index - 240)..number.Index];
+        int end = number.Index + number.Written.Length;
+        string[] before = [.. Terms.Written(prefix[(prefix.LastIndexOfAny([';', '!', '?', '\n']) + 1)..])
+            .Select(Terms.Normalize).TakeLast(16)];
+        string[] after = [.. Terms.Written(text[end..Math.Min(text.Length, end + 96)]).Take(2).Select(Terms.Normalize)];
         string previous = before.LastOrDefault() ?? "";
         string next = after.FirstOrDefault() ?? "";
         if (number.Value.Length == 4 && int.TryParse(number.Value, out int year) && year is >= 1900 and <= 2200
             && previous is "since" or "in" or "jan" or "feb" or "mar" or "apr" or "may" or "jun"
                 or "jul" or "aug" or "sep" or "oct" or "nov" or "dec")
         {
-            return ("year", "");
+            return new("year", "");
         }
 
         string relation = previous is "from" or "to" or "by" or "over" or "under" or "about" or "nearly"
             or "approximately" or "least" or "most" ? previous : "";
-        if (number.Value.EndsWith('%') || relation is "by" or "from" && before.Length > 1)
+        if (number.Value.EndsWith('%') || relation is "by" or "from" or "to")
         {
-            string subject = before.Reverse().Skip(relation.Length == 0 ? 0 : 1).FirstOrDefault() ?? "";
-            return (relation, subject);
+            int index = before.Length - (relation.Length == 0 ? 1 : 2);
+            // Both ends of "build time from 8 ms to 3 ms" describe build time.
+            int from = Array.LastIndexOf(before, "from");
+            if (relation == "to" && from >= 1)
+            {
+                index = from - 1;
+            }
+
+            string subject = index < 0 ? "" : before[index];
+            if (index > 0 && subject is "time" or "rate" or "cost" or "speed" or "volume")
+            {
+                string modifier = before[index - 1];
+                if (modifier != "and" && Direction(modifier) == "")
+                {
+                    subject = $"{(modifier == "deployment" ? "deploy" : modifier)} {subject}";
+                }
+            }
+
+            string direction = before.Reverse().Select(Direction).FirstOrDefault(d => d.Length > 0) ?? "";
+            return new(relation, subject, direction, number.Value.EndsWith('%') ? "" : next);
         }
 
         // "Five-person" and "five people" count the same thing. "2m daily requests" counts requests.
@@ -61,10 +85,18 @@ internal static partial class ClaimContext
             "daily" or "weekly" or "monthly" or "annual" => after.ElementAtOrDefault(1) ?? "",
             _ => next,
         };
-        return (relation, noun);
+        return new(relation, noun);
     }
 
-    [GeneratedRegex(@"\b(?:targets?|targeted|aimed|aiming|goals?|planned|planning|hoped|expected|projected|forecast|intended|aspired|our team|my team|part of a year)\b",
+    private static string Direction(string word) => word switch
+    {
+        "cut" or "cutting" or "reduce" or "reduced" or "reducing" or "reduction" or "lowered"
+            or "decreased" or "decrease" or "dropped" or "fell" => "down",
+        "increase" or "increased" or "increasing" or "raised" or "grew" or "grown" or "rose" or "boosted" => "up",
+        _ => "",
+    };
+
+    [GeneratedRegex(@"\b(?:targets?|targeted|aimed|aiming|goals?|planned|planning|hoped|expected|projected|forecast|intended|aspired|our team|my team|part of (?:a|the|one) (?:day|week|month|quarter|year))\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Qualified();
 }

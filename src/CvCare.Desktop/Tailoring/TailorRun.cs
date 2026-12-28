@@ -22,11 +22,11 @@ internal sealed class TailorRun(JobPosting posting, string title, string company
     public Template Template { get; set; } = template;
     public ModelChoice Ai => ai;
     private Connection? _destination;
-    private AdvertAnalysis _analysis = new();
+    private AdvertAnalysis? _analysis;
 
     public AdvertAnalysis AnalysisFor(Connection connection)
     {
-        if (_destination != connection)
+        if (_analysis is null || _destination != connection)
         {
             _destination = connection;
             _analysis = new AdvertAnalysis();

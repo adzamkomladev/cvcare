@@ -41,15 +41,19 @@ internal static class Workloads
                 await applications.SaveAsync(job, default);
             }
 
+            List<double> profileReady = [];
             await Measure("history-250", async () =>
             {
                 using Workspace workspace = new(profile, applications, settings, TimeProvider.System);
-                await workspace.LoadAsync(default);
+                long start = Stopwatch.GetTimestamp();
+                await workspace.LoadAsync(default, () => profileReady.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds));
                 if (workspace.Applications.Count != 250 || workspace.Unreadable > 0)
                 {
                     throw new InvalidOperationException("Failed to load history.");
                 }
             });
+            double ready = profileReady.Skip(1).Order().ElementAt(4);
+            rows.Add(string.Create(CultureInfo.InvariantCulture, $"profile-ready-250,{ready:F3},"));
 
             await Measure("offline", () =>
             {

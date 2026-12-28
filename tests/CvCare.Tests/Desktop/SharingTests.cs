@@ -5,6 +5,28 @@ namespace CvCare.Tests.Desktop;
 public sealed class SharingTests
 {
     [Fact]
+    public async Task A_gateway_is_visible_before_sharing_facts_or_pictures()
+    {
+        using TemporaryFolder folder = new();
+        await folder.PrepareAsync(TestContext.Current.CancellationToken);
+        ScriptedModel model = ScriptedModel.Working();
+        OneModel providers = new(model) { ClaudeGateway = new Uri("https://gateway.example:8443/private/path") };
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, providers: providers);
+        host.Press("Tailor a CV", Role.Tab);
+        host.Press("Review what will be sent");
+        Assert.NotEmpty(host.FindAll("The advert and checked items go to Claude via https://gateway.example:8443. Unchecked items stay out of this CV."));
+        host.TextInput.ClipboardImage = SamplePicture.Header();
+        host.Click("Job advert", Role.TextField);
+        host.Key(Keys.V, KeyModifiers.Ctrl);
+        host.Settle();
+        Assert.NotEmpty(host.FindAll("Review screenshots for Claude via https://gateway.example:8443"));
+        host.Press("Remove");
+        Assert.Empty(host.FindAll("Send screenshots"));
+        Assert.Empty(model.Requests);
+    }
+
+    [Fact]
     public async Task Excluded_facts_never_reach_any_stage_even_on_repair()
     {
         using TemporaryFolder folder = new();

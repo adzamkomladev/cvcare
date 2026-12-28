@@ -15,6 +15,36 @@ public sealed class ProtectionTests
         new(path, new DocumentCipher(new FakeKeys(Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)))));
 
     [Fact]
+    public async Task Migrating_preserves_every_byte_of_the_validated_original()
+    {
+        using TemporaryFolder temp = new();
+        await new ProfileStore(temp.Data).SaveAsync(Sample.Profile, Token);
+        DataFolder folder = Secured(temp.Data.Path);
+        string path = folder.ProfileFile;
+        await File.AppendAllTextAsync(path, "  ", Token);
+        byte[] original = await File.ReadAllBytesAsync(path, Token);
+        await new ProfileStore(folder).LoadAsync(Token);
+        await folder.Documents.EncryptAsync(Token);
+        byte[] encrypted = await File.ReadAllBytesAsync(path, Token);
+        Assert.Equal(original, folder.Cipher!.Open(encrypted, Path.GetFileName(path)));
+    }
+
+    [Fact]
+    public async Task A_cancelled_migration_or_unavailable_keyring_leaves_the_original_in_place()
+    {
+        using TemporaryFolder temp = new();
+        await new ProfileStore(temp.Data).SaveAsync(Sample.Profile, Token);
+        DataFolder folder = new(temp.Data.Path, new DocumentCipher(new FakeKeys("unavailable")));
+        byte[] original = await File.ReadAllBytesAsync(folder.ProfileFile, Token);
+        await new ProfileStore(folder).LoadAsync(Token);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => folder.Documents.EncryptAsync(new(true)));
+        await Assert.ThrowsAsync<StorageException>(() => folder.Documents.EncryptAsync(Token));
+        Assert.Equal(1, folder.Documents.LegacyCount);
+        Assert.Equal(original, await File.ReadAllBytesAsync(folder.ProfileFile, Token));
+        Assert.Empty(Directory.GetFiles(folder.Path, "*.tmp"));
+    }
+
+    [Fact]
     public async Task Migration_counts_valid_files_and_leaves_unreadable_ones_intact()
     {
         using TemporaryFolder temp = new();

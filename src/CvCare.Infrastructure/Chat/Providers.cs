@@ -13,6 +13,7 @@ public sealed class Providers(HttpClient http, bool demo = false) : IProviders
     private readonly ChatAccount? _account = demo ? null : new ChatAccount(http);
     private readonly AnthropicOptions _claude = AnthropicOptions.FromEnvironment();
     public IChatAccount? Account => _account;
+    public Uri? ClaudeGateway => _claude.BaseUrl == AnthropicOptions.Official ? null : _claude.BaseUrl;
 
     public IApiKeyStore Keys(Connection connection) => demo ? new SampleKeys() : connection.Provider switch
     {
