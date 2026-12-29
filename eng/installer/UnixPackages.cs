@@ -122,7 +122,20 @@ internal static class UnixPackages
         Signing.Mac(Path.Combine(bin, "libpdfium.dylib"));
         Signing.Mac(app);
         Run("codesign", "--verify", "--deep", "--strict", app);
-        Run("hdiutil", "create", "-ov", "-volname", "CV Care", "-srcfolder", volume, "-format", "UDZO", dmg);
+        // Build machines sometimes hold on to the volume for a moment: hdiutil then fails with "Resource busy".
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Run("hdiutil", "create", "-ov", "-volname", "CV Care", "-srcfolder", volume, "-format", "UDZO", dmg);
+                break;
+            }
+            catch (InvalidOperationException) when (attempt < 4)
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(5 * attempt));
+            }
+        }
+
         Signing.Notarize(dmg);
         Run("hdiutil", "verify", dmg);
     }

@@ -7,6 +7,10 @@ updates:
     groups:
       pdfium:
         patterns: ['bblanchon.PDFium.*']
+    ignore:
+      # From version 6 WiX won't build until someone accepts its maintenance fee agreement.
+      - dependency-name: wix
+        versions: ['>=6']
   - package-ecosystem: github-actions
     directory: /
     schedule:
