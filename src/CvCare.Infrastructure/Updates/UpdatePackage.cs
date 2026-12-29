@@ -78,8 +78,11 @@ internal sealed class UpdatePackage(HttpClient http, Uri url, string name, long 
             .ConfigureAwait(false);
         // GitHub redirects a release link to a temporary URL on its asset host. Never follow arbitrary redirects.
         if (response.StatusCode is HttpStatusCode.Found or HttpStatusCode.TemporaryRedirect
-            && response.Headers.Location is { IsAbsoluteUri: true, Scheme: "https", IsDefaultPort: true,
-                UserInfo: "", Host: "release-assets.githubusercontent.com" } location)
+            && response.Headers.Location is
+            {
+                IsAbsoluteUri: true, Scheme: "https", IsDefaultPort: true,
+                UserInfo: "", Host: "release-assets.githubusercontent.com"
+            } location)
         {
             response.Dispose();
             return await http.GetAsync(location, HttpCompletionOption.ResponseHeadersRead, cancellation).ConfigureAwait(false);

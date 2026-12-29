@@ -14,7 +14,7 @@ internal static class PageComposer
 
     public static PrintPlan Compose(Typesetter setter, PaperStyle style) => new(
         setter.Width, setter.Height, [.. Enumerable.Range(0, setter.Count).Select(page => Page(setter, style, page))])
-        { ExportProblem = setter.ExportProblem };
+    { ExportProblem = setter.ExportProblem };
 
     private static PrintPage Page(Typesetter setter, PaperStyle style, int number)
     {

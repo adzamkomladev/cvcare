@@ -5,6 +5,8 @@
     <PublishAot>true</PublishAot>
     <OptimizationPreference>Size</OptimizationPreference>
     <ApplicationIcon>Assets\cv-care.ico</ApplicationIcon>
+    <!-- The app draws only SVGs. A picture pasted on Linux can come as a BMP or JPEG, which has to be read to be sent. -->
+    <CushtyImageFormats>png;jpeg;bmp</CushtyImageFormats>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CushtyUI" />

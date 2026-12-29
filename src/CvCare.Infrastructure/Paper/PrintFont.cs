@@ -11,8 +11,8 @@ internal sealed class PrintFont(FaceSet faces, PrintFace primary, float size)
     public float Size { get; } = size;
     public string? Problem { get; private set; }
 
-    public float MeasureText(string text) => faces[primary].Measure(text, Size, out float width)
-        ? width : Runs(text).Sum(r => r.Width);
+    public float MeasureText(ReadOnlySpan<char> text) => faces[primary].Measure(text, Size, out float width)
+        ? width : Runs(text.ToString()).Sum(r => r.Width);
 
     public void Place(List<PrintText> output, PrintText line)
     {

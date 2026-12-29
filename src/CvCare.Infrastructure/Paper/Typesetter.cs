@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using CvCare.Application.Export;
 using CvCare.Domain.Tailoring;
 
@@ -134,50 +133,45 @@ internal sealed class Typesetter(PaperStyle style, FaceSet faces)
     {
         foreach (string paragraph in text.ReplaceLineEndings("\n").Split('\n'))
         {
-            StringBuilder line = new();
             string[] words = paragraph.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             if (socialIcons)
             {
                 ContactIcons.Add(words);
             }
 
+            // Lines are slices of one string, so that trying a word on a line costs no copy of it.
+            string joined = string.Join(' ', words);
+            int start = 0, next = 0;
             foreach (string word in words)
             {
-                if (line.Length > 0 && font.MeasureText($"{line} {word}") > width)
+                int end = next + word.Length;
+                if (next > start && font.MeasureText(joined.AsSpan(start..end)) > width)
                 {
-                    yield return line.ToString();
-                    line.Clear();
-                }
-
-                if (line.Length > 0)
-                {
-                    line.Append(' ');
+                    yield return joined[start..(next - 1)];
+                    start = next;
                 }
 
                 if (font.MeasureText(word) > width)
                 {
-                    TextElementEnumerator pieces = StringInfo.GetTextElementEnumerator(word);
-                    while (pieces.MoveNext())
+                    for (int i = next; i < end;)
                     {
-                        string piece = pieces.GetTextElement();
-                        if (line.Length > 0 && font.MeasureText($"{line}{piece}") > width)
+                        int length = StringInfo.GetNextTextElementLength(joined.AsSpan(i..end));
+                        if (i > start && font.MeasureText(joined.AsSpan(start..(i + length))) > width)
                         {
-                            yield return line.ToString();
-                            line.Clear();
+                            yield return joined[start..i];
+                            start = i;
                         }
 
-                        line.Append(piece);
+                        i += length;
                     }
                 }
-                else
-                {
-                    line.Append(word);
-                }
+
+                next = end + 1;
             }
 
-            if (line.Length > 0)
+            if (joined.Length > start)
             {
-                yield return line.ToString();
+                yield return joined[start..];
             }
         }
     }
