@@ -7,6 +7,7 @@ namespace CvCare.Desktop.Discovery;
 public sealed partial class DiscoverPage
 {
     private SearchPlan? _remove;
+    private bool _watchesOnly;
 
     private void Plans()
     {
@@ -23,11 +24,30 @@ public sealed partial class DiscoverPage
             }
         }
 
-        foreach (var plan in Data.Plans)
+        int watches = Data.Plans.Count(p => p.Spec.Employer.Length > 0);
+        if (watches > 0)
+        {
+            Checkbox($"Employer watches only ({watches})", _watchesOnly, WatchesCommand);
+        }
+
+        foreach (var plan in Data.Plans.Where(p => watches == 0 || !_watchesOnly || p.Spec.Employer.Length > 0))
         {
             using (Sheet(plan.Id.ToString(), 10))
             {
                 Heading(plan.Name, $"{plan.Spec.Provider} · {plan.Spec.Model} · {SourceName(plan.Spec)}");
+                if (plan.Spec.Explore)
+                {
+                    Text("Alternative careers").Small().Bold().Wrap();
+                }
+                else if (plan.Spec.Employer.Length > 0)
+                {
+                    Text($"Watching {plan.Spec.Employer}").Small().Bold().Wrap();
+                }
+                else if (plan.Spec.Reference.Length > 0)
+                {
+                    Text($"Similar to · {plan.Spec.Reference}").Small().Bold().Wrap();
+                }
+
                 Text(plan.Spec.Query).Wrap();
                 if (plan.Spec.Focus.Length > 0)
                 {
@@ -50,6 +70,9 @@ public sealed partial class DiscoverPage
             }
         }
     }
+
+    [Command]
+    private void Watches() => _watchesOnly = !_watchesOnly;
 
     private string SourceName(SearchSpec spec) => spec.Source switch
     {

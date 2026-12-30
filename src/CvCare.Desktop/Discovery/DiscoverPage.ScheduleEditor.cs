@@ -65,7 +65,7 @@ public sealed partial class DiscoverPage
     private void BeginSave()
     {
         _draft = null;
-        _name.Value = "";
+        _name.Value = _kind == SearchKind.Employer ? _employer.Value.Trim() : "";
         _interval.Selected = 0;
         _limit.Selected = 5;
         _savingPlan = true;
@@ -84,6 +84,8 @@ public sealed partial class DiscoverPage
     {
         CancelSave();
         _query.Value = "";
+        _employer.Value = _reference = _excludedLink = "";
+        _kind = SearchKind.Roles;
         _chosen = null;
         _default = null;
         _source.Selected = 0;
@@ -94,7 +96,9 @@ public sealed partial class DiscoverPage
     }
 
     [Command]
-    private async void EditPlan(SearchPlan plan)
+    private async void EditPlan(SearchPlan plan) => await RestoreAsync(plan.Spec, plan);
+
+    private async Task RestoreAsync(SearchSpec spec, SearchPlan? plan = null)
     {
         NewSearch();
         RefreshSources();
@@ -104,7 +108,7 @@ public sealed partial class DiscoverPage
             return;
         }
 
-        SearchSpec spec = plan.Spec;
+        SetIntent(spec);
         int choice = Array.IndexOf(_available, spec.Provider);
         if (choice >= 0)
         {
@@ -131,11 +135,14 @@ public sealed partial class DiscoverPage
         _edited = spec.Source == CvSource.Edition && Application?.Edition is not null;
         _query.Value = spec.Query;
         _focus.Value = spec.Focus;
-        _draft = plan;
-        _savingPlan = true;
-        _name.Value = plan.Name;
-        _interval.Selected = Array.IndexOf(Hours, plan.Hours);
-        _limit.Selected = plan.DailyLimit - 1;
+        if (plan is not null)
+        {
+            _draft = plan;
+            _savingPlan = true;
+            _name.Value = plan.Name;
+            _interval.Selected = Array.IndexOf(Hours, plan.Hours);
+            _limit.Selected = plan.DailyLimit - 1;
+        }
         if (spec != CurrentSpec())
         {
             _problem = "The saved CV, model or provider changed. Review your choices and career focus before saving.";

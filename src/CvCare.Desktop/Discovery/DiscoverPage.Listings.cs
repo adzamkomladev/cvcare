@@ -58,6 +58,7 @@ public sealed partial class DiscoverPage
         Preferences prefs = workspace.Preferences;
         if (_screen == Screen.Results && _results is { } results)
         {
+            Refinement();
             Text($"{results.Jobs.Count} sources · {results.Searches} searches · {results.InputTokens} input and {results.OutputTokens} output tokens")
                 .Small().Muted().Wrap();
             if (results.Partial)
@@ -131,6 +132,7 @@ public sealed partial class DiscoverPage
                             .Tooltip("Fetch this page directly from your device");
                     }
 
+                    Button("Find similar", SimilarCommand(job), ButtonKind.Ghost, label: $"Find similar to {job.Title}").Disabled(Busy);
                     string action = kept ? "Unsave" : "Save";
                     Button(action, SaveCommand(job), label: $"{action} {job.Title}").Disabled(Busy);
                     if (!kept)
