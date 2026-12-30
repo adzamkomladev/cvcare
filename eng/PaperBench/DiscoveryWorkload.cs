@@ -86,6 +86,23 @@ internal static class DiscoveryWorkload
             return Task.CompletedTask;
         });
 
+        // Exercise many near-matches with distinct employer references, plus actual repeated posts.
+        Opportunity[] saved = [.. Enumerable.Range(0, 1000).Select(i => AdvertCheck.Observe(
+            Job(i) with { Title = "Engineer at Example" },
+            $"Engineer at Example\nJob ID: ENG-{i % 950}\nExperience with distributed systems required.", now))];
+        await measure("shortlist-1000", () =>
+        {
+            Shortlist list = new(saved);
+            if (list.Active.Count(j => list.Suggest(j) is not null) != 100)
+            {
+                throw new InvalidOperationException("Unexpected matches in synthetic shortlist.");
+            }
+            return Task.CompletedTask;
+        });
+
+        await measure("save-checks-1000", () => preferences.SaveAsync(new Preferences { SavedJobs = saved }, default));
+        await measure("load-checks-1000", () => preferences.LoadAsync(default));
+
         string backup = Path.Combine(folder.Path, "synthetic.cvcare");
         await workspace.BackupAsync(folder.Documents, backup, Guid.NewGuid().ToString(), default);
         Console.WriteLine($"Synthetic encrypted backup: {new FileInfo(backup).Length} bytes");

@@ -21,14 +21,16 @@ public sealed record JobObservation(DateTimeOffset ReadAt, bool Pasted, string R
 /// <summary>Successful reads and failed attempts are independent of the deadline the applicant chose.</summary>
 public sealed record AdvertCheck(DateTimeOffset Attempted, CheckState State, JobObservation? Latest, JobObservation? Previous)
 {
-    public bool Pending { get; init; }
+    public AdvertDeadline? Proposal { get; init; }
+    public string ProposalQuote { get; init; } = "";
+    public bool Pending => Proposal is not null;
     public DateOnly? Rejected { get; init; }
     public bool Valid => Attempted != default && Enum.IsDefined(State) && Latest is not { Valid: false }
         && Previous is not { Valid: false } && (Latest is not null || Previous is null && State >= CheckState.Unverified)
-        && (!Pending || Latest?.Deadline is not null);
+        && ProposalQuote is { Length: <= 160 } && (Proposal is null || Latest is not null
+            && Proposal.Closes is { } date && Proposal.ReadOn != default && JobSignals.ClosingDate(ProposalQuote) == date);
 
-    public bool NeedsReview => State >= CheckState.Closed || Pending || Latest?.Deadline is null && Previous?.Deadline is not null && !Acknowledged
-        || Previous is not null && !Acknowledged;
+    public bool NeedsReview => State >= CheckState.Closed || Pending || Previous is not null && !Acknowledged;
     public bool Acknowledged { get; init; }
 
     public static Opportunity Failed(Opportunity job, DateTimeOffset now, CheckState state)
@@ -47,7 +49,7 @@ public sealed record AdvertCheck(DateTimeOffset Attempted, CheckState State, Job
             return Failed(job, now, CheckState.Unverified);
         }
 
-        if (AdvertEvidence.Replaced(before ?? AdvertEvidence.Original(job), read) || AdvertEvidence.Replaced(AdvertEvidence.Original(job), read))
+        if (before is not null && AdvertEvidence.Replaced(before, read) || AdvertEvidence.Replaced(AdvertEvidence.Original(job), read))
         {
             return Failed(job, now, CheckState.Different);
         }
@@ -65,13 +67,16 @@ public sealed record AdvertCheck(DateTimeOffset Attempted, CheckState State, Job
             rejected = null;
         }
 
-        bool pending = read.Deadline is not null && read.Deadline != (accepted?.Closes ?? job.Deadline) && read.Deadline != rejected;
+        var proposal = read.Deadline is null ? last?.Proposal
+            : read.Deadline != (accepted?.Closes ?? job.Deadline) && read.Deadline != rejected
+                ? new AdvertDeadline(read.Deadline, DateOnly.FromDateTime(now.DateTime)) : null;
         return job with
         {
             ReviewedDate = accepted,
             Check = new(now, state, read, previous)
             {
-                Pending = pending,
+                Proposal = proposal,
+                ProposalQuote = proposal is null ? "" : read.Deadline is null ? last!.ProposalQuote : read.DateQuote,
                 Rejected = rejected,
                 Acknowledged = same && last!.Acknowledged,
             },
@@ -80,19 +85,20 @@ public sealed record AdvertCheck(DateTimeOffset Attempted, CheckState State, Job
 
     public static Opportunity Decide(Opportunity job, bool accept)
     {
-        if (job.Check is not { Pending: true, Latest.Deadline: { } date } check)
+        if (job.Check is not { Proposal.Closes: { } date } check)
         {
             return job;
         }
 
         return job with
         {
-            ReviewedDate = accept ? new(date, DateOnly.FromDateTime(check.Latest.ReadAt.DateTime)) : job.ReviewedDate,
-            Check = check with { Pending = false, Rejected = accept ? null : date, Acknowledged = true },
+            ReviewedDate = accept ? check.Proposal : job.ReviewedDate,
+            Check = check with { Proposal = null, ProposalQuote = "", Rejected = accept ? null : date, Acknowledged = true },
         };
     }
 
-    public static DateOnly? WarnOn(Opportunity job) =>
-        job.Check is { Pending: true, Latest.Deadline: { } date } && (job.Deadline is null || date < job.Deadline)
+    public static DateOnly? WarnOn(Opportunity job, DateOnly? today = null) =>
+        job.Check is { Proposal.Closes: { } date } && (today is null || date >= today)
+            && (job.Deadline is null || job.Deadline < today || date < job.Deadline)
             ? date : job.Deadline;
 }

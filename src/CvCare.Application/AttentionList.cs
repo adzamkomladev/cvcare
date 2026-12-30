@@ -39,7 +39,7 @@ public sealed record AttentionList(IReadOnlyList<AttentionItem> Items, int Draft
                 continue;
             }
 
-            var due = group.Select(j => (Job: j, Date: AdvertCheck.WarnOn(j)))
+            var due = group.Select(j => (Job: j, Date: AdvertCheck.WarnOn(j, today)))
                 .Where(pair => pair.Date?.DayNumber - today.DayNumber is >= 0 and <= 7)
                 .OrderBy(pair => pair.Date).FirstOrDefault();
             if (due.Date is { } closes)

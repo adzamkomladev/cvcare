@@ -9,6 +9,19 @@ public sealed class AdvertCheckTests
     private static readonly Opportunity Job = new("Engineer at Acme", "https://example.org/1", "Go required. Apply by 12 May 2027.");
 
     [Fact]
+    public void A_missing_date_does_not_erase_an_earlier_warning_or_hide_an_upcoming_saved_deadline()
+    {
+        var job = AdvertCheck.Observe(Job, Header + "Closes 2027-05-03.", Now);
+        job = AdvertCheck.Observe(job, Header + "Go required.", Now.AddDays(1));
+        job = AdvertCheck.Observe(job, Header + "Go preferred.", Now.AddDays(2));
+        Assert.True(job.Usable);
+        Assert.Equal(new DateOnly(2027, 5, 3), AdvertCheck.WarnOn(job));
+        Assert.Equal(Job.Deadline, AdvertCheck.WarnOn(job, new DateOnly(2027, 5, 5)));
+        Assert.Equal("Closes 2027-05-03", job.Check!.ProposalQuote);
+        Assert.Equal(new DateOnly(2027, 5, 3), AdvertCheck.Decide(job, true).Deadline);
+    }
+
+    [Fact]
     public void Only_the_applicant_can_replace_a_known_date_and_a_rejected_change_stays_quiet()
     {
         const string earlier = Header + "Apply by 3 May 2027.";

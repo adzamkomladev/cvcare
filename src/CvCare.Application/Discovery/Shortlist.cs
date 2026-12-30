@@ -55,12 +55,27 @@ public sealed class Shortlist
     public Opportunity[] Sources(Opportunity job) =>
         Find(job) is { Group: { } id } ? _groups[id] : [Find(job) ?? job];
 
-    private static string? Key(JobObservation f) =>
-        f.Employer.Length > 0 && f.Role.Length > 0 ? f.Employer + "\n" + f.Role : null;
+    private static string? Key(JobObservation f)
+    {
+        if (f.Employer.Length == 0 || f.Role.Length == 0)
+        {
+            return null;
+        }
+
+        string role = f.Employer + "\n" + f.Role;
+        if (f.Reference.Length > 0)
+        {
+            return role + "\nref:" + f.Reference;
+        }
+
+        return f.Location.Length > 0 && f.ReadAt != default && f.Requirements.Count(r => r.Length >= 24) >= 2
+            ? role + "\nlocation:" + f.Location : null;
+    }
 
     public Opportunity? Suggest(Opportunity job)
     {
-        var fields = _fields.GetValueOrDefault(job.Identity) ?? job.Check?.Latest ?? AdvertEvidence.Original(job);
+        string identity = job.Identity;
+        var fields = _fields.GetValueOrDefault(identity) ?? job.Check?.Latest ?? AdvertEvidence.Original(job);
         if (Key(fields) is not { } key || !_candidates.TryGetValue(key, out var candidates))
         {
             return null;
@@ -68,8 +83,8 @@ public sealed class Shortlist
 
         foreach (var other in candidates)
         {
-            if (other.Identity == job.Identity || job.Group is not null && other.Group == job.Group
-                || job.Separate.Contains(other.Identity) || other.Separate.Contains(job.Identity))
+            if (ReferenceEquals(job, other) || other.Identity == identity || job.Group is not null && other.Group == job.Group
+                || job.Separate.Contains(other.Identity) || other.Separate.Contains(identity))
             {
                 continue;
             }
@@ -135,6 +150,7 @@ public sealed class Shortlist
 
     public Opportunity[] Unlink(Opportunity job, bool remove = false)
     {
+        var group = Find(job)?.Group;
         var others = Sources(job).Where(j => j.Identity != job.Identity).ToArray();
         Opportunity Repair(Opportunity j)
         {
@@ -142,7 +158,7 @@ public sealed class Shortlist
             {
                 j = j with { Separate = [.. j.Separate.Where(id => id != job.Identity)] };
             }
-            if (j.Group is null || j.Group != Find(job)?.Group)
+            if (j.Group is null || j.Group != group)
             {
                 return j;
             }

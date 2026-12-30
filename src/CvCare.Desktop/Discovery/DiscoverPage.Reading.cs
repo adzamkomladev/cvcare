@@ -38,8 +38,12 @@ public sealed partial class DiscoverPage
                 Text("No clear closing date in this reading.").Small().Muted().Wrap();
             }
 
-            if (check.Pending && read.Deadline is { } date)
+            if (check.Proposal?.Closes is { } date)
             {
+                if (read.Deadline is null)
+                {
+                    Text($"Earlier reading · “{check.ProposalQuote}”").Wrap();
+                }
                 using (Row().Gap(8).WrapItems())
                 {
                     Button($"Use {date:d MMM yyyy}", UseDateCommand(job), ButtonKind.Primary).Disabled(Busy);

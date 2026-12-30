@@ -59,7 +59,7 @@ public sealed partial class DiscoverPage
                 var kept = Kept.Find(job);
                 if (kept is not null)
                 {
-                    signals = signals with { Deadline = AdvertCheck.WarnOn(kept) };
+                    signals = signals with { Deadline = AdvertCheck.WarnOn(kept, today) };
                 }
                 matches.Add(JobComparison.Assess(job, signals, _rankTerms, Data.Deprioritised));
             }
