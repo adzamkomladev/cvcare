@@ -8,15 +8,15 @@ public sealed partial class DiscoverPage
     private SearchPlan? _resultPlan;
 
     [Command]
-    private void EditResult()
+    private async void EditResult()
     {
         if (Data.Plans.FirstOrDefault(p => p.Id == _resultPlan?.Id) is { } plan)
         {
-            EditPlan(plan);
+            await RestoreAsync(plan.Spec, plan);
         }
-        else
+        else if (_lastSearch is { } spec)
         {
-            Show(Screen.Search);
+            await RestoreAsync(spec);
         }
     }
 
@@ -30,8 +30,14 @@ public sealed partial class DiscoverPage
         CvSource source = Imported ? CvSource.Imported : _selected.HasValue ? _edited ? CvSource.Edition : CvSource.Tailored
             : _source.Selected == 1 ? CvSource.General : CvSource.Profile;
         string gateway = connection.Provider == Provider.Claude ? services.Providers.ClaudeGateway?.AbsoluteUri ?? "" : "";
-        return new SearchSpec(_query.Value.Trim(), _focus.Value.Trim(), source, _selected,
-            connection.Provider, connection.Model, gateway);
+        return new SearchSpec(Query, _focus.Value.Trim(), source, _selected,
+            connection.Provider, connection.Model, gateway)
+        {
+            Employer = _kind == SearchKind.Employer ? _employer.Value.Trim() : "",
+            Explore = _kind == SearchKind.Careers,
+            Reference = _kind == SearchKind.Similar ? _reference : "",
+            ExcludedLink = _kind == SearchKind.Similar ? _excludedLink : "",
+        };
     }
 
     // Invoked only by the running window. A delayed check looks at wall time once, including after sleep.
@@ -64,13 +70,13 @@ public sealed partial class DiscoverPage
     private void Search()
     {
         var spec = CurrentSpec();
-        Run(spec, Data.Plans.FirstOrDefault(p => p.Spec == spec));
+        Run(spec, Data.Plans.FirstOrDefault(p => p.Spec == spec), Imported ? _chosenFile : null);
     }
 
     [Command]
     private void RunNow(SearchPlan plan) => Run(plan.Spec, plan);
 
-    private async void Run(SearchSpec spec, SearchPlan? plan)
+    private async void Run(SearchSpec spec, SearchPlan? plan, LocalCv? file = null)
     {
         if (Busy)
         {
@@ -88,9 +94,13 @@ public sealed partial class DiscoverPage
         {
             case Findings found:
                 _resultPlan = plan;
+                _lastSearch = spec;
+                _lastFile = file;
+                _refining = false;
+                _followUp.Value = "";
                 _results = found;
                 _dismissed = null;
-                _matches.Clear();
+                _listed = null;
                 Show(Screen.Results);
                 break;
             case AiFailure failure:

@@ -78,9 +78,16 @@ result. Responses text is labelled as an AI summary. Claude matches citations to
 sources. Only explicit review fetches an advert through the guarded reader. Local comparisons
 use profile evidence and never add facts. Tailoring still checks claims independently.
 
-A `SearchSpec` captures the two approved fields, CV source, provider, model and any Claude
+A `SearchSpec` captures the reviewed criteria, CV source, provider, model and any Claude
 gateway. Editing the CV never silently expands a saved request. File import extracts a focus
-locally. The original file and path stay out of the saved search.
+locally. The original file and path stay out of the saved search. Refinement extends a
+copy of the query. Similar searches send reference keywords and exclude the original link
+locally. Employer watches reuse the same scheduler, then check for whole employer names.
+
+`JobSignals` reads explicit closing dates and possible skill terms. A reviewed page replaces
+the excerpt for local comparisons during the session. `JobComparison` checks visible CV terms,
+counts recurring gaps across distinct URLs and orders results without contacting the provider.
+Dismissals affect other listings only after the user selects a term to deprioritise.
 
 The desktop window schedules checks on its own clock while a plan is enabled. `SearchSession`
 serialises searches, reserves an automatic attempt in preferences before contacting a provider

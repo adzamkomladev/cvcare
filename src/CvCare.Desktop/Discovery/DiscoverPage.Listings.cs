@@ -1,64 +1,28 @@
 using System.Diagnostics;
-using CvCare.Application.Ports;
-using CvCare.Domain.Evidence;
 using CvCare.Domain.Jobs;
-using CvCare.Domain.Profiles;
 
 namespace CvCare.Desktop.Discovery;
 
 public sealed partial class DiscoverPage
 {
-    private readonly Dictionary<Opportunity, Fit> _matches = [];
-    private CareerProfile? _compared;
-    private FactBook? _book;
-    private EvidenceIndex? _index;
     private string? _dismissed;
     private Opportunity? _checking;
     private Opportunity? _review;
     private string _text = "";
     private int _visible = 10;
-    private Preferences? _listed;
-    private IReadOnlyList<Opportunity>? _jobs;
-    private readonly List<(Opportunity Job, string Host, bool Kept)> _rows = [];
 
     [Command]
     private void ShowMore() => _visible += 10;
 
-    private void RefreshRows(Preferences prefs, IReadOnlyList<Opportunity> jobs)
-    {
-        if (ReferenceEquals(_listed, prefs) && ReferenceEquals(_jobs, jobs))
-        {
-            return;
-        }
-
-        _listed = prefs;
-        _jobs = jobs;
-        _rows.Clear();
-        HashSet<string> saved = [.. prefs.SavedJobs.Select(job => job.Identity)];
-        HashSet<string> dismissed = [.. prefs.DismissedJobs];
-        foreach (var job in jobs)
-        {
-            if (job is { Usable: true } && !dismissed.Contains(job.Identity))
-            {
-                _rows.Add((job, Opportunity.Link(job.Url)!.IdnHost, saved.Contains(job.Identity)));
-            }
-        }
-    }
-
     private void Listings()
     {
-        if (_compared != workspace.Profile)
-        {
-            _matches.Clear();
-            _compared = workspace.Profile;
-            _book = FactBook.From(_compared);
-            _index = new EvidenceIndex(_book);
-        }
-
-        Preferences prefs = workspace.Preferences;
+        var prefs = workspace.Preferences;
         if (_screen == Screen.Results && _results is { } results)
         {
-            Text($"{results.Jobs.Count} sources · {results.Searches} searches · {results.InputTokens} input and {results.OutputTokens} output tokens")
+            Refinement();
+            string count = results.Jobs.Count == 1 ? "1 result" : $"{results.Jobs.Count} results";
+            string searches = results.Searches == 1 ? "1 search" : $"{results.Searches} searches";
+            Text($"{count} · {searches} · {results.InputTokens} input and {results.OutputTokens} output tokens")
                 .Small().Muted().Wrap();
             if (results.Partial)
             {
@@ -68,11 +32,7 @@ public sealed partial class DiscoverPage
 
         if (!Saved && _dismissed is not null)
         {
-            using (Row().Gap(8).ItemsCenter())
-            {
-                Text("Job dismissed").Small().Muted();
-                Button("Undo", UndoCommand).Disabled(Busy);
-            }
+            Feedback();
         }
 
         var jobs = _screen switch
@@ -82,29 +42,27 @@ public sealed partial class DiscoverPage
             _ => _results!.Jobs,
         };
         RefreshRows(prefs, jobs);
-        foreach (var (job, host, kept) in _rows.Take(_visible))
+        Ranking();
+        foreach (var (fit, host, kept) in _rows.Take(_visible))
         {
+            var job = fit.Job;
             using (Sheet(job.Url, 10))
             {
                 Heading(job.Title);
+                TimingHint(fit);
                 Text(job.Excerpt).Wrap();
-                if (!_matches.TryGetValue(job, out Fit? fit))
-                {
-                    _matches[job] = fit = Fit.Compare(job.Excerpt, _book!, _index!);
-                }
-
                 if (fit.Shared.Length > 0)
                 {
-                    Text($"In your profile · {string.Join(", ", fit.Shared)}").TextColor(Colors.Success).Small().Wrap();
+                    Text($"In your profile · {string.Join(", ", fit.Shared.Take(6))}").TextColor(Colors.Success).Small().Wrap();
                 }
                 else
                 {
-                    Text("No matching terms in your profile for this excerpt.").Small().Muted().Wrap();
+                    Text("No shared profile terms found.").Small().Muted().Wrap();
                 }
 
-                if (fit.Check.Length > 0)
+                if (fit.Missing.Length > 0)
                 {
-                    Text($"Not found in your profile · {string.Join(", ", fit.Check)}").Small().Wrap();
+                    Text($"Check against your profile · {string.Join(", ", fit.Missing.Take(4))}").Small().Wrap();
                 }
 
                 using (Row().Gap(8).WrapItems().ItemsCenter())
@@ -131,12 +89,21 @@ public sealed partial class DiscoverPage
                             .Tooltip("Fetch this page directly from your device");
                     }
 
+                    bool comparing = _comparing == job;
+                    string compareLabel = comparing ? "Hide comparison" : "Compare CVs";
+                    Button(compareLabel, CompareCommand(job), ButtonKind.Ghost, label: $"{compareLabel} for {job.Title}").Disabled(Busy);
+                    Button("Find similar", SimilarCommand(job), ButtonKind.Ghost, label: $"Find similar to {job.Title}").Disabled(Busy);
                     string action = kept ? "Unsave" : "Save";
                     Button(action, SaveCommand(job), label: $"{action} {job.Title}").Disabled(Busy);
                     if (!kept)
                     {
                         Button("Dismiss", DismissCommand(job), ButtonKind.Ghost, label: $"Dismiss {job.Title}").Disabled(Busy);
                     }
+                }
+
+                if (_comparing == job)
+                {
+                    Comparison(fit);
                 }
 
                 if (_review == job)

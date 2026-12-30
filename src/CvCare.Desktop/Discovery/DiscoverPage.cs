@@ -111,11 +111,11 @@ public sealed partial class DiscoverPage(
     {
         RefreshSources();
         RefreshProviders();
-        using (Sheet("brief", 12))
+        using (Sheet("brief", 9))
         {
-            Heading("What kind of job would you like?", "Include location, salary or working hours if they matter to you.");
-            TextField(_query, "For example, hybrid backend roles near Leeds paying £45,000 or more",
-                label: "Job search").Height(80).PadY(10).FillWidth().Disabled(Busy);
+            Intent();
+            TextField(_query, _kind == SearchKind.Roles ? "For example, hybrid backend roles near Leeds" : Query,
+                label: "Job search").Height(Below(700) ? 80 : 60).PadY(8).FillWidth().Disabled(Busy);
             using (Row().Gap(14).Direction(Below(940) ? Axis.Column : Axis.Row))
             {
                 CvPicker();
@@ -141,7 +141,8 @@ public sealed partial class DiscoverPage(
             {
                 Button("Provider settings", SettingsCommand).AlignSelf(Align.Start).Disabled(Busy);
             }
-            bool ready = !Busy && selected.Valid && !string.IsNullOrWhiteSpace(_query.Value);
+            bool ready = !Busy && selected.Valid && Query.Length > 0
+                && (_kind != SearchKind.Employer || !string.IsNullOrWhiteSpace(_employer.Value));
             if (_savingPlan)
             {
                 ScheduleEditor(ready);
@@ -163,6 +164,7 @@ public sealed partial class DiscoverPage(
     {
         _screen = screen;
         _visible = 10;
+        _comparing = null;
         _problem = null;
         Hide();
         if (screen == Screen.Inbox && Data.Unread > 0)

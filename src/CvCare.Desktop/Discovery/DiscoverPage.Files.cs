@@ -1,6 +1,7 @@
 using CvCare.Application.Discovery;
 using CvCare.Application.Import;
 using CvCare.Application.Ports;
+using CvCare.Domain.Evidence;
 
 namespace CvCare.Desktop.Discovery;
 
@@ -8,13 +9,16 @@ public sealed partial class DiscoverPage
 {
     private string? _fileName;
     private string _fileFocus = "";
+    private sealed record LocalCv(string Name, HashSet<string> Terms);
+    private LocalCv? _chosenFile;
+    private LocalCv? _lastFile;
 
     [Command]
     private void DropCv()
     {
-        if (_screen == Screen.Search && !Busy && Drag.Files is [var path])
+        if (!Busy && Drag.Files is [var path] && (_screen == Screen.Search || _comparing is not null))
         {
-            ReadCv(path);
+            ReadCv(path, compare: _screen != Screen.Search);
         }
     }
 
@@ -28,7 +32,7 @@ public sealed partial class DiscoverPage
         }
     }
 
-    private async void ReadCv(string path)
+    private async void ReadCv(string path, bool compare = false)
     {
         using CancellationTokenSource work = new();
         _work = work;
@@ -40,8 +44,18 @@ public sealed partial class DiscoverPage
             switch (result)
             {
                 case SourceText text:
-                    string focus = SearchFocus.From(Prefill.Read(text.Text));
+                    var profile = Prefill.Read(text.Text);
+                    var terms = JobComparison.ProfileTerms(FactBook.From(profile));
+                    if (compare)
+                    {
+                        _files[Path.GetFileName(path)] = terms;
+                        _comparisonFor = null;
+                        break;
+                    }
+
+                    string focus = SearchFocus.From(profile);
                     UseFile(Path.GetFileName(path), focus);
+                    _chosenFile = new LocalCv(Path.GetFileName(path), terms);
                     if (focus.Length == 0)
                     {
                         _problem = "No roles or skills recognised. Add a career focus before searching.";
@@ -65,6 +79,7 @@ public sealed partial class DiscoverPage
 
     private void UseFile(string label, string focus)
     {
+        _chosenFile = null;
         _fileName = label;
         _fileFocus = focus;
         _selected = null;

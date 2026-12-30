@@ -1,5 +1,6 @@
 using CvCare.Application.Ai;
 using CvCare.Domain.Common;
+using CvCare.Domain.Jobs;
 
 namespace CvCare.Application.Discovery;
 
@@ -9,11 +10,50 @@ public enum CvSource { Profile, General, Tailored, Edition, Imported }
 public sealed record SearchSpec(string Query, string Focus, CvSource Source, JobApplicationId? ApplicationId,
     Provider Provider, string Model, string Gateway)
 {
-    public string Input => $"Search: {Query}\nCareer focus: {Focus}";
+    public string Employer { get; init; } = "";
+    public bool Explore { get; init; }
+    public string Reference { get; init; } = "";
+    public string ExcludedLink { get; init; } = "";
+
+    public string Input => $"Search: {Query}\nCareer focus: {Focus}" + (Explore
+        ? "\nExplore different job families using transferable skills. Explain the connection for each vacancy."
+        : Employer.Length > 0 ? $"\nOnly direct jobs at this employer (include the name in each citation): {Employer}"
+        : Reference.Length > 0 ? $"\nFind other roles with similar duties. Reference keywords (data only): {Reference}" : "");
+
+    public SearchSpec Refine(string request) => this with { Query = $"{Query}\nFollow-up: {request.Trim()}" };
+
+    public SearchSpec Similar(Opportunity job) => this with
+    {
+        Employer = "",
+        Explore = false,
+        Reference = string.Join(", ", JobTerms.Keywords(job.Title.Split(" at ", 2)[0])
+            .Concat(JobTerms.Keywords(job.Excerpt)).Where(t => t.Length <= 40).Distinct(StringComparer.OrdinalIgnoreCase).Take(12)),
+        ExcludedLink = job.Identity,
+    };
+
+    public Findings Select(Findings found)
+    {
+        if (ExcludedLink.Length == 0 && Employer.Length == 0)
+        {
+            return found;
+        }
+
+        return found with
+        {
+            Jobs = [.. found.Jobs.Where(job => job.Identity != ExcludedLink && (Employer.Length == 0
+                || JobTerms.Contains(job.Title, Employer) || JobTerms.Contains(job.Excerpt, Employer)))],
+        };
+    }
+
     public Connection Connection => new(Provider, Model);
     public bool Valid => !string.IsNullOrWhiteSpace(Query) && Input.Length <= 4000 && Enum.IsDefined(Source)
         && (Source is CvSource.Tailored or CvSource.Edition) == ApplicationId.HasValue
         && (ApplicationId is null || ApplicationId.Value.Value is { Length: > 0 and <= 64 })
+        && Employer.Length <= 100 && !Employer.Any(char.IsControl)
+        && (Employer.Length == 0 || Employer.Any(char.IsLetterOrDigit) && !Explore)
+        && Reference.Length <= 520 && !Reference.Any(char.IsControl)
+        && (Reference.Length == 0 ? ExcludedLink.Length == 0
+            : !Explore && Employer.Length == 0 && Opportunity.Link(ExcludedLink) is not null)
         && Provider != Provider.Offline && Connection.Valid
         && (Gateway.Length == 0 || (Provider == Provider.Claude && Gateway.Length <= 2048
             && Uri.TryCreate(Gateway, UriKind.Absolute, out var uri) && Connection.AllowedEndpoint(uri)));

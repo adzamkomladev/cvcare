@@ -151,8 +151,9 @@ appear in Discover.
    You can also **Choose file** or drop a PDF, DOCX, TXT or Markdown CV. CV Care reads it
    locally and leaves your profile unchanged.
 2. Describe the job and review **Career focus**. CV Care suggests relevant roles and skills.
-   Remove anything private. Only these two fields supply candidate information to the provider.
-   The provider may send terms to a web search engine. The CV file itself stays on your device.
+   Remove anything private. Your search, follow-ups and career focus go to the provider,
+   along with the employer or reference keywords when you choose those options. The provider
+   may send terms to a web search engine. The CV file itself stays on your device.
 3. Select **Find jobs**. Each request asks for up to eight vacancies and at most three searches.
    ChatGPT uses the plan's tool limits. Paid API requests also set a three-call limit.
    Cancelling stops the request locally. Usage may already count.
@@ -162,9 +163,44 @@ appear in Discover.
    it in **Tailor a CV**. If retrieval fails, open the source and paste the advert.
    CV Care never applies for you.
 
+### Explore and refine
+
+- **Explore careers** asks the same provider to find different roles that use skills from
+  your chosen CV. You can still specify locations, working patterns and other constraints.
+- **Watch employer** filters results to listings that mention the employer by name. Check
+  the source to confirm who is hiring. Choose **Save search** to set a schedule. In **Saved
+  searches**, use **Employer watches only** to manage the watchlist.
+- **Refine search** accepts a follow-up such as “keep Leeds but include remote roles”.
+  **Search again** sends the original criteria and your follow-ups as a new request.
+  Your saved search stays unchanged.
+- **Find similar** opens an editable draft based on reference keywords from one vacancy.
+  The original link stays local to exclude that vacancy. Check the keywords and CV before
+  selecting **Find jobs**.
+
+### Prioritise the results
+
+**Recommended** uses shared profile terms, closing dates within seven days and preferences
+you set after dismissing jobs. You can also sort by profile overlap, closing date or the
+original order. Dates require a labelled day, month and year. Check closing dates against
+the advert. After **Review advert**, the fetched text takes precedence over the summary
+for this session.
+
+- **Compare CVs** shows overlapping terms side by side in a list, starting with your
+  profile and any general CV. Add tailored CVs and their saved edits, choose a file, or
+  drop one while the comparison is open. File comparisons use locally extracted profile
+  terms. Reopening a saved file search uses its saved focus until you supply the file again.
+- **Skills & preferences** lists possible gaps mentioned in at least two different vacancies
+  in the current results, inbox or saved jobs. Restrict it to adverts reviewed this session
+  for a closer look. Shared terms and possible gaps are prompts for review.
+- **Dismiss** hides one job. Optionally select a suggested term to lower similar jobs in
+  Recommended. **Undo** restores the listing and reverses that choice. Remove learned terms
+  under **Skills & preferences**. CV Care remembers up to 20 terms locally.
+
+Comparisons, sorting and gap counts make no additional provider requests.
+
 ### Save a search
 
-**Save search** stores the name, both fields as reviewed, CV selection, provider and model.
+**Save search** stores the name, reviewed criteria, CV selection, provider and model.
 Future CV edits do not change the saved text. Use **Edit** to update it.
 
 The default is **Manual only**. To opt in, choose **When CV Care opens**, an interval such as
