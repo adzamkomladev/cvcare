@@ -12,17 +12,13 @@ public sealed partial class DiscoverPage
 
     private void Plans()
     {
-        using (Row().Gap(10).ItemsCenter().WrapItems())
-        {
-            Text("Saved searches").AsHeading().Grow();
-            Button("New search", NewSearchCommand).Disabled(Busy);
-        }
-
         if (Data.Plans.Count == 0)
         {
             using (Empty(Icons.Search, "No searches saved", "Choose a CV and provider, then select Save search."))
             {
+                Button("New search", NewSearchCommand, ButtonKind.Primary).Disabled(Busy);
             }
+            return;
         }
 
         int watches = Data.Plans.Count(p => p.Spec.Employer.Length > 0);
@@ -31,42 +27,71 @@ public sealed partial class DiscoverPage
             Checkbox($"Employer watches only ({watches})", _watchesOnly, WatchesCommand);
         }
 
-        foreach (var plan in Data.Plans.Where(p => watches == 0 || !_watchesOnly || p.Spec.Employer.Length > 0))
+        using (Sheet("plans", 18).Role(Role.List).Label("Saved searches"))
         {
-            using (Sheet(plan.Id.ToString(), 10))
+            bool first = true;
+            foreach (var plan in Data.Plans)
             {
-                Heading(plan.Name, $"{plan.Spec.Provider} · {plan.Spec.Model} · {SourceName(plan.Spec)}");
-                if (plan.Spec.Explore)
+                if (_watchesOnly && watches > 0 && plan.Spec.Employer.Length == 0)
                 {
-                    Text("Alternative careers").Small().Bold().Wrap();
-                }
-                else if (plan.Spec.Employer.Length > 0)
-                {
-                    Text($"Watching {plan.Spec.Employer}").Small().Bold().Wrap();
-                }
-                else if (plan.Spec.Reference.Length > 0)
-                {
-                    Text($"Similar to · {plan.Spec.Reference}").Small().Bold().Wrap();
+                    continue;
                 }
 
-                Text(plan.Spec.Query).Wrap();
-                if (plan.Spec.Focus.Length > 0)
+                if (!first)
                 {
-                    Text(plan.Spec.Focus).Small().Muted().Wrap();
+                    Rule();
                 }
 
-                Text(ScheduleStatus(plan)).Small().Bold().Wrap();
-                using (Row().Gap(8).WrapItems())
+                PlanRow(plan);
+                first = false;
+            }
+        }
+    }
+
+    private void PlanRow(SearchPlan plan)
+    {
+        using (Column(id: plan.Id, role: Role.ListItem).FillWidth().Gap(8))
+        {
+            using (Row().Gap(8).ItemsCenter().WrapItems())
+            {
+                Text(plan.Name).AsHeading().Grow().MinWidth(180);
+                Button(Symbols.Pencil, "Edit", EditPlanCommand(plan), ButtonKind.Ghost, label: $"Edit {plan.Name}").Disabled(Busy);
+                Button(Symbols.Bin, RemoveCommand(plan), ButtonKind.Ghost, label: $"Delete {plan.Name}").Disabled(Busy)
+                    .Tooltip("Delete saved search");
+            }
+
+            if (plan.Spec.Explore)
+            {
+                Text("Alternative careers").Small().Bold().Wrap();
+            }
+            else if (plan.Spec.Employer.Length > 0)
+            {
+                Text($"Watching {plan.Spec.Employer}").Small().Bold().Wrap();
+            }
+            else if (plan.Spec.Reference.Length > 0)
+            {
+                Text($"Similar to · {plan.Spec.Reference}").Small().Bold().Wrap();
+            }
+
+            Text(plan.Spec.Query).Wrap();
+            Text($"{SourceName(plan.Spec)} · {plan.Spec.Provider} · {plan.Spec.Model}").Small().Muted().Wrap();
+            if (plan.Spec.Focus.Length > 0)
+            {
+                Text($"Career focus · {plan.Spec.Focus}").Small().Muted().Wrap();
+            }
+
+            using (Row().Gap(12).ItemsCenter().WrapItems())
+            {
+                Text(ScheduleStatus(plan)).Small().Bold().Wrap().Share().MinWidth(180);
+                using (Row().Gap(8).ItemsCenter())
                 {
-                    Button("Run now", RunNowCommand(plan), ButtonKind.Primary, label: $"Run {plan.Name}").Disabled(Busy);
-                    Button("Edit", EditPlanCommand(plan), label: $"Edit {plan.Name}").Disabled(Busy);
                     if (plan.Hours != 0)
                     {
                         string toggle = plan.Paused ? "Resume" : "Pause";
-                        Button(toggle, PauseCommand(plan), label: $"{toggle} {plan.Name}").Disabled(Busy);
+                        Button(toggle, PauseCommand(plan), ButtonKind.Ghost, label: $"{toggle} {plan.Name}").Disabled(Busy);
                     }
 
-                    Button("Delete", RemoveCommand(plan), ButtonKind.Ghost, label: $"Delete {plan.Name}").Disabled(Busy);
+                    Button("Run now", RunNowCommand(plan), label: $"Run {plan.Name}").Disabled(Busy);
                 }
             }
         }
@@ -94,35 +119,6 @@ public sealed partial class DiscoverPage
         string next = plan.Paused ? "Paused" : _session.Next(plan) is not { } due ? "Next launch"
             : due <= _session.Now ? "Due now" : $"Next {due.ToLocalTime():ddd HH:mm}";
         return $"{Frequency(plan.Hours)} · {next} · {plan.Used(_session.Now)} of {plan.DailyLimit} automatic runs today (UTC)";
-    }
-
-    private void History()
-    {
-        Heading("Search history", "The last 50 runs on this workspace. Usage comes from your provider.");
-        if (Data.History.Count == 0)
-        {
-            Text("No searches yet.").Muted();
-            return;
-        }
-
-        using (Sheet("log", 12))
-        {
-            foreach ((int index, var run) in Data.History.Index())
-            {
-                if (index != 0)
-                {
-                    Rule();
-                }
-
-                using (Column(id: index).Gap(5))
-                {
-                    Text($"{run.Name} · {run.Started.ToLocalTime():dd MMM HH:mm}").Bold().Wrap();
-                    Text($"{run.Provider} · {(run.Automatic ? "Automatic" : "Manual")} · {run.Outcome}").Wrap();
-                    Text($"{run.NewJobs} new jobs · {run.Searches} web calls · {run.InputTokens} input and {run.OutputTokens} output tokens")
-                        .Small().Muted().Wrap();
-                }
-            }
-        }
     }
 
     [Command]

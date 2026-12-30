@@ -45,6 +45,11 @@ public sealed partial class DiscoverPage(
                     Button("Previous results", ShowCommand(Screen.Results));
                 }
 
+                if (_screen == Screen.Plans && Data.Plans.Count > 0)
+                {
+                    Button(Icons.Plus, "New search", NewSearchCommand).Disabled(Busy);
+                }
+
                 if (_session.Busy)
                 {
                     Button("Cancel search", StopCommand);

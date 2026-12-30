@@ -10,6 +10,25 @@ namespace CvCare.Tests.Desktop;
 public sealed class ManualDiscoveryTests
 {
     [Fact]
+    public void Empty_history_returns_to_the_unfinished_search_without_sending_it()
+    {
+        using TemporaryFolder folder = new();
+        Search search = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, research: search);
+        host.Press("Discover", Role.Tab);
+        host.Click("Job search", Role.TextField);
+        host.Type("Remote jobs");
+        host.Press("History", Role.Tab);
+        host.Press("Go to search");
+        Assert.Null(search.Request);
+        host.Press("Find jobs");
+        Assert.Contains("Remote jobs", search.Request);
+        host.Press("History", Role.Tab);
+        Assert.NotEmpty(host.FindAll("1 web call · 30 input and 40 output tokens"));
+    }
+
+    [Fact]
     public void Search_details_and_extra_actions_are_local_and_reversible()
     {
         using TemporaryFolder folder = new();
