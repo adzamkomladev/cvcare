@@ -55,6 +55,11 @@ public sealed partial class ApplicationsPage
                             Text($"{job.Title} · {job.Company}").Small().Muted().Wrap();
                         }
 
+                        if (step.Kind == ReminderKind.Interview)
+                        {
+                            Button("Prepare for interview", PractiseCommand(job.Id.Value), label: $"Prepare for {job.Title}");
+                        }
+
                         Button("View progress", ShowTaskCommand(job.Id.Value), label: $"View progress for {job.Title}");
                     }
                 }
@@ -87,6 +92,9 @@ public sealed partial class ApplicationsPage
         _search.Value = "";
         Filter(ApplicationStatus.Draft);
     }
+
+    [Command]
+    private void Practise(string id) => OpenAt(id, progress: true, practice: true);
 
     [Command]
     private void ShowTask(string id) => OpenAt(id, progress: true);

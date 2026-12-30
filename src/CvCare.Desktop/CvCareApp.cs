@@ -44,7 +44,7 @@ public sealed partial class CvCareApp : App, IDisposable
         workspace.ApplicationDeleted += _tailor.Forget;
         _templates = new TemplatesPage(workspace, services.Paper, _toasts, UseTemplate, OpenDesigner);
         _applications = new ApplicationsPage(workspace, _toasts, Edit, Open, _tailor.Resume,
-            _tailor.NewApplication, services.Paper, _discover.ShowSaved);
+            _tailor.NewApplication, services, _discover.ShowSaved, Configure);
         _settings = new SettingsPage(workspace, services, _toasts, Wear, _tailor.Connected);
     }
 
@@ -116,6 +116,7 @@ public sealed partial class CvCareApp : App, IDisposable
 
     public void Dispose()
     {
+        _applications.Stop();
         _discover.Dispose();
         _settings.Dispose();
         _workspace.ApplicationDeleted -= _tailor.Forget;
@@ -152,6 +153,11 @@ public sealed partial class CvCareApp : App, IDisposable
         if (section == Section.Templates)
         {
             _templates.Open(_tailor.SelectedTemplate, _tailor.Preview);
+        }
+
+        if (section != Section.Applications)
+        {
+            _applications.Stop();
         }
 
         _onwards = section > _section;

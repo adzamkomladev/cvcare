@@ -5,7 +5,7 @@ namespace CvCare.Desktop.Applications;
 
 /// <summary>The user's own record of sending a CV and what happened next.</summary>
 internal sealed partial class JobProgress(
-    ToastState toasts, Action<Func<JobApplication, JobApplication>> save, Action<SentVersion> record,
+    ToastState toasts, Action<Func<JobApplication, JobApplication>> save, Action prepare, Action<SentVersion> record,
     Action viewSent, Action preview, Action forget, Func<DateOnly> today) : View
 {
     private static readonly SelectOption[] Checked = [new("Checked CV"), new("Another CV"), new("Unsure")];
@@ -94,6 +94,7 @@ internal sealed partial class JobProgress(
             }
         }
 
+        Button("Prepare for interview", PrepareCommand).AlignSelf(Align.Start);
         if (!job.Closed)
         {
             Place(_reminder);
@@ -129,6 +130,9 @@ internal sealed partial class JobProgress(
 
     [Command]
     private void Record() => record(Selection);
+
+    [Command]
+    private void Prepare() => prepare();
 
     [Command]
     private void Preview() => preview();
