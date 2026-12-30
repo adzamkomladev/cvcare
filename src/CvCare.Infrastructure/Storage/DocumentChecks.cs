@@ -13,7 +13,7 @@ internal static class DocumentChecks
     public static bool Valid(object value) => value switch
     {
         CareerProfile profile => Profile(profile),
-        JobApplication job => Enum.IsDefined(job.Status) && job.Brief.Requirements.All(Requirement)
+        JobApplication job => job.Posting.Source is not { Valid: false } && Enum.IsDefined(job.Status) && job.Brief.Requirements.All(Requirement)
             && job.Cv.Summary.All(Line) && job.Cv.Roles.All(r => r is not null && r.Lines.All(Line))
             && job.Cv.Education.All(e => e is not null) && job.Cv.Skills.All(s => s is not null)
             && Sections(job.Cv.Sections) && job.Cv.Notes.All(n => n is not null)

@@ -14,7 +14,7 @@ public sealed partial class ApplicationsPage
     private static readonly SelectOption[] Statuses = [.. Enum.GetNames<ApplicationStatus>()];
 
     private readonly SelectState _status = new();
-    private readonly JobAdvert _advert = new();
+    private readonly JobAdvert _advert = new(toasts);
     private bool _leaving;
 
     /// <summary>Whether there are details typed and not saved.</summary>
@@ -42,6 +42,7 @@ public sealed partial class ApplicationsPage
             Button("Edit and export", EditCommand(application), ButtonKind.Primary).Bold();
         }
 
+        _advert.Posting = application.Posting;
         _review.Note = application.Edition is null ? null : "This is the checked CV. Open Edit and export for your saved draft.";
         Place(_review);
     }
@@ -72,7 +73,6 @@ public sealed partial class ApplicationsPage
         if (_openId == key && Find(key) is { } application)
         {
             _status.Selected = (int)application.Status;
-            _advert.Words = application.Posting.Text;
             Details.Show(application);
             (_review.Revise, _review.Advert, _review.Details) = (Revise, _advert, Details);
             _review.Show(application.Cv, application.Layout ?? TemplateCatalog.Default(workspace.Preferences));

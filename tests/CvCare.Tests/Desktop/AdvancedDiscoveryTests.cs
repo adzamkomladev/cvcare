@@ -33,6 +33,7 @@ public sealed class AdvancedDiscoveryTests
         Assert.Empty(probe.Inputs);
         host.Press("Run Globex");
         Assert.NotEmpty(host.FindAll("Review Engineer at Globex"));
+        Assert.Equal("Globex", Assert.Single((await store.LoadAsync(Token)).Discovery.Inbox).Origin?.Search);
         Assert.Empty(host.FindAll("Review Engineer at Acme"));
         host.Press("Refine search");
         host.Click("Follow-up", Role.TextField);

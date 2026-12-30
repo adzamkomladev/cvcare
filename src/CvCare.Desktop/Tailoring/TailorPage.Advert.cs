@@ -1,10 +1,12 @@
 using CvCare.Desktop.Look;
+using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Tailoring;
 
 /// <summary>Review the job text and the destination for the profile before anything goes to a model.</summary>
 public sealed partial class TailorPage
 {
+    private VacancyLink? _source;
     private const int AdvertLimit = 60_000;
     private readonly TextEditor _advert = new() { Multiline = true };
     private readonly TextEditor _title = new();
@@ -115,6 +117,7 @@ public sealed partial class TailorPage
 
     private void Clear()
     {
+        _source = null;
         _pending.Clear();
         _url.Value = _advert.Value = _title.Value = _company.Value = "";
         (_template, _retrieved) = (null, null);
@@ -125,7 +128,7 @@ public sealed partial class TailorPage
     /// <summary>Shows the form for another job, with whatever is already typed in it.</summary>
     internal void NewApplication() => _open = null;
 
-    internal bool Import(string url, string description)
+    internal bool Import(VacancyLink source, string description)
     {
         if (HasInput || Fetching || _adding || _retrieved is not null)
         {
@@ -133,7 +136,8 @@ public sealed partial class TailorPage
         }
 
         NewApplication();
-        _url.Value = url;
+        _source = source;
+        _url.Value = source.Url;
         _advert.Value = description;
         AdvertChanged();
         return true;

@@ -65,6 +65,7 @@ public sealed class SearchSession(Workspace workspace, IProviders providers) : I
             }
 
             work.Token.ThrowIfCancellationRequested();
+            var origin = SearchAttribution.Capture(plan, spec, now, workspace.Applications);
             string? reason = spec.Problem(workspace, providers);
             DiscoveryResult result = reason is null
                 ? await providers.ResearchFor(spec.Provider)!.SearchAsync(spec.Connection, spec.Input, work.Token)
@@ -73,7 +74,8 @@ public sealed class SearchSession(Workspace workspace, IProviders providers) : I
 
             if (result is Findings jobs)
             {
-                result = spec.Select(jobs);
+                Findings selected = spec.Select(jobs);
+                result = selected with { Jobs = [.. selected.Jobs.Select(j => j with { Origin = origin })] };
             }
 
             Findings? found = result is Findings filtered ? filtered : null;
@@ -83,7 +85,8 @@ public sealed class SearchSession(Workspace workspace, IProviders providers) : I
             }
 
             AiFailure? failure = result is AiFailure error ? error : null;
-            await workspace.UpdateAsync(p => DiscoveryState.Record(p, plan, spec, now, automatic, found, failure), work.Token);
+            await workspace.UpdateAsync(p => DiscoveryState.Record(p, plan, spec, now, automatic, found, failure,
+                workspace.History.Linked), work.Token);
             return result;
         }
         catch (OperationCanceledException) when (work.IsCancellationRequested)

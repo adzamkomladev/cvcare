@@ -50,7 +50,8 @@ public sealed record DiscoveryState
     };
 
     public static Preferences Record(Preferences preferences, SearchPlan? plan, SearchSpec spec,
-        DateTimeOffset now, bool automatic, Findings? found, AiFailure? failure)
+        DateTimeOffset now, bool automatic, Findings? found, AiFailure? failure,
+        Func<string, bool>? tracked = null)
     {
         DiscoveryState state = preferences.Discovery;
         string outcome = failure?.Message ?? (found!.Partial ? "Partial" : "Complete");
@@ -62,7 +63,8 @@ public sealed record DiscoveryState
 
         HashSet<string> previous = [.. state.Seen, .. preferences.DismissedJobs,
             .. preferences.SavedJobs.Select(job => job.Identity), .. state.Inbox.Select(job => job.Identity)];
-        Opportunity[] fresh = found is null ? [] : [.. found.Jobs.Where(job => previous.Add(job.Identity))];
+        Opportunity[] fresh = found is null ? [] : [.. found.Jobs.Where(job =>
+            previous.Add(job.Identity) && tracked?.Invoke(job.Identity) != true)];
         if (plan is not null && state.Plans.FirstOrDefault(p => p.Id == plan.Id && p.Spec == spec) is { } current)
         {
             state = state.Put(current with

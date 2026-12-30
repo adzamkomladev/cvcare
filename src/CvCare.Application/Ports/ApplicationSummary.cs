@@ -7,6 +7,8 @@ namespace CvCare.Application.Ports;
 public sealed record ApplicationSummary(JobApplicationId Id, string Title, string Company, ApplicationStatus Status,
     DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, string? Layout, int? Score)
 {
+    public string? Vacancy { get; init; }
+
     public static ApplicationSummary From(JobApplication job) => new(job.Id, job.Brief.Title, job.Brief.Company,
-        job.Status, job.CreatedAt, job.UpdatedAt, job.Layout?.Name, job.Cv.Score);
+        job.Status, job.CreatedAt, job.UpdatedAt, job.Layout?.Name, job.Cv.Score) { Vacancy = job.Posting.Source?.Identity };
 }

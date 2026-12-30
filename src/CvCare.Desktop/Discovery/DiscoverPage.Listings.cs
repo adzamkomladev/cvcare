@@ -1,4 +1,7 @@
-using System.Diagnostics;
+using CvCare.Application.Ports;
+using CvCare.Desktop.Applications;
+using CvCare.Desktop.Components;
+using CvCare.Domain.Applications;
 using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Discovery;
@@ -49,6 +52,17 @@ public sealed partial class DiscoverPage
             using (Sheet(job.Url, 10))
             {
                 Heading(job.Title);
+                foreach (var app in workspace.History.ForVacancy(job.Identity))
+                {
+                    using (Row(id: app.Id.Value).Gap(8).ItemsCenter().WrapItems())
+                    {
+                        Badge(app.Status.ToString(), app.Status.Kind);
+                        string action = app.Status == ApplicationStatus.Draft ? "Resume draft" : "Open application";
+                        Button(action, VisitApplicationCommand(app), ButtonKind.Link, label: $"{action} for {job.Title}");
+                        Text($"{app.Title} · {app.CreatedAt.LocalDateTime:d MMM yyyy}").Small().Muted().Wrap();
+                    }
+                }
+
                 TimingHint(fit);
                 Text(job.Excerpt).Wrap();
                 if (fit.Shared.Length > 0)
@@ -107,7 +121,7 @@ public sealed partial class DiscoverPage
                 {
                     Text(_text.Length == 0 ? "Couldn’t read the page. Open the source and paste the advert in Tailor a CV." : _text)
                         .Wrap();
-                    Button("Open in Tailor a CV", TailorCommand(job), ButtonKind.Primary).AlignSelf(Align.Start).Disabled(Busy);
+                    Button(workspace.History.Linked(job.Identity) ? "Start a separate application" : "Open in Tailor a CV", TailorCommand(job), ButtonKind.Primary).AlignSelf(Align.Start).Disabled(Busy);
                 }
             }
         }
@@ -127,18 +141,14 @@ public sealed partial class DiscoverPage
     }
 
     [Command]
+    private void VisitApplication(ApplicationSummary app) => visit(app);
+
+    [Command]
     private void Visit(Opportunity job)
     {
-        if (Opportunity.Link(job.Url) is { } uri)
+        if (!VacancyBrowser.Open(job.Url))
         {
-            try
-            {
-                using var browser = Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
-            }
-            catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
-            {
-                _problem = "Couldn’t open your browser.";
-            }
+            _problem = "Couldn’t open your browser.";
         }
     }
 }

@@ -1,13 +1,15 @@
 using CvCare.Application;
 using CvCare.Application.Ai;
 using CvCare.Application.Discovery;
+using CvCare.Application.Ports;
 using CvCare.Desktop.Components;
+using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Discovery;
 
 public sealed partial class DiscoverPage(
-    Workspace workspace, DesktopServices services, Func<string, string, bool> import,
-    Action<Section> open, Action<Provider> configure, ToastState toasts) : SectionPage, IDisposable
+    Workspace workspace, DesktopServices services, Func<VacancyLink, string, bool> import,
+    Action<Section> open, Action<Provider> configure, ToastState toasts, Action<ApplicationSummary> visit) : SectionPage, IDisposable
 {
     private enum Screen { Search, Results, Plans, Inbox, Saved, History }
     private readonly TextEditor _query = new() { Multiline = true };

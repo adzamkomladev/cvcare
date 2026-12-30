@@ -55,7 +55,7 @@ public sealed partial class DiscoverPage
     [Command]
     private void Tailor(Opportunity job)
     {
-        if (_review == job && import(job.Url, _text))
+        if (_review == job && import(new(job.Url, job.Origin), _text))
         {
             open(Section.Tailor);
         }

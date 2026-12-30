@@ -6,6 +6,7 @@ namespace CvCare.Domain.Jobs;
 /// <summary>A cited search result. Its excerpt isn't a job description or evidence about the candidate.</summary>
 public sealed record Opportunity(string Title, string Url, string Excerpt)
 {
+    public SearchOrigin? Origin { get; init; }
     public bool IsSummary { get; init; }
 
     public static Uri? Link(string address) =>
@@ -28,7 +29,7 @@ public sealed record Opportunity(string Title, string Url, string Excerpt)
         return new UriBuilder(uri) { Query = query, Fragment = "" }.Uri.AbsoluteUri;
     }
 
-    public bool Usable => Title is { Length: > 0 and <= 240 } && Excerpt is { Length: > 0 and <= 600 }
+    public bool Usable => Origin is not { Valid: false } && Title is { Length: > 0 and <= 240 } && Excerpt is { Length: > 0 and <= 600 }
         && Link(Url) is not null && !Title.Any(char.IsControl) && !Excerpt.Any(char.IsControl);
 }
 
