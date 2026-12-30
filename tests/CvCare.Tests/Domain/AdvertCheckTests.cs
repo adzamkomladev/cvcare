@@ -9,6 +9,15 @@ public sealed class AdvertCheckTests
     private static readonly Opportunity Job = new("Engineer at Acme", "https://example.org/1", "Go required. Apply by 12 May 2027.");
 
     [Fact]
+    public void Copying_a_listing_recomputes_its_canonical_link_and_rejects_invalid_links()
+    {
+        var redirected = Job with { Url = "https://another.org/2?utm_campaign=click&job=456#top" };
+        Assert.Equal("https://another.org/2?job=456", redirected.Identity);
+        Assert.Equal("https://example.org/1", Job.Identity);
+        Assert.False((redirected with { Url = "file:///private" }).Usable);
+    }
+
+    [Fact]
     public void A_missing_date_does_not_erase_an_earlier_warning_or_hide_an_upcoming_saved_deadline()
     {
         var job = AdvertCheck.Observe(Job, Header + "Closes 2027-05-03.", Now);

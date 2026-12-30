@@ -72,10 +72,13 @@ public sealed class Shortlist
             ? role + "\nlocation:" + f.Location : null;
     }
 
+    public JobObservation Fields(Opportunity job) =>
+        _fields.GetValueOrDefault(job.Identity) ?? job.Check?.Latest ?? AdvertEvidence.Original(job);
+
     public Opportunity? Suggest(Opportunity job)
     {
         string identity = job.Identity;
-        var fields = _fields.GetValueOrDefault(identity) ?? job.Check?.Latest ?? AdvertEvidence.Original(job);
+        var fields = Fields(job);
         if (Key(fields) is not { } key || !_candidates.TryGetValue(key, out var candidates))
         {
             return null;
@@ -84,7 +87,7 @@ public sealed class Shortlist
         foreach (var other in candidates)
         {
             if (ReferenceEquals(job, other) || other.Identity == identity || job.Group is not null && other.Group == job.Group
-                || job.Separate.Contains(other.Identity) || other.Separate.Contains(identity))
+                || AreSeparate(job, other))
             {
                 continue;
             }
@@ -131,14 +134,19 @@ public sealed class Shortlist
             : j)];
     }
 
+    public bool AreSeparate(Opportunity first, Opportunity second) =>
+        Sources(first).Any(a => a.Separate.Count > 0 && Sources(second).Any(b => a.Separate.Contains(b.Identity)));
+
     public Opportunity[] Separate(Opportunity first, Opportunity second, bool keep)
     {
-        Opportunity Mark(Opportunity a, Opportunity b) => a with
+        var a = Sources(first);
+        var b = Sources(second);
+        Opportunity Mark(Opportunity job, Opportunity[] others) => job with
         {
-            Separate = keep ? [.. a.Separate.Append(b.Identity).Distinct()] : [.. a.Separate.Where(id => id != b.Identity)],
+            Separate = keep ? [.. job.Separate.Union(others.Select(j => j.Identity))]
+                : [.. job.Separate.Except(others.Select(j => j.Identity))],
         };
-        return [.. All.Select(j => j.Identity == first.Identity ? Mark(j, second)
-            : j.Identity == second.Identity ? Mark(j, first) : j)];
+        return [.. All.Select(j => a.Contains(j) ? Mark(j, b) : b.Contains(j) ? Mark(j, a) : j)];
     }
 
     public Opportunity[] Prefer(Opportunity job) =>

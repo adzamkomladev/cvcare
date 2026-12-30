@@ -47,7 +47,7 @@ public static partial class AdvertEvidence
         string location = Field(text, "Location", 160);
         string reference = Reference().Match(plain).Groups[1].Value;
         string[] heading = text.Split('\n', 2)[0].Trim().Split(" at ", 2, StringSplitOptions.TrimEntries);
-        if (heading.Length == 2 && heading[0].Length <= 120 && heading[1].Length <= 120
+        if (now != default && heading.Length == 2 && heading[0].Length <= 120 && heading[1].Length <= 120
             && !heading.Any(h => h.Contains(':') || h.EndsWith('.')))
         {
             role = heading[0];

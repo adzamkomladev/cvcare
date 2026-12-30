@@ -31,32 +31,15 @@ public sealed partial class DiscoverPage
 
     private void SourceList(Opportunity job, Opportunity[] group, Opportunity? candidate)
     {
-        Text("Saved sources").Bold();
-        foreach (var member in group)
+        foreach (var (index, member) in group.Index())
         {
-            using (Column(id: member.Url).Gap(5))
+            using (Column(id: member.Url).Gap(8))
             {
-                SourceInfo(member);
-                if (group.Length > 1)
+                if (index > 0)
                 {
-                    using (Row().ItemsCenter().Gap(8).WrapItems())
-                    {
-                        if (member.Preferred)
-                        {
-                            Text("Preferred").Small().Bold();
-                        }
-                        else
-                        {
-                            Button("Make preferred", PreferCommand(member)).Disabled(Busy);
-                        }
-                        Button("Unlink", UnlinkCommand(member), ButtonKind.Ghost,
-                            label: $"Unlink {Opportunity.Link(member.Url)!.IdnHost}").Disabled(Busy);
-                        if (member.Check is { } check)
-                        {
-                            Text(Status(check)).Small().Wrap();
-                        }
-                    }
+                    Rule();
                 }
+                SourceInfo(member, member != job, linked: group.Length > 1);
             }
         }
 
@@ -69,11 +52,12 @@ public sealed partial class DiscoverPage
             return;
         }
         Rule();
-        Text(candidate is null ? "Compare another saved job" : "Possible match · check both listings").Bold().Wrap();
-        Select(_compareSource, _sourceOptions, PickSourceCommand, label: "Compare source").FillWidth().MinHeight(36).Disabled(Busy);
         var other = _alternatives[_compareSource.Selected];
-        SourceInfo(other);
-        bool ignored = job.Separate.Contains(other.Identity);
+        bool suggested = candidate is not null && Kept.Sources(other).Contains(candidate);
+        Text(suggested ? "Possible match · check both listings" : "Compare another saved job").Bold().Wrap();
+        Select(_compareSource, _sourceOptions, PickSourceCommand, label: "Compare source").FillWidth().MinHeight(36).Disabled(Busy);
+        SourceInfo(other, true, linked: false);
+        bool ignored = Kept.AreSeparate(job, other);
         Text("Linking keeps each source and its applications. The first listing becomes preferred.").Small().Muted().Wrap();
         using (Row().Gap(8).WrapItems())
         {
@@ -82,35 +66,58 @@ public sealed partial class DiscoverPage
         }
     }
 
-    private void SourceInfo(Opportunity source)
+    private void SourceInfo(Opportunity source, bool showTitle, bool linked)
     {
-        Text(source.Title).Wrap().Bold();
-        Text(source.Url).Small().Muted().Wrap();
-        Text(source.Excerpt).Wrap();
-        if (source.Origin is { } origin)
+        using (Row().ItemsCenter().WrapItems().Gap(10))
         {
-            Text($"{origin.Search} · {origin.Cv}").Small().Wrap();
-        }
-        var info = source.Check?.Latest ?? AdvertEvidence.Original(source);
-        if (info.Reference.Length > 0)
-        {
-            Text($"Reference · {info.Reference}").Small().Wrap();
-        }
-        if (info.Location.Length > 0)
-        {
-            Text($"Location · {info.Location}").Small().Wrap();
-        }
-        if (source.Deadline is { } date)
-        {
-            Text($"{source.DateSource} · {date:d MMM yyyy}").Small().Wrap();
+            if (showTitle)
+            {
+                Text(source.Title).Wrap().Bold();
+            }
+            if (linked && source.Preferred)
+            {
+                Text("Preferred source").Bold();
+            }
+            if (source.Check is { } check)
+            {
+                Text(Status(check)).Small().Wrap();
+            }
         }
 
+        Text(source.Url).Small().Muted().Wrap();
+        Text(source.Excerpt).Wrap();
+        var info = Kept.Fields(source);
+        using (Row().Gap(12).ItemsCenter().WrapItems())
+        {
+            if (showTitle && source.Origin is { } origin)
+            {
+                Text($"{origin.Search} · {origin.Cv}").Small().Muted().Wrap();
+            }
+            if (info.Reference.Length > 0)
+            {
+                Text($"Ref {info.Reference}").Small().Wrap();
+            }
+            if (info.Location.Length > 0)
+            {
+                Text(info.Location).Small().Wrap();
+            }
+            if (source.Deadline is { } date)
+            {
+                Text($"{source.DateSource} · {date:d MMM yyyy}").Small().Wrap();
+            }
+        }
         using (Row().Gap(8).ItemsCenter().WrapItems())
         {
             Button("Open source", VisitCommand(source), ButtonKind.Link, label: $"Visit {source.Url}");
-            if (source.Group is not null && !source.Preferred)
+            if (linked)
             {
-                Button("Inspect listing", InspectCommand(source), ButtonKind.Link).Disabled(Busy);
+                if (!source.Preferred)
+                {
+                    Button("Inspect listing", InspectCommand(source), ButtonKind.Link).Disabled(Busy);
+                    Button("Make preferred", PreferCommand(source)).Disabled(Busy);
+                }
+                Button("Unlink", UnlinkCommand(source), ButtonKind.Ghost,
+                    label: $"Unlink {Opportunity.Link(source.Url)!.IdnHost}").Disabled(Busy);
             }
         }
     }
@@ -141,7 +148,7 @@ public sealed partial class DiscoverPage
     private void Separate(Opportunity job)
     {
         var other = _alternatives[_compareSource.Selected];
-        SaveList(Kept.Separate(job, other, !job.Separate.Contains(other.Identity)));
+        SaveList(Kept.Separate(job, other, !Kept.AreSeparate(job, other)));
     }
 
     private void SaveList(Opportunity[] jobs)

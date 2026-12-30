@@ -55,8 +55,8 @@ public sealed partial class DiscoverPage
         {
             if (job is { Usable: true } && !dismissed.Contains(job.Identity))
             {
-                var signals = _read.GetValueOrDefault(job.Identity) ?? JobSignals.Read(job);
                 var kept = Kept.Find(job);
+                var signals = _read.GetValueOrDefault(job.Identity) ?? JobSignals.Read(job);
                 if (kept is not null)
                 {
                     signals = signals with { Deadline = AdvertCheck.WarnOn(kept, today) };
@@ -77,7 +77,8 @@ public sealed partial class DiscoverPage
 
     private void RefreshGaps()
     {
-        var set = _rows.Select(r => r.Match).Where(m => !_reviewedOnly || m.Signals.Reviewed).ToArray();
+        var set = _rows.Select(r => r.Match).Where(m => !_reviewedOnly || m.Signals.Reviewed)
+            .DistinctBy(m => Kept.Find(m.Job)?.Group?.ToString() ?? m.Job.Identity).ToArray();
         _analysed = set.Length;
         _gaps = [.. JobComparison.Gaps(set)];
     }

@@ -41,6 +41,19 @@ public sealed class ShortlistDiscoveryTests
     }
 
     [Fact]
+    public void A_separation_applies_across_the_group_even_when_the_preferred_source_changes()
+    {
+        Shortlist group = new(new Shortlist([A, B, C]).Link(A, B));
+        Shortlist kept = new(group.Separate(A, C, true));
+        Shortlist preferred = new(kept.Prefer(kept.Find(B)!));
+        Assert.True(preferred.AreSeparate(B, C));
+        Assert.True(preferred.AreSeparate(C, A));
+        var undone = new Shortlist(preferred.Separate(B, C, false));
+        Assert.False(undone.AreSeparate(A, C));
+        Assert.True(Shortlist.Valid(undone.All));
+    }
+
+    [Fact]
     public void Earliest_pending_date_warns_once_and_any_submitted_source_or_archive_suppresses_the_group()
     {
         var read = AdvertCheck.Observe(B, "Engineer at Acme\nCloses 2030-01-03.", Now);
