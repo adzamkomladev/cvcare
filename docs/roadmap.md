@@ -1,5 +1,9 @@
 # Verification still needed
 
+- Evaluate coaching usefulness with a separately consented set of examples. Synthetic
+  interviews exercise disclosure, source checks and failure handling. They cannot tell
+  us whether an interviewer would find an answer persuasive.
+
 - Evaluate tailoring quality on a consented benchmark of real model runs. Canned stage
   results test the checks and fallbacks. They cannot measure recruiter preference.
 - Exercise provider-specific structured output support, plan entitlements, browser

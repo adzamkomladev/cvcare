@@ -54,7 +54,11 @@ Uninstalling leaves your saved documents and system credentials intact.
 | [![Experience editor beside the live CV preview](docs/screenshots/editor-light.png)](docs/screenshots/editor-light.png) | [![Discover listings sorted by closing date](docs/screenshots/discover-dark.png)](docs/screenshots/discover-dark.png) |
 | Edit an achievement and check the printed page as you type. | Find roles near Leeds, compare CVs and review the original advert. |
 
-**[Explore all nine screens in light and dark mode](docs/screenshots/README.md)**
+| Interview practice · Dark mode | Outcomes · Light mode |
+| --- | --- |
+| [![Compare an answer with the original facts](docs/screenshots/practice-dark.png)](docs/screenshots/practice-dark.png) | [![Recorded outcomes by search and CV sent](docs/screenshots/outcomes-light.png)](docs/screenshots/outcomes-light.png) |
+
+**[Explore all twelve screens in light and dark mode](docs/screenshots/README.md)**
 
 Follow the [sample profile](samples/profile.json) through template selection, job search,
 evidence checks and interview notes. The vacancies and AI responses are fictional.
@@ -246,6 +250,44 @@ Comparisons, sorting and gap counts make no additional provider requests.
 
 These records stay on your device and in your backups. No reminder sends an email, contacts
 an AI provider or runs after exit. [See the Progress tab](docs/screenshots/README.md#record-a-follow-up).
+
+### Prepare for interview
+
+In **Applications**, open a job and choose **Progress → Prepare for interview**. You can also
+start from an interview reminder in **Needs attention**. The [brief](docs/screenshots/README.md#prepare-for-interview)
+starts with the confirmed sent copy. Choose the checked CV, saved edits or just the advert
+instead. If the sent version is unknown, choose a substitute explicitly. You can practise
+before applying without changing status.
+
+- **Start offline** gives you five questions for a recruiter screen, technical round or
+  behavioural interview. Speak aloud or type. **Show evidence** compares visible CV wording,
+  original facts and any current profile match. Edited lines can lose their evidence link.
+  The checks can flag changes in ownership and measurements, but cannot establish the
+  accuracy of an answer. The recap lets you revisit a topic and suggests two questions to ask.
+- **Preview AI questions** and **Review this answer** are optional. Use an existing ChatGPT
+  sign-in, Claude, OpenAI API, Gemini, Ollama or a compatible model that accepts structured
+  replies. Check the provider, model and editable text before choosing **Send once**.
+  Clear an excerpt to omit it or keep just an exact phrase. Look for sensitive details
+  inside free text. Reviews share one answer, its question and the selected context.
+- A session allows four attempts including retries, with at most three answer reviews.
+  Cancelling may still use provider credit. If a request fails you can continue offline.
+  Coaching is advice. It cannot change your CV, profile, sent copy or status.
+- CV Care records no audio. Answers stay in memory unless you choose **Save practice notes**.
+  One sheet per application holds questions and typed answers up to 32 KiB. Open **View
+  practice notes** to read or remove them. Existing backup files keep their own copies.
+  Reminders are a separate choice in **Progress**.
+
+### Review outcomes
+
+Open **Applications → Outcomes**. The default view counts applications dated in the last
+90 days. Filter by period, saved search name, employer or current status. Select a search
+or the total to open its applications. **Review search** opens an existing plan for editing.
+Opening it leaves the schedule alone and makes no search request.
+
+Each dated, non-draft application counts once. Recorded interviews and offers still count
+after rejection and can overlap. Reminders alone add nothing. Check the separate list for
+missing dates. Older records may lack milestones or a confirmed CV. **Read older records**
+fills gaps in older listings locally for the session. Outcomes never go to a provider.
 
 ### Save a search
 
