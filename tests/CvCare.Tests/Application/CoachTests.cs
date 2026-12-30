@@ -38,6 +38,15 @@ public sealed class CoachTests
         Assert.Empty(AnswerReview.Compare(Sample.Migration.Text, Source));
     }
 
+    [Fact]
+    public async Task Praise_cannot_override_local_warnings_about_ownership_and_measurement()
+    {
+        Model model = new(Reply.Replace("measurement", "specific", StringComparison.Ordinal));
+        CoachSession coach = new(new OneModel(model));
+        var result = await coach.AskAsync(Account, Draft(), Token);
+        Assert.True(result is Coaching c && c.Advice.StartsWith("Check this detail", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("fact1", "question")]
     [InlineData("fact1", "fact2")]

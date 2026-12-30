@@ -108,7 +108,9 @@ public sealed class CoachSession(IProviders providers)
 
         string advice = Read(reply, "signal") switch
         {
-            "specific" => "Keep this specific detail. Explain how it relates to the role.",
+            "specific" when AnswerReview.Compare(sources["answer"].Text, source.Priority!).Any() =>
+                "Check this detail against the original example before relying on it.",
+            "specific" => "This gives the interviewer a specific detail. Explain how it relates to the role.",
             "ownership" => "Separate your part from the team’s work. Name one action you took.",
             "measurement" => "Check the figure, the unit and what changed against the original example.",
             "evidence" => "Which part can you support with a concrete example? Clarify what remains uncertain.",

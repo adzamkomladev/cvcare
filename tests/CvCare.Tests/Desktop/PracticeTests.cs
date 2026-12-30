@@ -98,6 +98,31 @@ public sealed class PracticeTests
         Assert.Empty(host.Check());
     }
 
+    [Fact]
+    public async Task Declining_discard_preserves_the_answer_and_confirming_it_never_saves()
+    {
+        using TemporaryFolder folder = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        ApplicationStore store = new(folder.Data);
+        var job = Job() with { Sent = new(SentVersion.Unsure, null, DateTimeOffset.Now) };
+        await store.SaveAsync(job, Token);
+        using HeadlessHost host = folder.Open(fonts);
+        host.Press("Applications", Role.Tab);
+        host.Press("Prepare for Platform engineer");
+        host.Press("Practice CV", Role.ComboBox);
+        host.Press("Advert only", Role.Option);
+        host.Press("Start offline");
+        host.Click("Your answer", Role.TextField);
+        host.Type("Only for rehearsal");
+        host.Press("Back");
+        Assert.Empty(host.Check());
+        host.Press("Cancel");
+        host.Press("Back");
+        host.Press("Discard");
+        Assert.NotEmpty(host.FindAll("Prepare for interview"));
+        Assert.Null((await store.GetAsync(job.Id, Token))!.Practice);
+    }
+
     private sealed class Capture : IProviders, ILanguageModel
     {
         public ModelRequest? Sent { get; private set; }
