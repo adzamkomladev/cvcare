@@ -71,7 +71,12 @@ public sealed class SearchSession(Workspace workspace, IProviders providers) : I
                 : new AiFailure(AiFailureReason.InvalidRequest, reason);
             work.Token.ThrowIfCancellationRequested();
 
-            Findings? found = result is Findings jobs ? jobs : null;
+            if (result is Findings jobs)
+            {
+                result = spec.Select(jobs);
+            }
+
+            Findings? found = result is Findings filtered ? filtered : null;
             if (found is not null && plan is not null)
             {
                 _ran.Add(plan.Id);
