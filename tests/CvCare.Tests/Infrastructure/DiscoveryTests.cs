@@ -66,6 +66,25 @@ public sealed class DiscoveryTests
     public void Refuses_unsafe_sources(string url) => Assert.Null(Opportunity.Link(url));
 
     [Fact]
+    public async Task Saved_checks_over_the_storage_budget_leave_the_original_file_intact()
+    {
+        using TemporaryFolder folder = new();
+        PreferencesStore store = new(folder.Data);
+        Opportunity job = new("Engineer", "https://jobs.example.org/1", "Go");
+        await store.SaveAsync(new Preferences { SavedJobs = [job] }, Token);
+        string detail = string.Join('\n', Enumerable.Range(1, 6).Select(i => $"{i} required " + new string('字', 220)));
+        var read = AdvertCheck.Observe(job, "Engineer\n" + detail, DateTimeOffset.UtcNow);
+        Assert.Equal(6, read.Check!.Latest!.Requirements.Length);
+        var large = new Preferences
+        {
+            SavedJobs = [.. Enumerable.Range(0, 650).Select(i => read with { Url = $"https://jobs.example.org/{i}" })],
+        };
+        var problem = await Assert.ThrowsAsync<StorageException>(() => store.SaveAsync(large, Token));
+        Assert.Contains("4 MiB", problem.Message);
+        Assert.Equal(job, Assert.Single((await store.LoadAsync(Token)).SavedJobs));
+    }
+
+    [Fact]
     public async Task Decisions_survive_a_restart()
     {
         using TemporaryFolder folder = new();

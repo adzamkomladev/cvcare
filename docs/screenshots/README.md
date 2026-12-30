@@ -1,7 +1,7 @@
 # CV Care in light and dark mode
 
 Follow Ada Example from her first profile entry to an interview for a platform engineering role.
-The Discover screens show a local development build based on v1.1.18. The other screens come from
+The saved-job comparison shows Discover V6. The earlier Discover screens use a build based on v1.1.18. The other screens come from
 v1.1.16 through v1.1.18. All use the [sample profile](../../samples/profile.json) on Windows,
 fictional vacancies and a local stand-in for the AI provider.
 
@@ -46,6 +46,16 @@ Sort by **Closing soon**. Use **More** to compare CVs or find similar roles. Cho
 | Light mode | Dark mode |
 | --- | --- |
 | [![Two example vacancies in Discover, sorted by closing date in light mode](discover-light.png)](discover-light.png) | [![Two example vacancies in Discover, sorted by closing date in dark mode](discover-dark.png)](discover-dark.png) |
+
+## Check a saved job
+
+In a second reading of the sample advert, Globex moves the deadline from 10 May to 3 May
+and makes Terraform a requirement. Ada can choose which date to keep before deciding
+whether to request a CV review.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![Changed requirement and two deadline choices in light mode](saved-light.png)](saved-light.png) | [![The same saved job and its changed deadline in dark mode](saved-dark.png)](saved-dark.png) |
 
 ## Check the fit
 

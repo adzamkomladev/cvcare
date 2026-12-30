@@ -107,6 +107,26 @@ search. The authenticated application summary exposes the normalised vacancy ide
 next reminder for local lookups. Discover can resolve multiple applications per URL without
 loading full documents. Listing titles alone never establish identity.
 
+Saved links retain their individual identities. A user-confirmed group has one preferred
+source and a shared archive state. A submitted application on any source suppresses the
+group's deadline reminder. Applications and outcome attribution stay tied to the original URL.
+Suggestions require the same employer and role plus a matching reference, or a matching
+location and two substantial shared requirements from reviewed pages without references.
+The 100 synthetic pairs exercise 30 reposts and 70 distinct roles. They yield 20 suggestions,
+10 missed reposts and no false matches. This fixture measures the rules on those cases only.
+
+`AdvertBatch` is manual, sequential and capped at five pages. It saves each completed
+reading through the workspace, checking the saved object again before replacement. It
+uses the existing credential-free reader and never follows redirects. A failed attempt has
+its own state and timestamp. The latest comparable reading, previous different reading,
+pending date with its quote and the user's accepted deadline are separate. Preferences
+and backup validation enforce source grouping and a 4 MiB serialized check budget.
+
+`ChangeBrief` compares selected requirement excerpts, optionally including terms already
+in both the advert and selected CV. It accepts up to three exact current excerpts and
+checks each earlier quote and term against the submitted fields. All explanatory text
+comes from the app. No tool calls, application changes or CV edits occur in this path.
+
 Status changes are recorded as they happen. Existing applications have no invented history.
 Confirming a sent version stores a separate CV document, including the layout. The editable
 draft can change independently. Follow-ups use local calendar days. The attention list is

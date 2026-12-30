@@ -1,10 +1,14 @@
 using CvCare.Application.Ai;
+using CvCare.Domain.Jobs;
 
 namespace CvCare.Application.Ports;
 
 public union ReadResult(SourceText, ReadFailure);
 public sealed record SourceText(string Text);
-public sealed record ReadFailure(string Message);
+public sealed record ReadFailure(string Message)
+{
+    public CheckState Reason { get; init; } = CheckState.Unverified;
+}
 
 public interface IResumeReader
 {

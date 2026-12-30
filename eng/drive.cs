@@ -146,7 +146,6 @@ static async Task ReplyAsync(HttpListenerContext context)
         new() { ["type"] = "message_delta", ["delta"] = new JsonObject { ["stop_reason"] = "end_turn" } },
         new() { ["type"] = "message_stop" },
     ];
-    // Long enough for the progress line to be seen.
     await Task.Delay(300);
     context.Response.ContentType = "text/event-stream";
     string body = string.Concat(events.Select(entry => $"data: {entry.ToJsonString()}\n\n"));
@@ -161,6 +160,7 @@ static JsonNode Answer(string instructions, string input)
     string fact = done.FirstOrDefault() ?? "none";
     string json = instructions switch
     {
+        _ when instructions.StartsWith("Prioritise up to", StringComparison.Ordinal) => """{"changes":[{"before":"Terraform is a plus.","now":"Terraform required.","term":"Terraform"}]}""",
         _ when instructions.Contains("Create five distinct", StringComparison.Ordinal) => """
             {"questions":[{"topic":"Requirement","question":"How would you prepare for a Kubernetes rollout?","source":"advert1","quote":"Kubernetes"},
             {"topic":"Contribution","question":"Which parts of the migration did you personally handle?","source":"fact1","quote":"Helped move"},

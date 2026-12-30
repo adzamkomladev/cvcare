@@ -21,7 +21,8 @@ public sealed partial class DiscoverPage
     [Command]
     private async void Compare(Opportunity job)
     {
-        CloseActions();
+        CloseDetails();
+        Hide();
         _comparing = _comparing == job ? null : job;
         _comparisonFor = null;
         if (_comparing is not null && _screen == Screen.Results && _lastSearch?.ApplicationId is { } id)

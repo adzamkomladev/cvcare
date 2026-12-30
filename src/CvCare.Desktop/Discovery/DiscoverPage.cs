@@ -35,6 +35,11 @@ public sealed partial class DiscoverPage(
         {
             using (Header("Discover jobs", ""))
             {
+                if (Saved)
+                {
+                    SavedHeader();
+                }
+
                 if (_screen == Screen.Results)
                 {
                     Button("Edit search", EditResultCommand, ButtonKind.Ghost).Disabled(Busy);
@@ -62,7 +67,7 @@ public sealed partial class DiscoverPage(
                 Nav(Screen.Search, "Search");
                 Nav(Screen.Plans, "Saved searches", Data.Plans.Count);
                 Nav(Screen.Inbox, "Inbox", Data.Unread);
-                Nav(Screen.Saved, "Saved jobs", workspace.Preferences.SavedJobs.Count);
+                Nav(Screen.Saved, "Saved jobs", Kept.Active.Length);
                 Nav(Screen.History, "History");
             }
 
@@ -123,6 +128,8 @@ public sealed partial class DiscoverPage(
 
     private void Navigate(Screen screen, IReadOnlyList<Opportunity>? spotlight)
     {
+        _filter.Selected = 0;
+        FilterJobs();
         _spotlight = spotlight;
         _screen = screen;
         _visible = 10;

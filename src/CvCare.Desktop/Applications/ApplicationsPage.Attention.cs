@@ -70,7 +70,14 @@ public sealed partial class ApplicationsPage
                     {
                         using (Column().Gap(3).MinWidth(168).Grow())
                         {
-                            Text($"Closes {item.On:d MMM} · {vacancy.DateSource}").Bold().Wrap();
+                            if (vacancy.Check is { Pending: true })
+                            {
+                                Text($"Check deadline · {item.On:d MMM}").Bold().Wrap();
+                            }
+                            else
+                            {
+                                Text($"Closes {item.On:d MMM} · {vacancy.DateSource}").Bold().Wrap();
+                            }
                             Text(vacancy.Title).Small().Muted().Wrap();
                         }
 

@@ -19,7 +19,8 @@ public sealed partial class DiscoverPage
         string shared = string.Join(", ", item.Shared.Take(6));
         string extra = _rankNote is null ? string.Join(", ", item.Signals.TermsFound.Where(_onlyProfile.Contains).Take(5)) : "";
         string check = string.Join(", ", item.Missing.Where(w => !_onlyProfile.Contains(w) || _rankNote is not null).Take(4));
-        return new(item, host, saved.Contains(identity), [.. workspace.History.ForVacancy(identity)], shared, extra, check);
+        return new(item, host, saved.Contains(identity), [.. Kept.Sources(item.Job)
+            .SelectMany(j => workspace.History.ForVacancy(j.Identity)).DistinctBy(a => a.Id)], shared, extra, check);
     }
 
     private void LinkedApplications(Listing row)

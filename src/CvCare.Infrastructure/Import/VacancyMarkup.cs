@@ -31,6 +31,26 @@ internal static partial class VacancyMarkup
                     }
 
                     string job = title.Length == 0 ? description : title + "\n" + description;
+                    if (posting.TryGetProperty("identifier", out var id) && id.ValueKind == JsonValueKind.Object
+                        && Text(id, "value") is { Length: > 0 and <= 80 } reference)
+                    {
+                        job += "\nJob reference: " + reference;
+                    }
+
+                    if (posting.TryGetProperty("jobLocation", out var place) && place.ValueKind == JsonValueKind.Object
+                        && place.TryGetProperty("address", out var address) && address.ValueKind == JsonValueKind.Object
+                        && Text(address, "addressLocality") is { Length: > 0 and <= 160 } location)
+                    {
+                        job += "\nLocation: " + location;
+                    }
+
+                    if (Text(posting, "validThrough") is { Length: 10 } date
+                        && DateOnly.TryParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                            System.Globalization.DateTimeStyles.None, out _))
+                    {
+                        job += "\nCloses " + date;
+                    }
+
                     if (result is not null && result != job)
                     {
                         return "";

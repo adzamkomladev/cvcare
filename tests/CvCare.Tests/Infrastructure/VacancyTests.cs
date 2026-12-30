@@ -6,6 +6,18 @@ namespace CvCare.Tests.Infrastructure;
 public sealed class VacancyTests
 {
     [Fact]
+    public void Job_metadata_provides_a_local_reference_location_and_date_only_deadline()
+    {
+        string text = AdvertReader.Extract("""
+            <script type="application/ld+json">
+            {"@type":"JobPosting","description":"Write Go.","identifier":{"value":"AB-456"},
+             "jobLocation":{"address":{"addressLocality":"Leeds"}},"validThrough":"2027-12-20"}
+            </script>
+            """);
+        Assert.Equal("Write Go.\nJob reference: AB-456\nLocation: Leeds\nCloses 2027-12-20", text);
+    }
+
+    [Fact]
     public void A_single_structured_vacancy_excludes_menu_items_and_marks_up_the_job_for_offline_matching()
     {
         string text = AdvertReader.Extract("""
