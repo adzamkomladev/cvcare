@@ -1,5 +1,6 @@
 using CvCare.Application;
 using CvCare.Application.Ai;
+using CvCare.Application.Discovery;
 using CvCare.Application.Export;
 using CvCare.Application.Ports;
 using CvCare.Desktop.Components;
@@ -14,7 +15,7 @@ namespace CvCare.Desktop.Applications;
 public sealed partial class ApplicationsPage(
     Workspace workspace, ToastState toasts, Action<JobApplication> edit, Action<Section> open,
     Action<JobApplication, string?> revise, Action start, DesktopServices services, Action<Opportunity> saved,
-    Action<Provider> configure) : SectionPage
+    Action<Provider> configure, Action<SearchPlan> reviewSearch) : SectionPage
 {
     private readonly CvReview _review = new(services.Paper);
     private PracticePage? _practice;
@@ -23,7 +24,16 @@ public sealed partial class ApplicationsPage(
 
     protected override bool Wide => Find(_openId) is not null;
 
-    public void Stop() => _practice?.Stop();
+    private OutcomesPage? _outcomes;
+
+    public void Stop()
+    {
+        _practice?.Stop();
+        _outcomes?.Stop();
+    }
+
+    [Command]
+    private void Outcomes() => _outcomes = new(workspace, () => _outcomes = null, Open, reviewSearch);
 
     private void Prepare()
     {
@@ -46,6 +56,10 @@ public sealed partial class ApplicationsPage(
         if (_practice is not null)
         {
             Place(_practice);
+        }
+        else if (_outcomes is not null && Find(_openId) is null)
+        {
+            Place(_outcomes);
         }
         else
         {
