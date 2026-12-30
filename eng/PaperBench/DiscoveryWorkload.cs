@@ -4,6 +4,7 @@ using CvCare.Application.Export;
 using CvCare.Application.Ports;
 using CvCare.Domain.Applications;
 using CvCare.Domain.Jobs;
+using CvCare.Domain.Practice;
 using CvCare.Infrastructure.Storage;
 using CvCare.Tests.Support;
 
@@ -37,6 +38,30 @@ internal static class DiscoveryWorkload
         {
             throw new InvalidOperationException("Failed to load synthetic applications.");
         }
+
+        await measure("outcomes-1000", () =>
+        {
+            var report = OutcomeReport.Build(workspace.Applications.Select(a => a.Entry).OfType<OutcomeEntry>(), today);
+            if (report.Total.Jobs.Count != 750 || report.Groups.Count != 1)
+            {
+                throw new InvalidOperationException("Unexpected synthetic outcomes.");
+            }
+
+            return Task.CompletedTask;
+        });
+
+        JobApplication example = JobApplication.Start(new(Sample.AdvertText), Sample.Brief, Sample.Cv, now);
+        await measure("interview-brief", () =>
+        {
+            var cv = Editions.Create(example.Cv, TemplateCatalog.BuiltIn[0]);
+            var brief = InterviewBrief.Prepare(example, PracticeCopy.Checked, cv, Sample.Profile);
+            if (brief is null || Rehearsal.Questions(brief, InterviewFocus.Technical).Length != 5)
+            {
+                throw new InvalidOperationException("Practice questions unavailable.");
+            }
+
+            return Task.CompletedTask;
+        });
 
         await measure("attention-1000", () =>
         {
