@@ -1,0 +1,117 @@
+# CV Care in light and dark mode
+
+Follow Ada Example from her first profile entry to an interview for a platform engineering role.
+These screenshots come from CV Care v1.1.16 on Windows using the [sample profile](../../samples/profile.json),
+fictional vacancies and a local stand-in for the AI provider.
+
+Select any screenshot to see it at full size. To change the app theme, open **Settings → Appearance**.
+
+[Profile](#start-with-the-facts) · [Editor](#edit-the-general-cv) · [Templates](#choose-a-layout) · [Discover](#find-an-opening) · [Match](#check-the-fit) · [Sources](#trace-a-line-back-to-its-source) · [Kept out](#see-what-stayed-out) · [Applications](#keep-track-of-the-application)
+
+## Start with the facts
+
+Ada Example is a backend engineer in Leeds. Her profile records that she helped move 12 services to Kubernetes and cut deployment time by 40%. Those details are the evidence CV Care can use.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![Profile with Ada’s experience, education and skills in light mode](profile-light.png)](profile-light.png) | [![Profile with Ada’s experience, education and skills in dark mode](profile-dark.png)](profile-dark.png) |
+
+## Edit the general CV
+
+Expand **Experience** to change the wording, reorder entries or hide one. The A4 preview updates as you edit. The draft stays separate from the profile.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![General CV with experience expanded beside a live A4 preview in light mode](editor-light.png)](editor-light.png) | [![General CV with experience expanded beside a live A4 preview in dark mode](editor-dark.png)](editor-dark.png) |
+
+## Choose a layout
+
+Ada selects **Technical** to put skills near the top. **Use for tailoring** applies the layout to this job. **Set as default** keeps it for future drafts.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![Eight template choices and a preview of the Technical layout in light mode](templates-light.png)](templates-light.png) | [![Eight template choices and a preview of the Technical layout in dark mode](templates-dark.png)](templates-dark.png) |
+
+## Find an opening
+
+Try “Hybrid platform engineering roles near Leeds” in **Discover**. Sort by **Closing soon**, choose **Review advert** for the Globex role, then open it in **Tailor a CV**.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![Two example vacancies in Discover, sorted by closing date in light mode](discover-light.png)](discover-light.png) | [![Two example vacancies in Discover, sorted by closing date in dark mode](discover-dark.png)](discover-dark.png) |
+
+## Check the fit
+
+Globex requires Kubernetes and lists Terraform as a nice-to-have. Ada has evidence for Kubernetes. The **66%** score measures weighted coverage of the advert. It does not predict her chance of getting the job.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![Match report with Kubernetes shown and Terraform missing beside the tailored CV in light mode](match-light.png)](match-light.png) | [![Match report with Kubernetes shown and Terraform missing beside the tailored CV in dark mode](match-dark.png)](match-dark.png) |
+
+## Trace a line back to its source
+
+Open **Sources** to compare the new wording with Ada’s original entry. The rewritten bullet keeps the 12 services, the 40% reduction and her supporting role.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![Sources showing the original evidence beneath the rewritten deployment bullet in light mode](sources-light.png)](sources-light.png) | [![Sources showing the original evidence beneath the rewritten deployment bullet in dark mode](sources-dark.png)](sources-dark.png) |
+
+## See what stayed out
+
+The sample model suggests “Led a Terraform migration that saved 60% of costs”. Ada’s profile says she helped with Kubernetes and reduced deployment time. **Kept out** explains why the claim about leading a Terraform migration and saving money was rejected.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![Kept out explaining why the unsupported Terraform claim was rejected in light mode](checks-light.png)](checks-light.png) | [![Kept out explaining why the unsupported Terraform claim was rejected in dark mode](checks-dark.png)](checks-dark.png) |
+
+## Keep track of the application
+
+Choose **Save application**, then open the role in **Applications**. Ada moves it to **Interviewing** and adds a reminder to discuss the Kubernetes rollout. Her private notes stay out of the CV.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![Application details with an interview reminder beside the saved CV in light mode](application-light.png)](application-light.png) | [![Application details with an interview reminder beside the saved CV in dark mode](application-dark.png)](application-dark.png) |
+
+[Try the sample](../../README.md#try-the-sample) · [Install CV Care](../../README.md#install)
+
+<details>
+<summary>How to refresh the screenshots</summary>
+
+Use the [isolated driver](../../AGENTS.md#navigate-and-inspect-the-actual-app) with the .NET 11 SDK.
+Build the version you are documenting, then run the commands from the repository root in PowerShell 7.
+The driver opens a disposable workspace and starts a local stand-in for the provider.
+
+```powershell
+dotnet build -p:Version=1.1.16
+dotnet run eng/drive.cs -- 'size 1240 740;
+click Settings tab; click Light radio; wait 0.4;
+click Profile tab; check; shot profile-light.png;
+size 1240 820; click "General CV" tab;
+click Experience; wait 0.3; check; shot editor-light.png;
+size 1240 1000; click Templates tab;
+click Technical; wait 0.5; check; shot templates-light.png;
+click "Use for tailoring";
+size 1240 820; click Discover tab;
+click "Job search"; type "Hybrid platform engineering roles near Leeds";
+click "Find jobs"; wait 1;
+click "Sort jobs" combobox; click "Closing soon" option; check; shot discover-light.png;
+click "Review Platform engineer at Globex"; wait 0.5;
+click "Open in Tailor a CV";
+click "AI provider" combobox; click Claude option;
+click "Tailor my CV"; wait 4;
+size 1240 700; wait 0.35; check; shot match-light.png;
+click Sources tab; check; shot sources-light.png;
+click "Kept out" tab; check; shot checks-light.png;
+click "Save application"; wait 0.7;
+click Applications tab; click "Open the CV for Platform engineer"; wait 0.3;
+size 1240 840;
+click Status combobox; click Interviewing option; click Details tab;
+click "Applied on" textfield; type "2026-12-18";
+click "Application notes" textfield; type "Prepare the Kubernetes rollout example. Ask how the team tests a deployment before switching traffic.";
+click "Save details"; wait 4; check; shot application-light.png'
+```
+
+Repeat with `Dark radio` and `-dark.png` filenames. Check each image in `artifacts/drive`
+before copying just the 16 named PNGs to `docs/screenshots`. Keep the sample data and logs out of Git.
+
+</details>
