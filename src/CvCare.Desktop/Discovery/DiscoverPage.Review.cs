@@ -80,6 +80,7 @@ public sealed partial class DiscoverPage
     [Command]
     private void Dismiss(Opportunity job)
     {
+        CloseActions();
         _less = null;
         _suggestions = [.. JobTerms.Keywords(job.Title).Concat(JobTerms.Keywords(job.Excerpt)
                 .Where(t => t is "Hybrid" or "Remote" or "Onsite" or "Contract"))

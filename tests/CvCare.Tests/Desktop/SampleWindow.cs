@@ -19,7 +19,7 @@ internal static class SampleWindow
 
     public static HeadlessHost Open(this TemporaryFolder folder, FontLibrary? fonts, IPaper? paper = null,
         IProviders? providers = null, IAdvertReader? adverts = null, IAppUpdates? updates = null, int width = 1100,
-        DocumentCipher? cipher = null, IWebResearch? research = null)
+        DocumentCipher? cipher = null, IWebResearch? research = null, float textScale = 1)
     {
         // Match Program's AddFonts callback so preview checks use the actual CV faces on every OS.
         if (fonts is not null)
@@ -39,7 +39,7 @@ internal static class SampleWindow
             paper ?? new Paper(), new ResumeReader(), adverts ?? new AdvertReader(), new PictureReader(), folder.Data.Path,
             Documents: cipher is null ? null : data.Documents, Updates: updates));
         HeadlessHost host = new(
-            app, new HeadlessOptions { Width = width, Height = 1400, Fonts = fonts, Render = false });
+            app, new HeadlessOptions { Width = width, Height = 1400, Fonts = fonts, Render = false, TextScale = textScale });
         host.WaitFor(() => host.FindAll("About you").Count > 0);
         return host;
     }

@@ -25,6 +25,9 @@ internal static class Symbols
 
     public static VectorPath Person { get; } = Draw(path => path.Circle(12, 8, 4).Path("M4 21a8 8 0 0 1 16 0"));
 
+    public static VectorPath Bookmark { get; } = Draw(path => path
+        .Path("M5.5 5A1.5 1.5 0 0 1 7 3.5h10A1.5 1.5 0 0 1 18.5 5v16L12 16.5 5.5 21z"));
+
     public static VectorPath Briefcase { get; } = Draw(path => path
         .Path("M4 7.5h16a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 19V9A1.5 1.5 0 0 1 4 7.5z")
         .Path("M8.5 7.5V5A1.5 1.5 0 0 1 10 3.5h4A1.5 1.5 0 0 1 15.5 5v2.5M2.5 13h19"));

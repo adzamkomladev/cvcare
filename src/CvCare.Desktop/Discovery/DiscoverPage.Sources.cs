@@ -57,22 +57,18 @@ public sealed partial class DiscoverPage
 
     private void CvPicker()
     {
-        using (Column().Gap(6).Share(!Below(940)).FillWidth(Below(940)))
+        using (Column().Gap(6).Share(!StackPickers).FillWidth(StackPickers))
         {
             Text("CV to search with").Small().Bold();
             using (Row().Gap(6).ItemsCenter())
             {
                 Select(_source, _options, PickCommand, label: "Starting CV").Grow().MinHeight(40).Disabled(Busy);
                 Button("Choose file", BrowseCvCommand).MinHeight(40).Disabled(Busy)
-                    .Tooltip("Read a PDF, DOCX, TXT or Markdown CV locally");
+                    .Tooltip("Choose or drop a PDF, DOCX, TXT or Markdown CV to read locally");
             }
             if (Application?.Edition is not null)
             {
                 Checkbox("Use saved edits", _edited, EditionCommand).Disabled(Busy);
-            }
-            else if (_options.Length == 1)
-            {
-                Text("You can also drop a CV here.").Small().Muted().Wrap();
             }
         }
     }

@@ -106,7 +106,7 @@ public sealed partial class DiscoverPage
         using (Row().Gap(8).ItemsCenter().Direction(Below(450) ? Axis.Column : Axis.Row))
         {
             Text("Rank against").Small().Bold();
-            Select(_rankPicker, _rankOptions, RankByCommand, label: "Rank against").Width(210).MinHeight(36).Disabled(Busy);
+            Select(_rankPicker, _rankOptions, RankByCommand, label: "Rank against").Width(Below(1040) ? 172 : 210).MinHeight(36).Disabled(Busy);
         }
         if (workspace.History.Find(_rank.Id)?.Edition is not null)
         {

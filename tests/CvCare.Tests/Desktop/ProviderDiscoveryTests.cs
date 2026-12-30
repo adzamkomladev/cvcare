@@ -102,6 +102,8 @@ public sealed class ProviderDiscoveryTests
         var discovery = (await store.LoadAsync(token)).Discovery;
         Assert.Equal(4, Assert.Single(discovery.Plans).Hours);
         Assert.True(Assert.Single(discovery.History).Automatic);
+        Assert.Equal(1, discovery.Unread);
+        Assert.Empty(host.FindAll("1 new in Discover · Remote"));
         host.Press("Pause Remote");
         Assert.True(Assert.Single((await store.LoadAsync(token)).Discovery.Plans).Paused);
         host.Press("Delete Remote");
@@ -119,7 +121,7 @@ public sealed class ProviderDiscoveryTests
         using FontLibrary? fonts = FontLibrary.CreateDefault();
         using HeadlessHost host = folder.Open(fonts, research: new Probe());
         host.Press("Discover", Role.Tab);
-        host.Press("Inbox");
+        host.Press("Inbox", Role.Tab);
         Assert.Empty(host.FindAll("Review Job 0"));
         Assert.NotEmpty(host.FindAll("Review Job 10"));
         Assert.Empty(host.FindAll("Review Job 11"));
@@ -127,7 +129,7 @@ public sealed class ProviderDiscoveryTests
         Assert.NotEmpty(host.FindAll("Review Job 11"));
         host.Press("Save Job 11");
         Assert.NotEmpty(host.FindAll("Unsave Job 11"));
-        host.Press("Dismiss Job 10");
+        host.JobAction("Job 10", "Dismiss");
         Assert.Empty(host.FindAll("Review Job 10"));
     }
 
@@ -145,6 +147,9 @@ public sealed class ProviderDiscoveryTests
         host.Settle();
         Assert.Equal(spec.Connection, probe.Used);
         Assert.Equal(spec.Input, probe.Input);
+        Assert.NotEmpty(host.FindAll("1 new in Discover · Platform"));
+        host.Press("Discover", Role.Tab);
+        Assert.Empty(host.FindAll("1 new in Discover · Platform"));
         host.Advance(3601, 3601);
         host.Settle();
         Assert.Equal(1, probe.Calls);
@@ -163,7 +168,7 @@ public sealed class ProviderDiscoveryTests
         using FontLibrary? fonts = FontLibrary.CreateDefault();
         using HeadlessHost host = folder.Open(fonts, research: probe);
         host.Press("Discover", Role.Tab);
-        host.Press("Inbox");
+        host.Press("Inbox", Role.Tab);
         Assert.NotEmpty(host.FindAll("In this CV · Designer"));
         Assert.NotEmpty(host.FindAll("Design · General CV"));
         Assert.Equal(0, probe.Calls);
@@ -184,7 +189,8 @@ public sealed class ProviderDiscoveryTests
             Calls++;
             Used = connection;
             Input = request;
-            return Task.FromResult<DiscoveryResult>(new Findings([], 1, 50, 20, false));
+            Opportunity job = new("Engineer", "https://jobs.example.org/1", "Build services.");
+            return Task.FromResult<DiscoveryResult>(new Findings([job], 1, 50, 20, false));
         }
     }
 }

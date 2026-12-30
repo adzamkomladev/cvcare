@@ -96,8 +96,19 @@ public sealed partial class CvCareApp
         {
             Icon(_encrypted ? Symbols.Shield : Symbols.Folder, role: Role.Decoration).Size(15)
                 .TextColor(status == "Encrypted" ? Colors.Success : Colors.AccentText);
-            Text(status).Caption().Ellipsis().Grow();
-            Text(Brand.Version).Caption().Muted().KeepSize();
+            if (CurrentUi.TextScale > 1.15f)
+            {
+                using (Column().Grow().Gap(2))
+                {
+                    Text(status).Caption().Wrap();
+                    Text(Brand.Version).Caption().Muted().Wrap();
+                }
+            }
+            else
+            {
+                Text(status).Caption().Ellipsis().Grow();
+                Text(Brand.Version).Caption().Muted().KeepSize();
+            }
         }
     }
 

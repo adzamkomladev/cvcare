@@ -21,6 +21,7 @@ public sealed partial class DiscoverPage
     [Command]
     private async void Compare(Opportunity job)
     {
+        CloseActions();
         _comparing = _comparing == job ? null : job;
         _comparisonFor = null;
         if (_comparing is not null && _screen == Screen.Results && _lastSearch?.ApplicationId is { } id)
@@ -46,7 +47,11 @@ public sealed partial class DiscoverPage
         }
 
         Rule();
-        Text("CV comparison").Bold();
+        using (Row().Gap(8).ItemsCenter())
+        {
+            Text("CV comparison").Bold().Wrap().Grow();
+            Button(Icons.Close, CompareCommand(match.Job), ButtonKind.Ghost, label: "Hide comparison").Tooltip("Hide comparison");
+        }
         Text("Shared terms only. This comparison stays on this device and cannot establish eligibility.").Small().Muted().Wrap();
         foreach (var (index, (label, words)) in _comparison.Index())
         {
