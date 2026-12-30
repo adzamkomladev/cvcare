@@ -125,6 +125,29 @@ public sealed class AdvancedDiscoveryTests
         Assert.Single(probe.Inputs);
     }
 
+    [Fact]
+    public async Task A_selected_file_is_included_in_comparisons_after_a_follow_up()
+    {
+        using TemporaryFolder folder = new();
+        string path = Path.Combine(folder.Data.Path, "local-cv.txt");
+        await File.WriteAllTextAsync(path, "Ada Example\nSkills\nGo, Rust", Token);
+        Search probe = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, research: probe);
+        host.Press("Discover", Role.Tab);
+        host.DropFiles(500, 480, [path]);
+        host.Settle();
+        host.Press("Explore careers");
+        host.Press("Find jobs");
+        host.Press("Refine search");
+        host.Click("Follow-up", Role.TextField);
+        host.Type("Remote");
+        host.Press("Search again");
+        host.Press("Compare CVs for Engineer at Globex");
+        Assert.NotEmpty(host.FindAll("local-cv.txt · 1 of 3 terms"));
+        Assert.All(probe.Inputs, input => Assert.DoesNotContain("local-cv", input));
+    }
+
     private sealed class Search : IWebResearch
     {
         public List<string> Inputs { get; } = [];

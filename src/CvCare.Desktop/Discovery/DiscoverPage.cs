@@ -111,11 +111,11 @@ public sealed partial class DiscoverPage(
     {
         RefreshSources();
         RefreshProviders();
-        using (Sheet("brief", 12))
+        using (Sheet("brief", 9))
         {
             Intent();
             TextField(_query, _kind == SearchKind.Roles ? "For example, hybrid backend roles near Leeds" : Query,
-                label: "Job search").Height(80).PadY(10).FillWidth().Disabled(Busy);
+                label: "Job search").Height(Below(700) ? 80 : 60).PadY(8).FillWidth().Disabled(Busy);
             using (Row().Gap(14).Direction(Below(940) ? Axis.Column : Axis.Row))
             {
                 CvPicker();

@@ -9,6 +9,9 @@ public sealed partial class DiscoverPage
 {
     private string? _fileName;
     private string _fileFocus = "";
+    private sealed record LocalCv(string Name, HashSet<string> Terms);
+    private LocalCv? _chosenFile;
+    private LocalCv? _lastFile;
 
     [Command]
     private void DropCv()
@@ -42,15 +45,17 @@ public sealed partial class DiscoverPage
             {
                 case SourceText text:
                     var profile = Prefill.Read(text.Text);
+                    var terms = JobComparison.ProfileTerms(FactBook.From(profile));
                     if (compare)
                     {
-                        _files[Path.GetFileName(path)] = JobComparison.ProfileTerms(FactBook.From(profile));
+                        _files[Path.GetFileName(path)] = terms;
                         _comparisonFor = null;
                         break;
                     }
 
                     string focus = SearchFocus.From(profile);
                     UseFile(Path.GetFileName(path), focus);
+                    _chosenFile = new LocalCv(Path.GetFileName(path), terms);
                     if (focus.Length == 0)
                     {
                         _problem = "No roles or skills recognised. Add a career focus before searching.";
@@ -74,6 +79,7 @@ public sealed partial class DiscoverPage
 
     private void UseFile(string label, string focus)
     {
+        _chosenFile = null;
         _fileName = label;
         _fileFocus = focus;
         _selected = null;

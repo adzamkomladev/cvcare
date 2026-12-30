@@ -70,13 +70,13 @@ public sealed partial class DiscoverPage
     private void Search()
     {
         var spec = CurrentSpec();
-        Run(spec, Data.Plans.FirstOrDefault(p => p.Spec == spec));
+        Run(spec, Data.Plans.FirstOrDefault(p => p.Spec == spec), Imported ? _chosenFile : null);
     }
 
     [Command]
     private void RunNow(SearchPlan plan) => Run(plan.Spec, plan);
 
-    private async void Run(SearchSpec spec, SearchPlan? plan)
+    private async void Run(SearchSpec spec, SearchPlan? plan, LocalCv? file = null)
     {
         if (Busy)
         {
@@ -95,6 +95,7 @@ public sealed partial class DiscoverPage
             case Findings found:
                 _resultPlan = plan;
                 _lastSearch = spec;
+                _lastFile = file;
                 _refining = false;
                 _followUp.Value = "";
                 _results = found;

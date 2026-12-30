@@ -30,20 +30,25 @@ public sealed partial class DiscoverPage
         switch (_kind)
         {
             case SearchKind.Employer:
-                TextField(_employer, "Employer name", label: "Employer name").MinHeight(40).FillWidth().Disabled(Busy);
-                Text("Only listings that name this employer will appear. Save the search to choose how often to check.")
-                    .Small().Muted().Wrap();
+                using (Row().Gap(10).ItemsCenter().Direction(Below(900) ? Axis.Column : Axis.Row))
+                {
+                    TextField(_employer, "Employer name", label: "Employer name").MinHeight(40)
+                        .Share(!Below(900)).FillWidth(Below(900)).Disabled(Busy);
+                    Text("Only listings naming this employer appear. Save the search to choose a schedule.")
+                        .Small().Muted().Wrap().Share(!Below(900)).FillWidth(Below(900));
+                }
                 break;
             case SearchKind.Careers:
-                Text("Explore different career paths using the transferable skills in your chosen CV.").Small().Muted().Wrap();
+                Heading("What would you like to try?", "Look beyond your usual job titles using the transferable skills in your CV.");
                 break;
             case SearchKind.Similar:
-                Text($"Reference keywords shared with the provider · {_reference}").Small().Wrap();
+                Heading("Find similar jobs");
+                Text($"Reference keywords · {_reference}").Small().Muted().Wrap();
+                break;
+            default:
+                Heading("What kind of job would you like?", "Include location, salary or working hours if they matter to you.");
                 break;
         }
-
-        Heading(_kind == SearchKind.Careers ? "What would you like to try?" : "What kind of job would you like?",
-            "Include location, salary or working hours if they matter to you.");
     }
 
     private void KindButton(SearchKind kind, string label)
@@ -126,7 +131,7 @@ public sealed partial class DiscoverPage
     {
         if (_lastSearch is { } spec && !string.IsNullOrWhiteSpace(_followUp.Value))
         {
-            Run(spec.Refine(_followUp.Value), null);
+            Run(spec.Refine(_followUp.Value), null, _lastFile);
         }
     }
 
@@ -139,7 +144,9 @@ public sealed partial class DiscoverPage
             return;
         }
 
-        NewSearch();
+        CancelSave();
+        Show(Screen.Search);
+        _query.Value = "";
         RefreshSources();
         RefreshProviders();
         if (_available.Length > 0)

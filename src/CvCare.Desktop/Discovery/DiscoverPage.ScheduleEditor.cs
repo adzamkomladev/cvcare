@@ -128,7 +128,9 @@ public sealed partial class DiscoverPage
 
         if (spec.Source == CvSource.Imported)
         {
-            UseFile("Imported CV", spec.Focus);
+            LocalCv? file = plan is null && _lastSearch?.Source == CvSource.Imported ? _lastFile : null;
+            UseFile(file?.Name ?? "Imported CV", spec.Focus);
+            _chosenFile = file;
         }
 
         await SelectSourceAsync();
