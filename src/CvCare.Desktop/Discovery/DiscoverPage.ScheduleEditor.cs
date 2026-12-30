@@ -59,6 +59,18 @@ public sealed partial class DiscoverPage
         }
     }
 
+    internal void ReviewPlan(SearchPlan plan)
+    {
+        if (Busy || _savingPlan)
+        {
+            toasts.Show("Finish your current search or edit before reviewing another search.", NoticeKind.Warning);
+            return;
+        }
+
+        open(Section.Discover);
+        EditPlan(plan);
+    }
+
     [Command]
     private void Timing() { }
 

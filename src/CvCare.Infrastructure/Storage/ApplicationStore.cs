@@ -23,6 +23,7 @@ public sealed class ApplicationStore(DataFolder folder) : IApplicationStore
                 void Listed(ApplicationSummary summary)
                 {
                     if (PathOf(summary.Id) != path || !Enum.IsDefined(summary.Status) || summary.Score is < 0 or > 100
+                        || summary.Outcome is { Valid: false }
                         || summary.Next is { } reminder && !Enum.IsDefined(reminder.Kind)
                         || summary.Vacancy is { } link && (link.Length is 0 or > 8192 || link.Any(char.IsControl)))
                     {

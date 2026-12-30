@@ -18,7 +18,7 @@ public sealed partial class ApplicationsPage
     private bool _leaving;
 
     /// <summary>Whether there are details typed and not saved.</summary>
-    public bool Changed => Find(_openId) is not null && (Details.Changed || Tracking.Changed);
+    public bool Changed => Find(_openId) is not null && (Details.Changed || Tracking.Changed || _practice?.Changed == true);
 
     private JobDetails Details => field ??= new(toasts, Save);
 
@@ -63,8 +63,9 @@ public sealed partial class ApplicationsPage
     [Command]
     private void Open(string id) => OpenAt(id, progress: false);
 
-    private async void OpenAt(string id, bool progress)
+    private async void OpenAt(string id, bool progress, bool practice = false)
     {
+        EndPractice();
         JobApplicationId key = JobApplicationId.From(id);
         _showSent = _removingRecord = false;
         _openId = key;
@@ -90,6 +91,11 @@ public sealed partial class ApplicationsPage
             {
                 _review.ShowProgress();
             }
+
+            if (practice)
+            {
+                Prepare();
+            }
         }
     }
 
@@ -107,6 +113,7 @@ public sealed partial class ApplicationsPage
     [Command]
     private void Leave()
     {
+        EndPractice();
         Details.Discard();
         (_leaving, _openId) = (false, null);
         if (_pendingVisit is { } pending)

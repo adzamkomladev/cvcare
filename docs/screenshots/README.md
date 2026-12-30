@@ -1,7 +1,7 @@
 # CV Care in light and dark mode
 
 Follow Ada Example from her first profile entry to an interview for a platform engineering role.
-These screenshots come from CV Care v1.1.16 and v1.1.17 on Windows using the [sample profile](../../samples/profile.json),
+These screenshots come from CV Care v1.1.16 through v1.1.18 on Windows using the [sample profile](../../samples/profile.json),
 fictional vacancies and a local stand-in for the AI provider.
 
 Select any screenshot to see it at full size. To change the app theme, open **Settings → Appearance**.
@@ -80,6 +80,30 @@ On **Progress**, Ada can open a read-only copy of the CV she sent, reschedule to
 | --- | --- |
 | [![Confirmed CV and interview reminder in light mode](progress-light.png)](progress-light.png) | [![Status history and next step in dark mode](progress-dark.png)](progress-dark.png) |
 
+## Prepare for interview
+
+Ada chooses **Prepare for interview** in Progress. She can compare her confirmed CV with the original fact before practising offline. Terraform has no linked example.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![Interview brief with the sent copy selected in light mode](brief-light.png)](brief-light.png) | [![Interview brief with the sent copy selected in dark mode](brief-dark.png)](brief-dark.png) |
+
+## Practise an answer
+
+Ada deliberately tries an answer that changes both her contribution and the measurement. The original example says she helped the team reduce deployment time. After Ada approves one answer for review, the sample coach suggests a follow-up.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![Interview coaching and local checks against the saved fact in light mode](practice-light.png)](practice-light.png) | [![Interview coaching and local checks against the saved fact in dark mode](practice-dark.png)](practice-dark.png) |
+
+## Review outcomes
+
+In **Applications → Outcomes**, Ada sees the recorded interview for the job she found through a one-off search. Opening the row shows the individual application.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![Local outcomes by search and sent CV in light mode](outcomes-light.png)](outcomes-light.png) | [![Local outcomes by search and sent CV in dark mode](outcomes-dark.png)](outcomes-dark.png) |
+
 [Try the sample](../../README.md#try-the-sample) · [Install CV Care](../../README.md#install)
 
 <details>
@@ -90,7 +114,7 @@ Build the version you are documenting, then run the commands from the repository
 The driver opens a disposable workspace and starts a local stand-in for the provider.
 
 ```powershell
-dotnet build -p:Version=1.1.17
+dotnet build -p:Version=1.1.18
 dotnet run eng/drive.cs -- 'size 1240 740;
 click Settings tab; click Light radio; wait 0.4;
 click Profile tab; check; shot profile-light.png;
@@ -124,7 +148,43 @@ click "Save details"; wait 1; check; shot application-light.png;
 size 1240 840; click Progress tab; wait 0.5; check; shot progress-light.png'
 ```
 
-Repeat with `Dark radio` and `-dark.png` filenames. Check each image in `artifacts/drive`
-before copying just the 18 named PNGs to `docs/screenshots`. Keep the sample data and logs out of Git.
+For the interview and outcomes screens, start a fresh sample.
+
+```powershell
+dotnet run eng/drive.cs -- 'size 1240 840;
+click Settings tab; click Light radio;
+click Discover tab;
+click "Job search"; type "Platform jobs near Leeds";
+click "Find jobs"; wait 1;
+click "Review Platform engineer at Globex"; wait 0.5;
+click "Open in Tailor a CV";
+click "AI provider" combobox; click Claude option;
+click "Tailor my CV"; wait 3;
+click "Save application"; wait 0.7;
+click Discover tab; wait 0.3;
+click "Resume draft for Platform engineer at Globex"; wait 0.5;
+click Status combobox; click Applied option; wait 0.5;
+click "Confirm sent CV"; wait 0.8;
+click "Prepare for interview"; wait 0.3; size 1240 760; check; shot brief-light.png;
+click "Preview AI questions";
+click "AI provider" combobox; click Claude option; check;
+click "Send once"; wait 1; check;
+click "Next question";
+click "Your answer"; type "I led the migration and cut infrastructure costs by 40%.";
+click "Review this answer"; check;
+click "Send once"; wait 1; size 1240 1000; check; shot practice-light.png; size 1240 840;
+click "Next question";
+click Skip;
+click Skip;
+click "Finish practice"; check;
+click "Save practice notes"; wait 1; check;
+click Status combobox; click Interviewing option; wait 0.5;
+click Back;
+click Outcomes; check; shot outcomes-light.png;
+click "Inspect One-off searches"; check;'
+```
+
+Repeat both tours with `Dark radio` and `-dark.png` filenames. Check each image in `artifacts/drive`
+before copying just the 24 named PNGs to `docs/screenshots`. Keep the sample data and logs out of Git.
 
 </details>

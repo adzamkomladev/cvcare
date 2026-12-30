@@ -7,13 +7,13 @@ namespace CvCare.Desktop.Applications;
 
 public sealed partial class ApplicationsPage
 {
-    private readonly PrintPreview _copy = new(paper);
+    private readonly PrintPreview _copy = new(services.Paper);
     private bool _removingRecord;
     private bool _showSent;
     private bool _previewEdits;
     private JobApplicationId? _pendingVisit;
     private DateOnly Today => DateOnly.FromDateTime(workspace.LocalNow.DateTime);
-    private JobProgress Tracking => field ??= new(toasts, Save, Record, ViewSent, PreviewEdits, () => _removingRecord = true, () => Today);
+    private JobProgress Tracking => field ??= new(toasts, Save, Prepare, Record, ViewSent, PreviewEdits, () => _removingRecord = true, () => Today);
 
     private void Record(SentVersion version)
     {

@@ -23,6 +23,7 @@ public sealed partial class ApplicationsPage
         {
             if (!none)
             {
+                Button("Outcomes", OutcomesCommand);
                 Button(Icons.Plus, "New application", NewCommand, ButtonKind.Primary).Bold();
             }
         }

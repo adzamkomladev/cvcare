@@ -129,6 +129,18 @@ public sealed class AnthropicModelTests
         Assert.Empty(api.Sent);
     }
 
+    [Fact]
+    public async Task Single_attempt_never_retries_or_requests_another_model()
+    {
+        FakeAnthropic api = new(() => FakeAnthropic.Error(HttpStatusCode.TooManyRequests, "busy"));
+        using HttpClient http = new(api);
+        AnthropicModel model = new(http, new FakeKeys("fixture"), new(), TimeProvider.System);
+        await model.AskAsync(Request with { SingleAttempt = true }, TestContext.Current.CancellationToken);
+        var (message, body) = Assert.Single(api.Sent);
+        Assert.False(message.Headers.Contains("anthropic-beta"));
+        Assert.False(JsonElement.Parse(body).TryGetProperty("fallbacks", out _));
+    }
+
     private static async Task<ModelReply> AskAsync(FakeAnthropic api, string? key = "test-key")
     {
         using HttpClient http = new(api);

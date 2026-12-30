@@ -60,6 +60,9 @@ public sealed class Workspace(
         }
     }
 
+    public Task ReadOutcomesAsync(Action<int> progress, CancellationToken cancellation) =>
+        InTurnAsync(() => History.ReadOutcomesAsync(progress, cancellation), cancellation);
+
     public Task OpenAsync(JobApplicationId id, CancellationToken cancellation) =>
         InTurnAsync(() => History.OpenAsync(id, cancellation), cancellation);
 

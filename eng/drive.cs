@@ -161,6 +161,15 @@ static JsonNode Answer(string instructions, string input)
     string fact = done.FirstOrDefault() ?? "none";
     string json = instructions switch
     {
+        _ when instructions.Contains("Create five distinct", StringComparison.Ordinal) => """
+            {"questions":[{"topic":"Requirement","question":"How would you prepare for a Kubernetes rollout?","source":"advert1","quote":"Kubernetes"},
+            {"topic":"Contribution","question":"Which parts of the migration did you personally handle?","source":"fact1","quote":"Helped move"},
+            {"topic":"Result","question":"How did the team measure deployment time?","source":"fact1","quote":"deploy time"},
+            {"topic":"Gap","question":"How would you get started with Terraform?","source":"advert2","quote":"Terraform"},
+            {"topic":"Employer","question":"What would you ask about production reliability?","source":"advert1","quote":"Kubernetes"}]}
+            """,
+        _ when instructions.Contains("Coach only", StringComparison.Ordinal) =>
+            """{"signal":"measurement","followUp":"How did the team measure deployment time?","source":"fact1","quote":"deploy time","answerQuote":"costs"}""",
         _ when instructions.StartsWith("You read job adverts", StringComparison.Ordinal) => """
             {"title":"Platform engineer","company":"Globex","requirements":[
               {"text":"Kubernetes","quote":"Kubernetes","names":["Kubernetes"],"importance":"MustHave"},

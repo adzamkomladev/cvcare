@@ -12,7 +12,7 @@ internal sealed record MessagesRequest(
     string System,
     IReadOnlyList<InputMessage> Messages,
     OutputConfig OutputConfig,
-    string Fallbacks);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Fallbacks);
 
 internal sealed record InputMessage(string Role, IReadOnlyList<InputBlock> Content);
 

@@ -1,7 +1,9 @@
+using System.Text.Json;
 using CvCare.Application.Ports;
 using CvCare.Domain.Applications;
 using CvCare.Domain.Common;
 using CvCare.Domain.Jobs;
+using CvCare.Domain.Practice;
 using CvCare.Domain.Profiles;
 using CvCare.Domain.Tailoring;
 
@@ -14,6 +16,7 @@ internal static class DocumentChecks
     {
         CareerProfile profile => Profile(profile),
         JobApplication job => job.Posting.Source is not { Valid: false } && Enum.IsDefined(job.Status) && job.Brief.Requirements.All(Requirement)
+            && (job.Practice is null || Fits(job.Practice))
             && job.Changes.All(c => c is not null && Enum.IsDefined(c.Status))
             && (job.Changes.Count == 0 || job.Changes[^1].Status == job.Status)
             && (job.Next is null || !job.Closed && Enum.IsDefined(job.Next.Kind))
@@ -37,6 +40,9 @@ internal static class DocumentChecks
             && Draft(p.General),
         _ => false,
     };
+
+    public static bool Fits(PracticeSheet sheet) => sheet.Valid
+        && JsonSerializer.SerializeToUtf8Bytes(sheet, StorageJson.Default.PracticeSheet).Length <= PracticeSheet.MaximumBytes;
 
     private static bool Layout(Template t) => t.Style.Valid && !string.IsNullOrWhiteSpace(t.Name)
         && t.Order.All(name => name is not null) && t.Sidebar.All(name => name is not null);
