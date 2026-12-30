@@ -53,6 +53,8 @@ public sealed class OutcomeTests
         var report = OutcomeReport.Build(jobs, Today, days: 0);
         Assert.Equal(3, report.Groups.Count);
         Assert.Equal(1, report.Total.Offers);
+        Assert.Equal(1, report.Incomplete);
+        Assert.Equal(new VersionCount(null, 3, 0, 1), Assert.Single(report.Versions));
         var filtered = OutcomeReport.Build(jobs, Today, 365, "glob", "del", ApplicationStatus.Offer);
         Assert.True(Assert.Single(filtered.Total.Jobs).Record.Partial);
         Assert.Equal(Plan, Assert.Single(filtered.Groups).PlanId);

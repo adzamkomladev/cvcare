@@ -13,6 +13,7 @@ internal sealed partial class PracticePage
     private TextEditor[] _fields = [];
     private CancellationTokenSource? _sending;
     private Coaching? _feedback;
+    private string[]? _warnings;
     private bool _ai;
     private string? _problem;
 
@@ -24,7 +25,8 @@ internal sealed partial class PracticePage
         {
             Button("Review this answer", PreviewCommand(true))
                 .Disabled(_coach.Reviews == 0 || _coach.Remaining == 0 || string.IsNullOrWhiteSpace(_answers[_index].Value));
-            Text($"{_coach.Reviews} AI reviews left · Preview before sending").Small().Muted().Wrap();
+            int attempts = Math.Min(_coach.Reviews, _coach.Remaining);
+            Text($"{attempts} AI {(attempts == 1 ? "review" : "reviews")} left · Preview before sending").Small().Muted().Wrap();
         }
 
         if (_feedback is { } feedback)
@@ -38,7 +40,8 @@ internal sealed partial class PracticePage
 
         if (_evidence && _answers[_index].Value.Trim() is { Length: > 0 } answer)
         {
-            foreach (var hint in AnswerReview.Compare(InterviewBrief.Excerpt(answer, 2400), _questions[_index].Evidence))
+            _warnings ??= [.. AnswerReview.Compare(InterviewBrief.Excerpt(answer, 2400), _questions[_index].Evidence)];
+            foreach (var hint in _warnings)
             {
                 Text(hint).Id(hint).TextColor(Colors.Warning).Wrap();
             }
@@ -57,7 +60,8 @@ internal sealed partial class PracticePage
             {
                 Select(_provider, ProviderChoices.Options, UpdateCommand, label: "AI provider").MinHeight(38)
                     .MinWidth(175).Disabled(_sending is not null);
-                Text(selected.Provider == Provider.Offline ? "Choose a provider to use AI." : selected.Model)
+                Text(selected.Provider == Provider.Offline ? "Choose a provider to use AI."
+                    : !selected.Valid ? "Choose a model in AI settings." : selected.Model)
                     .Muted().Grow().Wrap();
                 Button("AI settings", SettingsCommand, ButtonKind.Link).Disabled(_sending is not null);
             }
@@ -81,7 +85,7 @@ internal sealed partial class PracticePage
             using (Column(id: part.Tag).Gap(4))
             {
                 Text(part.Label).Small().Bold();
-                TextField(_fields[i], label: part.Tag).Height(part.Tag == "answer" ? 108 : 62)
+                TextField(_fields[i], label: $"{part.Label} to share {i + 1}").Height(part.Tag == "answer" ? 108 : 62)
                     .FillWidth().Disabled(_sending is not null).OnChange(UpdateCommand);
             }
         }
@@ -91,7 +95,7 @@ internal sealed partial class PracticePage
     {
         var draft = _draft!;
         Connection selected = Selected;
-        using var bar = Centred(Column().Gap(8)).PadBottom(14);
+        using var bar = Centred(Column().Gap(8)).PadTop(10).PadBottom(14);
         if (!draft.Ready)
         {
             Text("Keep an exact source excerpt. Reviews need a question and answer up to 2,400 characters. Remove links and emails.")

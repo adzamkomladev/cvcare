@@ -19,8 +19,8 @@ internal sealed partial class PracticePage
             {
                 using (Row(id: i).ItemsCenter().Gap(8).WrapItems())
                 {
-                    Button(question.Label, RevisitCommand(i), ButtonKind.Link).Width(166);
-                    Text(_skipped[i] ? "Skipped" : "Covered").Width(72).Small().Muted();
+                    Button(question.Label, RevisitCommand(i), ButtonKind.Link).Width(166 * CurrentUi.TextScale);
+                    Text(_skipped[i] ? "Skipped" : "Covered").Width(72 * CurrentUi.TextScale).Small().Muted();
                     if (_skipped[i] || question.Evidence.Original is null)
                     {
                         Text($"Revisit · {InterviewBrief.Excerpt(question.Evidence.Advert, 76)}").Small().Wrap().Grow();

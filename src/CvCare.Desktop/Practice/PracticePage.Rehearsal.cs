@@ -124,10 +124,10 @@ internal sealed partial class PracticePage
             Text("Set the situation, explain your task, describe your action and finish with the result.").Small().Muted().Wrap();
             using (Row().Gap(8).WrapItems().ItemsCenter())
             {
-                Button(_index == 4 ? "Finish practice" : "Next question", NextCommand(false), ButtonKind.Primary);
+                Button(_reviewing ? "Back to recap" : _index == 4 ? "Finish practice" : "Next question", NextCommand(false), ButtonKind.Primary);
                 Button("Skip", NextCommand(true), ButtonKind.Ghost);
                 Button(_evidence ? "Hide evidence" : "Show evidence", RevealCommand);
-                Button("Try again", RetryCommand).Disabled(_answers[_index].Value.Length == 0);
+                Button("Try again", RetryCommand).Tooltip("Clear this answer to start again").Disabled(_answers[_index].Value.Length == 0);
             }
         }
 
@@ -139,7 +139,11 @@ internal sealed partial class PracticePage
     }
 
     [Command]
-    private void Typed() => _feedback = null;
+    private void Typed()
+    {
+        _feedback = null;
+        _warnings = null;
+    }
 
     [Command]
     private void ChangeFocus() { }
@@ -160,7 +164,7 @@ internal sealed partial class PracticePage
     private void Retry()
     {
         _answers[_index].Value = "";
-        _feedback = null;
+        Typed();
         Focus("answer-text");
     }
 
@@ -186,6 +190,6 @@ internal sealed partial class PracticePage
         _screen = Screen.Question;
         _index = index;
         _evidence = false;
-        _feedback = null;
+        Typed();
     }
 }

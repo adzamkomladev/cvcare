@@ -31,9 +31,15 @@ public sealed record OutcomeGroup(Guid? PlanId, string Name, IReadOnlyList<Outco
     public int StillApplied { get; } = Jobs.Count(j => j.Status == ApplicationStatus.Applied);
 }
 
+public sealed record VersionCount(SentVersion? Sent, int Applied, int Interviews, int Offers);
+
 public sealed record OutcomeReport(OutcomeGroup Total, IReadOnlyList<OutcomeGroup> Groups,
     IReadOnlyList<OutcomeEntry> Undated)
 {
+    public int Incomplete { get; } = Total.Jobs.Count(j => j.Record.Partial);
+    public IReadOnlyList<VersionCount> Versions { get; } = [.. Total.Jobs.GroupBy(j => j.Record.Sent)
+        .Select(g => new VersionCount(g.Key, g.Count(), g.Count(j => j.Record.Interviewed), g.Count(j => j.Record.Offer)))];
+
     public static OutcomeReport Build(IEnumerable<OutcomeEntry> jobs, DateOnly today, int days = 90,
         string employer = "", string search = "", ApplicationStatus? status = null,
         IReadOnlyDictionary<Guid, string>? names = null)

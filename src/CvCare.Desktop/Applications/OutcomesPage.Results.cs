@@ -14,7 +14,7 @@ internal sealed partial class OutcomesPage
         {
             using (Sheet("searches", 10))
             {
-                Heading("Results by search", "An application can reach both interview and offer. Still applied means its current status is Applied.");
+                Heading("Results by search", "Select a search to see the applications. Interviews and offers can overlap. Still applied counts current status only.");
                 if (!Compact)
                 {
                     using (Row().ItemsCenter().Gap(8).PadX(8))
@@ -41,7 +41,7 @@ internal sealed partial class OutcomesPage
                 Counts(_report.Total, "total");
             }
 
-            Distribution(_report.Total);
+            Distribution();
         }
 
         if (_report.Undated.Count > 0)
@@ -64,41 +64,43 @@ internal sealed partial class OutcomesPage
             Text(group.Name).Bold().TextColor(Colors.AccentText).Grow().Wrap();
             if (Compact)
             {
-                Text($"{group.Jobs.Count} applied · {group.Interviewed} interviewed · {group.Offers} offers · {group.StillApplied} still applied")
+                Text($"{group.Jobs.Count} applied · {group.Interviewed} interviewed · {group.Offers} {OfferWord(group.Offers)} · {group.StillApplied} still applied")
                     .Wrap();
             }
             else
             {
-                Number(group.Jobs.Count);
-                Number(group.Interviewed);
-                Number(group.Offers);
-                Number(group.StillApplied);
+                Number("applied", group.Jobs.Count);
+                Number("interview", group.Interviewed);
+                Number("offer", group.Offers);
+                Number("waiting", group.StillApplied);
             }
         }
     }
 
-    private void Number(int count, [System.Runtime.CompilerServices.CallerLineNumber] int id = 0) =>
+    private void Number(string id, int count) =>
         Text($"{count}").Id(id).Width(98).TextAlign(TextAlign.End);
 
-    private void Distribution(OutcomeGroup group)
+    private void Distribution()
     {
         Heading("CV sent", "Different roles and small samples make comparisons uncertain.");
-        foreach (var versions in group.Jobs.GroupBy(j => j.Record.Sent))
+        foreach (var versions in _report.Versions)
         {
-            using (Row(id: (int?)versions.Key ?? -1).ItemsCenter().Gap(10).WrapItems())
+            using (Row(id: (int?)versions.Sent ?? -1).ItemsCenter().Gap(10).WrapItems())
             {
-                Text(VersionName(versions.Key)).Width(130).Bold();
-                Text($"{versions.Count()} applied · {versions.Count(j => j.Record.Interviewed)} interviewed · {versions.Count(j => j.Record.Offer)} offers")
+                Text(VersionName(versions.Sent)).Width(130 * CurrentUi.TextScale).Bold().Wrap();
+                Text($"{versions.Applied} applied · {versions.Interviews} interviewed · {versions.Offers} {OfferWord(versions.Offers)}")
                     .Wrap();
             }
         }
 
-        int partial = group.Jobs.Count(j => j.Record.Partial);
+        int partial = _report.Incomplete;
         if (partial > 0)
         {
             Text($"Incomplete status histories · {partial}. Earlier milestones may be missing.").TextColor(Colors.Warning).Wrap();
         }
     }
+
+    private static string OfferWord(int count) => count == 1 ? "offer" : "offers";
 
     private static string VersionName(SentVersion? value) => value switch
     {
@@ -113,7 +115,7 @@ internal sealed partial class OutcomesPage
     {
         if (group.Jobs[0].Record.AppliedOn is not null)
         {
-            Text($"{group.Jobs.Count} applied · {group.Interviewed} interviewed · {group.Offers} offers · {group.StillApplied} still applied")
+            Text($"{group.Jobs.Count} applied · {group.Interviewed} interviewed · {group.Offers} {OfferWord(group.Offers)} · {group.StillApplied} still applied")
                 .Bold().Wrap();
             if (group.PlanId is { } plan)
             {
@@ -130,7 +132,12 @@ internal sealed partial class OutcomesPage
             {
                 using (Column().Grow().MinWidth(150).Gap(4))
                 {
-                    Button(entry.Title, VisitCommand(entry.Id.Value), ButtonKind.Link, label: $"Open {entry.Title}").AlignSelf(Align.Start);
+                    using (Row(role: Role.Button, label: $"Open {entry.Title}").OnClick(VisitCommand(entry.Id.Value))
+                        .AlignSelf(Align.Start).PadY(6).Radius(Colors.Radius).HoverFill(Colors.Well))
+                    {
+                        Text(entry.Title).TextColor(Colors.AccentText).Bold().Wrap();
+                    }
+
                     Text($"{entry.Company} · {VersionName(entry.Record.Sent)}").Small().Muted().Wrap();
                     if (entry.Record.AppliedOn is { } date)
                     {
@@ -143,12 +150,12 @@ internal sealed partial class OutcomesPage
                     }
                 }
 
-                if (entry.Record.Interviewed)
+                if (entry.Record.Interviewed && entry.Status != ApplicationStatus.Interviewing)
                 {
                     Text("Interviewed").Small();
                 }
 
-                if (entry.Record.Offer)
+                if (entry.Record.Offer && entry.Status != ApplicationStatus.Offer)
                 {
                     Text("Offer recorded").Small();
                 }
