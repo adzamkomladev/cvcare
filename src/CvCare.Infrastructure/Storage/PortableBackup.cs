@@ -68,7 +68,9 @@ internal static class PortableBackup
             string target = $"{path}.restored-{Guid.NewGuid():N}";
             DataFolder folder = new(target, cipher);
             await new ProfileStore(folder).SaveAsync(data.Profile, cancellation);
-            await new PreferencesStore(folder).SaveAsync(data.Preferences, cancellation);
+            // Restoring onto another machine must never opt that account into network requests.
+            var restored = data.Preferences with { Discovery = data.Preferences.Discovery.PauseAll() };
+            await new PreferencesStore(folder).SaveAsync(restored, cancellation);
             ApplicationStore store = new(folder);
             foreach (var application in data.Applications)
             {

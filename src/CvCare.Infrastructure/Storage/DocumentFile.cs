@@ -45,6 +45,12 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
             };
             if (folder.Cipher is not null)
             {
+                if (!encrypted && data is Preferences prefs)
+                {
+                    // A readable legacy document cannot grant consent for automatic searches.
+                    data = (T)(object)(prefs with { Discovery = prefs.Discovery.PauseAll() });
+                }
+
                 folder.Documents.Record(path, encrypted, UpgradeAsync);
                 if (migrate && !encrypted)
                 {

@@ -27,7 +27,7 @@ internal static class DocumentChecks
             && p.DefaultOrder.All(name => name is not null) && p.DefaultSidebar.All(name => name is not null)
             && p.Templates.All(t => t is not null && Layout(t))
             && p.Templates.DistinctBy(t => t.Name, StringComparer.OrdinalIgnoreCase).Count() == p.Templates.Count
-            && p.SavedJobs.All(job => job is { Usable: true })
+            && p.Discovery.Valid && p.SavedJobs.All(job => job is { Usable: true })
             && p.SavedJobs.DistinctBy(job => job.Identity).Count() == p.SavedJobs.Count
             && p.DismissedJobs.Count <= 500 && p.DismissedJobs.All(id => id is { Length: > 0 and <= 8192 })
             && Draft(p.General),
