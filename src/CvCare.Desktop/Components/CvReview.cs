@@ -116,7 +116,7 @@ internal sealed partial class CvReview(IPaper paper, Action? browse = null) : Vi
             .MinWidth(stacked || Details is null ? 0 : TabsWidth).Clip())
         {
             using (Row().PadStart(side).PadBottom(8))
-            using (CurrentUi.TabStrip("Evidence"))
+            using (CurrentUi.TabStrip("Evidence", wrap: Details is not null && (Below(610) || CurrentUi.TextScale > 1.15f)))
             {
                 Tab("Match", _pane is Pane.Match, ShowPaneCommand(Pane.Match), id: (int)Pane.Match);
                 Tab("Sources", _pane is Pane.Sources, ShowPaneCommand(Pane.Sources), id: (int)Pane.Sources);

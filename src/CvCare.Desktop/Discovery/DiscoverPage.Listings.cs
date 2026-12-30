@@ -1,7 +1,5 @@
 using CvCare.Application.Ports;
-using CvCare.Desktop.Applications;
 using CvCare.Desktop.Components;
-using CvCare.Domain.Applications;
 using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Discovery;
@@ -53,35 +51,17 @@ public sealed partial class DiscoverPage
         };
         RefreshRows(prefs, jobs);
         Ranking();
-        foreach (var (fit, host, kept) in _rows.Take(_visible))
+        foreach (var row in _rows.Take(_visible))
         {
+            var (fit, host, kept) = (row.Match, row.Host, row.Kept);
             var job = fit.Job;
             using (Sheet(job.Url, 10))
             {
                 Heading(job.Title);
-                foreach (var app in workspace.History.ForVacancy(job.Identity))
-                {
-                    using (Row(id: app.Id.Value).Gap(8).ItemsCenter().WrapItems())
-                    {
-                        Badge(app.Status.ToString(), app.Status.Kind);
-                        string action = app.Status == ApplicationStatus.Draft ? "Resume draft" : "Open application";
-                        Button(action, VisitApplicationCommand(app), ButtonKind.Link, label: $"{action} for {job.Title}");
-                        Text($"{app.Title} · {app.CreatedAt.LocalDateTime:d MMM yyyy}").Small().Muted().Wrap();
-                    }
-                }
-
+                LinkedApplications(row);
                 TimingHint(fit);
                 Text(job.Excerpt).Wrap();
-                if (fit.Shared.Length > 0)
-                {
-                    Text($"{MatchLabel} · {string.Join(", ", fit.Shared.Take(6))}").TextColor(Colors.Success).Small().Wrap();
-                }
-                else
-                {
-                    Text("No shared terms found.").Small().Muted().Wrap();
-                }
-
-                TermHints(fit);
+                TermHints(row);
 
                 using (Row().Gap(8).WrapItems().ItemsCenter())
                 {
@@ -91,7 +71,7 @@ public sealed partial class DiscoverPage
                     Text(_review == job ? Verification(job) : status).Small().Muted().Wrap();
                 }
 
-                using (Row().Gap(8).WrapItems())
+                using (Row().Gap(8).WrapItems(Wrapping.Balanced))
                 {
                     if (_checking == job)
                     {
@@ -103,7 +83,8 @@ public sealed partial class DiscoverPage
                     }
                     else
                     {
-                        Button("Review advert", ReviewCommand(job), ButtonKind.Primary, label: $"Review {job.Title}").Disabled(Busy)
+                        Button("Review advert", ReviewCommand(job), row.Linked.Length == 0 ? ButtonKind.Primary : ButtonKind.Standard,
+                            label: $"Review {job.Title}").Disabled(Busy)
                             .Tooltip("Fetch this page directly from your device");
                     }
 
@@ -128,7 +109,7 @@ public sealed partial class DiscoverPage
                 {
                     Text(_text.Length == 0 ? "Couldn’t read the page. Open the source and paste the advert in Tailor a CV." : _text)
                         .Wrap();
-                    Button(workspace.History.Linked(job.Identity) ? "Start a separate application" : "Open in Tailor a CV", TailorCommand(job), ButtonKind.Primary).AlignSelf(Align.Start).Disabled(Busy);
+                    Button(row.Linked.Length > 0 ? "Start a separate application" : "Open in Tailor a CV", TailorCommand(job), ButtonKind.Primary).AlignSelf(Align.Start).Disabled(Busy);
                 }
             }
         }

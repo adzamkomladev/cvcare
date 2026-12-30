@@ -26,7 +26,7 @@ public sealed partial class ApplicationsPage(
         {
             if (Find(_openId) is { } application)
             {
-                if (_showSent && application.Sent?.Copy is not null)
+                if (_showSent && (_previewEdits || application.Sent?.Copy is not null))
                 {
                     SentCopy(application);
                 }

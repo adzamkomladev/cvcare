@@ -10,9 +10,10 @@ public sealed partial class ApplicationsPage
     private readonly PrintPreview _copy = new(paper);
     private bool _removingRecord;
     private bool _showSent;
+    private bool _previewEdits;
     private JobApplicationId? _pendingVisit;
     private DateOnly Today => DateOnly.FromDateTime(workspace.LocalNow.DateTime);
-    private JobProgress Tracking => field ??= new(toasts, Save, Record, ViewSent, () => _removingRecord = true, () => Today);
+    private JobProgress Tracking => field ??= new(toasts, Save, Record, ViewSent, PreviewEdits, () => _removingRecord = true, () => Today);
 
     private void Record(SentVersion version)
     {
@@ -20,10 +21,20 @@ public sealed partial class ApplicationsPage
         Save(job => SubmissionRecord.Confirm(job, version, layout, workspace.LocalNow));
     }
 
+    private void PreviewEdits()
+    {
+        if (Find(_openId)?.Edition is { } edition)
+        {
+            _showSent = _previewEdits = true;
+            _copy.Show(edition);
+        }
+    }
+
     private void ViewSent()
     {
         if (Find(_openId)?.Sent?.Copy is { } copy)
         {
+            _previewEdits = false;
             _showSent = true;
             _copy.Show(copy);
         }
@@ -31,7 +42,7 @@ public sealed partial class ApplicationsPage
 
     private void SentCopy(JobApplication job)
     {
-        using (Header("Sent copy", $"{job.Brief.Title} · {job.Sent!.Label} · {_copy.Summary}", BackFromCopyCommand))
+        using (Header(_previewEdits ? "Saved edits" : "Sent copy", $"{job.Brief.Title} · {_copy.Summary}", BackFromCopyCommand))
         {
             Text("Read only").Muted().Small();
         }

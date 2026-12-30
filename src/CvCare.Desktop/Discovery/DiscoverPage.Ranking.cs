@@ -15,7 +15,7 @@ public sealed partial class DiscoverPage
 
     private readonly SelectState _order = new();
     private readonly Dictionary<string, JobSignals> _read = [];
-    private readonly List<(JobComparison Match, string Host, bool Kept)> _rows = [];
+    private readonly List<Listing> _rows = [];
     private Preferences? _listed;
     private IReadOnlyList<Opportunity>? _jobs;
     private CareerProfile? _compared;
@@ -61,7 +61,7 @@ public sealed partial class DiscoverPage
 
         foreach (var item in JobComparison.Sort(matches, (JobOrder)_order.Selected, today))
         {
-            _rows.Add((item, Opportunity.Link(item.Job.Url)!.IdnHost, saved.Contains(item.Job.Identity)));
+            _rows.Add(Describe(item, saved));
         }
 
         RefreshGaps();
@@ -111,8 +111,11 @@ public sealed partial class DiscoverPage
         using (Row().Gap(8).WrapItems().ItemsCenter())
         {
             RankPicker();
-            Text("Sort by").Small().Bold();
-            Select(_order, Orders, SortJobsCommand, label: "Sort jobs").Width(190).MinHeight(36);
+            using (Row().Gap(8).ItemsCenter().Direction(Below(450) ? Axis.Column : Axis.Row))
+            {
+                Text("Sort by").Small().Bold();
+                Select(_order, Orders, SortJobsCommand, label: "Sort jobs").Width(190).MinHeight(36);
+            }
             Button(_insights ? "Hide insights" : "Skills & preferences", InsightsCommand, ButtonKind.Ghost);
         }
 

@@ -44,6 +44,9 @@ public sealed class ProgressTests
             host.Press("Applied", Role.Option);
             host.Press("CV sent", Role.ComboBox);
             host.Press("Saved edits", Role.Option);
+            host.Press("Preview saved edits");
+            Assert.Empty(host.FindAll("Edit and export"));
+            host.Press("Back");
             host.Press("Confirm sent CV");
             host.Press("View sent copy");
             Assert.NotEmpty(host.FindAll("Read only"));

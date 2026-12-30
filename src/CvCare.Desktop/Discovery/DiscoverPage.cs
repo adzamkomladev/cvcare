@@ -54,7 +54,7 @@ public sealed partial class DiscoverPage(
 
             using (Body(_screen.ToString(), 14))
             {
-                using (Row().ItemsCenter().WrapItems().Gap(6))
+                using (Row().ItemsCenter().WrapItems(Wrapping.Balanced).Gap(6))
                 {
                     Nav(Screen.Search, "Search");
                     Nav(Screen.Plans, $"Saved searches ({Data.Plans.Count})");

@@ -6,7 +6,7 @@ namespace CvCare.Desktop.Applications;
 /// <summary>The user's own record of sending a CV and what happened next.</summary>
 internal sealed partial class JobProgress(
     ToastState toasts, Action<Func<JobApplication, JobApplication>> save, Action<SentVersion> record,
-    Action viewSent, Action forget, Func<DateOnly> today) : View
+    Action viewSent, Action preview, Action forget, Func<DateOnly> today) : View
 {
     private static readonly SelectOption[] Checked = [new("Checked CV"), new("Another CV"), new("Unsure")];
     private static readonly SelectOption[] Edited = [new("Checked CV"), new("Saved edits"), new("Another CV"), new("Unsure")];
@@ -66,7 +66,7 @@ internal sealed partial class JobProgress(
                         Button("View sent copy", ViewCopyCommand, ButtonKind.Primary);
                     }
 
-                    Button("Remove record", RemoveCommand, ButtonKind.Ghost);
+                    Button("Remove sent record", RemoveCommand, ButtonKind.Ghost);
                 }
             }
             else if (job.Status == ApplicationStatus.Draft)
@@ -81,6 +81,11 @@ internal sealed partial class JobProgress(
                     Select(_version, job.Edition is null ? Checked : Edited, VersionCommand, label: "CV sent")
                         .MinWidth(140).Grow().MinHeight(36);
                     Button("Confirm sent CV", RecordCommand, ButtonKind.Primary);
+                }
+
+                if (Selection == SentVersion.Edited)
+                {
+                    Button("Preview saved edits", PreviewCommand, ButtonKind.Link).AlignSelf(Align.Start);
                 }
 
                 Text(Selection is SentVersion.Other or SentVersion.Unsure
@@ -124,6 +129,9 @@ internal sealed partial class JobProgress(
 
     [Command]
     private void Record() => record(Selection);
+
+    [Command]
+    private void Preview() => preview();
 
     [Command]
     private void ViewCopy() => viewSent();

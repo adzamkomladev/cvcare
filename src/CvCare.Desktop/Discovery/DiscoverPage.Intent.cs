@@ -85,7 +85,7 @@ public sealed partial class DiscoverPage
             using (Row().Gap(10).WrapItems().ItemsCenter())
             {
                 Button(_refining ? "Cancel refinement" : "Refine search", ToggleRefinementCommand).Disabled(Busy);
-                Text($"{spec.Provider} · {spec.Model} · {SourceName(spec)}").Small().Muted().Wrap();
+                Text($"Searched with {SourceName(spec)} · {spec.Provider} · {spec.Model}").Small().Muted().Wrap();
             }
             if (!_refining)
             {

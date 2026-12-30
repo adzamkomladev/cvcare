@@ -113,8 +113,11 @@ public sealed partial class DiscoverPage
 
     private void RankPicker()
     {
-        Text("Rank against").Small().Bold();
-        Select(_rankPicker, _rankOptions, RankByCommand, label: "Rank against").Width(210).MinHeight(36).Disabled(Busy);
+        using (Row().Gap(8).ItemsCenter().Direction(Below(450) ? Axis.Column : Axis.Row))
+        {
+            Text("Rank against").Small().Bold();
+            Select(_rankPicker, _rankOptions, RankByCommand, label: "Rank against").Width(210).MinHeight(36).Disabled(Busy);
+        }
         if (workspace.History.Find(_rank.Id)?.Edition is not null)
         {
             Checkbox("Rank saved edits", _rank.Source == CvSource.Edition, RankEditsCommand).Disabled(Busy);
@@ -126,24 +129,6 @@ public sealed partial class DiscoverPage
         if (_rankNote is not null)
         {
             Text(_rankNote).Small().Muted().Wrap();
-        }
-    }
-
-    private void TermHints(JobComparison match)
-    {
-        if (_onlyProfile.Count > 0 && _rankNote is null)
-        {
-            var extra = match.Signals.TermsFound.Where(_onlyProfile.Contains).Take(5).ToArray();
-            if (extra.Length > 0)
-            {
-                Text($"In profile only · {string.Join(", ", extra)}").Small().Wrap();
-            }
-        }
-
-        var missing = match.Missing.Where(word => !_onlyProfile.Contains(word) || _rankNote is not null).Take(4).ToArray();
-        if (missing.Length > 0)
-        {
-            Text($"Check · {string.Join(", ", missing)}").Small().Wrap();
         }
     }
 
