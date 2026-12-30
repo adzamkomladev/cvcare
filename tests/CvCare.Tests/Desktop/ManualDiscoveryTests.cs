@@ -90,10 +90,11 @@ public sealed class ManualDiscoveryTests
         host.Click("Review Engineer", Role.Button);
         host.WaitFor(() => host.FindAll("Open in Tailor a CV").Count > 0);
         Assert.Equal(Search.Url, search.Fetched);
+        host.Settle();
         host.Click("Open in Tailor a CV", Role.Button);
         host.Settle();
         host.Click("Tailor my CV", Role.Button);
-        host.WaitFor(() => host.FindAll("Save application").Count > 0);
+        host.WaitForCv();
         host.Click("Save application", Role.Button);
         host.WaitFor(() => host.FindAll("Edit and export").Count > 0);
         var stored = await new ApplicationStore(folder.Data).ListAsync(TestContext.Current.CancellationToken);

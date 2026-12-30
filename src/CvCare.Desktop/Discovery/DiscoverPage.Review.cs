@@ -1,3 +1,4 @@
+using CvCare.Application.Discovery;
 using CvCare.Application.Ports;
 using CvCare.Domain.Jobs;
 
@@ -30,7 +31,10 @@ public sealed partial class DiscoverPage
     {
         using CancellationTokenSource work = new();
         _work = work;
+        _report = null;
         _checking = job;
+        _comparing = null;
+        CloseDetails();
         _review = null;
         _problem = null;
         try
@@ -39,7 +43,7 @@ public sealed partial class DiscoverPage
             work.Token.ThrowIfCancellationRequested();
             _text = result is SourceText { Text.Length: > 0 and <= 60_000 } source ? source.Text : "";
             _review = job;
-            RecordReview(job);
+            RecordReview(job, result);
         }
         catch (OperationCanceledException) when (work.IsCancellationRequested)
         {
@@ -55,7 +59,7 @@ public sealed partial class DiscoverPage
     [Command]
     private void Tailor(Opportunity job)
     {
-        if (_review == job && import(new(job.Url, job.Origin), _text))
+        if (_review?.Identity == job.Identity && import(new(job.Url, job.Origin), _text))
         {
             open(Section.Tailor);
         }
@@ -65,17 +69,55 @@ public sealed partial class DiscoverPage
         }
     }
 
-    private Opportunity WithDeadline(Opportunity job) =>
-        _read.TryGetValue(job.Identity, out var signals)
-            ? job with { ReviewedDate = new(signals.Deadline, DateOnly.FromDateTime(workspace.LocalNow.DateTime)) }
-            : job;
+    private readonly Dictionary<string, Opportunity> _observations = [];
+
+    private void RecordReview(Opportunity job, ReadResult result)
+    {
+        var saved = Kept.Find(job);
+        var source = saved ?? _observations.GetValueOrDefault(job.Identity) ?? job;
+        var updated = AdvertBatch.Record(source, result, workspace.LocalNow);
+        if (_observations.Count >= 100)
+        {
+            _observations.Remove(_observations.Keys.First());
+        }
+
+        _observations[job.Identity] = updated;
+        if (_text.Length > 0 && updated.Check?.State < CheckState.Unverified)
+        {
+            if (_read.Count >= 100)
+            {
+                _read.Remove(_read.Keys.First());
+            }
+            _read[job.Identity] = JobSignals.Read(job, _text);
+        }
+
+        if (saved is not null)
+        {
+            Replace(saved, updated);
+        }
+        _listed = null;
+    }
+
+    private void Replace(Opportunity job, Opportunity updated)
+    {
+        Change(p => p with { SavedJobs = [.. p.SavedJobs.Select(j => ReferenceEquals(j, job) ? updated : j)] });
+    }
 
     [Command]
-    private void Save(Opportunity job) => Change(p => p with
+    private void Save(Opportunity job)
     {
-        SavedJobs = p.SavedJobs.Any(j => j.Identity == job.Identity)
-            ? [.. p.SavedJobs.Where(j => j.Identity != job.Identity)] : [WithDeadline(job), .. p.SavedJobs],
-    });
+        if (Kept.Find(job) is not null)
+        {
+            _observations.Remove(job.Identity);
+            _read.Remove(job.Identity);
+            Change(p => p with { SavedJobs = new Shortlist(p.SavedJobs).Unlink(job, remove: true) });
+            return;
+        }
+
+        var cached = _observations.GetValueOrDefault(job.Identity);
+        var saved = job with { ReviewedDate = cached?.ReviewedDate ?? job.ReviewedDate, Check = cached?.Check };
+        Change(p => p with { SavedJobs = [saved, .. p.SavedJobs] });
+    }
 
     [Command]
     private void Dismiss(Opportunity job)

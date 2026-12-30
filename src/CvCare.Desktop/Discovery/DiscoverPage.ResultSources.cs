@@ -20,7 +20,7 @@ public sealed partial class DiscoverPage
         }
         else
         {
-            var jobs = screen == Screen.Saved ? _spotlight ?? workspace.Preferences.SavedJobs : Data.Inbox;
+            var jobs = screen == Screen.Saved ? _spotlight ?? Kept.Active : Data.Inbox;
             _rank = new(CvSource.Profile);
             if (jobs.Count > 0 && jobs[0].Origin is { } origin && jobs.All(job => job.Origin is { } item
                 && item.Kind == origin.Kind && item.CvId == origin.CvId

@@ -30,9 +30,19 @@ public sealed partial class DiscoverPage
             Button("Show all saved jobs", ShowCommand(Screen.Saved), ButtonKind.Link).AlignSelf(Align.Start);
         }
 
+        if (Saved && _selecting)
+        {
+            ChooseSources();
+            return;
+        }
+        if (Saved && _report is not null)
+        {
+            Text(_report).Small().Muted().Wrap();
+        }
+
         var jobs = _screen switch
         {
-            Screen.Saved => _spotlight ?? prefs.SavedJobs,
+            Screen.Saved => _spotlight ?? Filtered,
             Screen.Inbox => Data.Inbox,
             _ => _results!.Jobs,
         };
@@ -68,7 +78,12 @@ public sealed partial class DiscoverPage
             Button("Show more jobs", ShowMoreCommand).AlignSelf(Align.Start);
         }
 
-        if (_rows.Count == 0)
+        if (_rows.Count == 0 && Saved && _filter.Selected != 0)
+        {
+            Text("No saved jobs in this view.").Muted();
+            Button("Show all saved jobs", ShowCommand(Screen.Saved), ButtonKind.Link).AlignSelf(Align.Start);
+        }
+        else if (_rows.Count == 0)
         {
             using (Empty(Icons.Search, Saved ? "No saved jobs" : "No new matches",
                 Saved ? "Save a result to keep it here." : _screen == Screen.Inbox ? "New jobs from saved searches appear here." : "Try a broader role or a nearby location."))

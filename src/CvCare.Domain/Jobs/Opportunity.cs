@@ -12,7 +12,7 @@ public sealed record Opportunity(string Title, string Url, string Excerpt)
     public bool Archived { get; init; }
     public Guid? Group { get; init; }
     public bool Preferred { get; init; }
-    public IReadOnlyList<string> Separate { get; init; } = [];
+    public IReadOnlyList<string> Separate { get; init => field = value is { Count: 0 } ? [] : value; } = [];
     public AdvertDeadline? ReviewedDate { get; init; }
     public DateOnly? Deadline => ReviewedDate is { } review ? review.Closes : JobSignals.ClosingDate(Excerpt);
     public string DateSource => ReviewedDate is not null ? "Advert" : IsSummary ? "AI summary · verify date" : "Excerpt";

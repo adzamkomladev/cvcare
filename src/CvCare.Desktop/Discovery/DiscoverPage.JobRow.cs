@@ -32,7 +32,10 @@ public sealed partial class DiscoverPage
             }
 
             LinkedApplications(row);
-            Text(job.Excerpt).Wrap().LineHeight(1.45f);
+            if (job.Check?.Latest is null)
+            {
+                Text(job.Excerpt).Wrap().LineHeight(1.45f);
+            }
             using (Row().Gap(16).WrapItems().ItemsCenter())
             {
                 TermHints(row);
@@ -49,12 +52,21 @@ public sealed partial class DiscoverPage
                 ReviewButton(job);
             }
 
+            if (Saved)
+            {
+                SavedStatus(job);
+            }
+            else if (!row.Kept && Kept.Suggest(job) is { } possible)
+            {
+                Text($"Possible match with {possible.Title} · save to compare sources").Small().Wrap();
+            }
+
             if (_comparing == job)
             {
                 Comparison(row.Match);
             }
 
-            if (_review == job)
+            if (_review?.Identity == job.Identity)
             {
                 Rule();
                 Text(_text.Length == 0 ? "Couldn’t read the page. Open the source and paste the advert in Tailor a CV." : _text)
@@ -69,10 +81,10 @@ public sealed partial class DiscoverPage
     {
         var job = match.Job;
         bool advertDate = match.Signals.Reviewed || job.ReviewedDate is not null;
-        if (_review == job || match.Signals.Deadline is null || advertDate)
+        if (_review?.Identity == job.Identity || job.Check is null && (match.Signals.Deadline is null || advertDate))
         {
             string status = job.IsSummary ? "AI summary · check source" : "Search excerpt only";
-            Text(_review == job ? Verification(job) : status).Small().Muted().Wrap();
+            Text(_review?.Identity == job.Identity ? Verification(job) : status).Small().Muted().Wrap();
         }
 
         if (match.Signals.Deadline is { } date)
@@ -84,7 +96,11 @@ public sealed partial class DiscoverPage
                 1 => "Closes tomorrow",
                 _ => "Closes",
             };
-            string source = advertDate ? "Advert" : job.IsSummary ? job.DateSource : "Search excerpt";
+            string source = job.Check?.Pending == true ? "Unconfirmed" : advertDate ? "Advert" : job.IsSummary ? job.DateSource : "Search excerpt";
+            if (job.Check?.Pending == true)
+            {
+                due = "Earliest date";
+            }
             Text($"{due} · {date:d MMM yyyy} · {source}").Small().Bold(date.DayNumber - _today.DayNumber <= 7).Wrap();
         }
 
@@ -96,11 +112,11 @@ public sealed partial class DiscoverPage
 
     private void ReviewButton(Opportunity job)
     {
-        if (_checking == job)
+        if (_checking?.Identity == job.Identity)
         {
             Button("Cancel", StopCommand);
         }
-        else if (_review == job)
+        else if (_review?.Identity == job.Identity)
         {
             Button("Hide advert", HideCommand);
         }
@@ -122,6 +138,13 @@ public sealed partial class DiscoverPage
                 {
                     MenuItem(_comparing == job ? "Hide comparison" : "Compare CVs", CompareCommand(job));
                     MenuItem("Find similar", SimilarCommand(job));
+                    if (Saved)
+                    {
+                        MenuSeparator();
+                        MenuItem("Check history", CheckDetailsCommand(job));
+                        MenuItem("Manage sources", ManageCommand(job));
+                        MenuItem(job.Archived ? "Restore" : "Archive", ArchiveCommand(job));
+                    }
                     if (!kept)
                     {
                         MenuSeparator();

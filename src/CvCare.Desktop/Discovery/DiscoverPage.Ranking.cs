@@ -47,7 +47,7 @@ public sealed partial class DiscoverPage
             _profileTerms = JobComparison.ProfileTerms(FactBook.From(_compared));
         }
         _rows.Clear();
-        var words = RankingTerms();
+        _rankTerms = RankingTerms();
         HashSet<string> saved = [.. prefs.SavedJobs.Select(job => job.Identity)];
         HashSet<string> dismissed = [.. prefs.DismissedJobs];
         List<JobComparison> matches = [];
@@ -56,7 +56,12 @@ public sealed partial class DiscoverPage
             if (job is { Usable: true } && !dismissed.Contains(job.Identity))
             {
                 var signals = _read.GetValueOrDefault(job.Identity) ?? JobSignals.Read(job);
-                matches.Add(JobComparison.Assess(job, signals, words, Data.Deprioritised));
+                var kept = Kept.Find(job);
+                if (kept is not null)
+                {
+                    signals = signals with { Deadline = AdvertCheck.WarnOn(kept) };
+                }
+                matches.Add(JobComparison.Assess(job, signals, _rankTerms, Data.Deprioritised));
             }
         }
 
@@ -68,32 +73,7 @@ public sealed partial class DiscoverPage
         RefreshGaps();
     }
 
-    private void RecordReview(Opportunity job)
-    {
-        if (_text.Length > 0)
-        {
-            if (_read.Count >= 100 && !_read.ContainsKey(job.Identity))
-            {
-                _read.Remove(_read.Keys.First());
-            }
-
-            _read[job.Identity] = JobSignals.Read(job, _text);
-            if (workspace.Preferences.SavedJobs.FirstOrDefault(j => j.Identity == job.Identity) is { } kept)
-            {
-                Opportunity updated = WithDeadline(kept);
-                if (updated != kept)
-                {
-                    if (Saved)
-                    {
-                        _review = updated;
-                    }
-
-                    Change(p => p with { SavedJobs = [.. p.SavedJobs.Select(j => j == kept ? updated : j)] });
-                }
-            }
-            _listed = null;
-        }
-    }
+    private HashSet<string> _rankTerms = [];
 
     private void RefreshGaps()
     {
