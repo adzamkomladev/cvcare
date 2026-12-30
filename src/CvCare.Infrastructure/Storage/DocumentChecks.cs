@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CvCare.Application.Discovery;
 using CvCare.Application.Ports;
 using CvCare.Domain.Applications;
 using CvCare.Domain.Common;
@@ -34,12 +35,28 @@ internal static class DocumentChecks
             && p.DefaultOrder.All(name => name is not null) && p.DefaultSidebar.All(name => name is not null)
             && p.Templates.All(t => t is not null && Layout(t))
             && p.Templates.DistinctBy(t => t.Name, StringComparer.OrdinalIgnoreCase).Count() == p.Templates.Count
-            && p.Discovery.Valid && p.SavedJobs.All(job => job is { Usable: true })
-            && p.SavedJobs.DistinctBy(job => job.Identity).Count() == p.SavedJobs.Count
+            && p.Discovery.Valid && Shortlist.Valid(p.SavedJobs) && Fits(p)
             && p.DismissedJobs.Count <= 500 && p.DismissedJobs.All(id => id is { Length: > 0 and <= 8192 })
             && Draft(p.General),
         _ => false,
     };
+
+    public static bool Fits(Preferences preferences)
+    {
+        int remaining = 4 * 1024 * 1024;
+        foreach (var job in preferences.SavedJobs)
+        {
+            if (job?.Check is { } check)
+            {
+                remaining -= JsonSerializer.SerializeToUtf8Bytes(check, StorageJson.Default.AdvertCheck).Length;
+                if (remaining < 0)
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
 
     public static bool Fits(PracticeSheet sheet) => sheet.Valid
         && JsonSerializer.SerializeToUtf8Bytes(sheet, StorageJson.Default.PracticeSheet).Length <= PracticeSheet.MaximumBytes;

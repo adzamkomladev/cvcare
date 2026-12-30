@@ -52,7 +52,7 @@ public sealed record JobComparison(Opportunity Job, JobSignals Signals, string[]
     }
 
     public static IEnumerable<(string Term, int Count)> Gaps(IEnumerable<JobComparison> jobs) =>
-        jobs.DistinctBy(j => j.Job.Identity).SelectMany(j => j.Missing.Distinct(StringComparer.OrdinalIgnoreCase))
+        jobs.DistinctBy(j => j.Job.Group?.ToString() ?? j.Job.Identity).SelectMany(j => j.Missing.Distinct(StringComparer.OrdinalIgnoreCase))
             .GroupBy(t => t, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() >= 2)
             .Select(g => (Term: g.Key, Count: g.Count())).OrderByDescending(g => g.Count)
             .ThenBy(g => g.Term, StringComparer.OrdinalIgnoreCase).Take(10);

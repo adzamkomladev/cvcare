@@ -27,7 +27,7 @@ public sealed record AdvertCheck(DateTimeOffset Attempted, CheckState State, Job
         && Previous is not { Valid: false } && (Latest is not null || Previous is null && State >= CheckState.Unverified)
         && (!Pending || Latest?.Deadline is not null);
 
-    public bool NeedsReview => State >= CheckState.Closed || Pending || Latest?.Deadline is null
+    public bool NeedsReview => State >= CheckState.Closed || Pending || Latest?.Deadline is null && Previous?.Deadline is not null && !Acknowledged
         || Previous is not null && !Acknowledged;
     public bool Acknowledged { get; init; }
 

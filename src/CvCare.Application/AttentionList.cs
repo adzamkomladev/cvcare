@@ -32,12 +32,19 @@ public sealed record AttentionList(IReadOnlyList<AttentionItem> Items, int Draft
             }
         }
 
-        foreach (var job in saved)
+        foreach (var group in saved.Where(j => !j.Archived).GroupBy(j => j.Group?.ToString() ?? j.Identity))
         {
-            if (job.Deadline is { } closes && closes.DayNumber - today.DayNumber is >= 0 and <= 7
-                && !submitted.Contains(job.Identity))
+            if (group.Any(j => submitted.Contains(j.Identity)))
             {
-                items.Add(new(closes, null, job));
+                continue;
+            }
+
+            var due = group.Select(j => (Job: j, Date: AdvertCheck.WarnOn(j)))
+                .Where(pair => pair.Date?.DayNumber - today.DayNumber is >= 0 and <= 7)
+                .OrderBy(pair => pair.Date).FirstOrDefault();
+            if (due.Date is { } closes)
+            {
+                items.Add(new(closes, null, due.Job));
             }
         }
 
