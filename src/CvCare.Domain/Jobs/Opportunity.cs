@@ -8,6 +8,11 @@ public sealed record AdvertDeadline(DateOnly? Closes, DateOnly ReadOn);
 /// <summary>A cited search result. Its excerpt isn't a job description or evidence about the candidate.</summary>
 public sealed record Opportunity(string Title, string Url, string Excerpt)
 {
+    public AdvertCheck? Check { get; init; }
+    public bool Archived { get; init; }
+    public Guid? Group { get; init; }
+    public bool Preferred { get; init; }
+    public IReadOnlyList<string> Separate { get; init; } = [];
     public AdvertDeadline? ReviewedDate { get; init; }
     public DateOnly? Deadline => ReviewedDate is { } review ? review.Closes : JobSignals.ClosingDate(Excerpt);
     public string DateSource => ReviewedDate is not null ? "Advert" : IsSummary ? "AI summary · verify date" : "Excerpt";
@@ -34,7 +39,9 @@ public sealed record Opportunity(string Title, string Url, string Excerpt)
         return new UriBuilder(uri) { Query = query, Fragment = "" }.Uri.AbsoluteUri;
     }
 
-    public bool Usable => Origin is not { Valid: false } && Title is { Length: > 0 and <= 240 } && Excerpt is { Length: > 0 and <= 600 }
+    public bool Usable => Check is not { Valid: false } && Group != Guid.Empty && (!Preferred || Group.HasValue)
+        && Separate is not null && Separate.All(id => id is { Length: > 0 and <= 8192 })
+        && Origin is not { Valid: false } && Title is { Length: > 0 and <= 240 } && Excerpt is { Length: > 0 and <= 600 }
         && Link(Url) is not null && !Title.Any(char.IsControl) && !Excerpt.Any(char.IsControl);
 }
 

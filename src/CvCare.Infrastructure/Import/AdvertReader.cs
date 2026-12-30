@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using CvCare.Application.Ports;
+using CvCare.Domain.Jobs;
 
 namespace CvCare.Infrastructure.Import;
 
@@ -43,8 +44,23 @@ public sealed partial class AdvertReader : IAdvertReader
         try
         {
             using HttpResponseMessage response = await client.GetAsync(url, cancellation);
+            if (!response.IsSuccessStatusCode)
+            {
+                return new ReadFailure("Couldn't read this link. Paste the advert from your browser.")
+                {
+                    Reason = (int)response.StatusCode switch
+                    {
+                        >= 300 and < 400 => CheckState.Redirected,
+                        401 or 403 or 429 => CheckState.Blocked,
+                        404 or 410 => CheckState.Missing,
+                        408 or 504 => CheckState.TimedOut,
+                        _ => CheckState.Unverified,
+                    },
+                };
+            }
+
             string? type = response.Content.Headers.ContentType?.MediaType;
-            if (response.IsSuccessStatusCode && type is "text/html" or "text/plain")
+            if (type is "text/html" or "text/plain")
             {
                 string raw = await response.Content.ReadAsStringAsync(cancellation);
                 string text = type == "text/html" ? Extract(raw) : raw.Trim();
@@ -58,7 +74,10 @@ public sealed partial class AdvertReader : IAdvertReader
             problem is HttpRequestException or IOException or OperationCanceledException
                 or RegexMatchTimeoutException or InvalidOperationException)
         {
-            // No remote content or address belongs in the failure message.
+            if (problem is OperationCanceledException)
+            {
+                return new ReadFailure("The site timed out.") { Reason = CheckState.TimedOut };
+            }
         }
 
         return new ReadFailure("Couldn't read this link. Paste the advert from your browser.");

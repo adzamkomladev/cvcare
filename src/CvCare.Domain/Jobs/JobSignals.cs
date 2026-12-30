@@ -31,6 +31,8 @@ public sealed partial record JobSignals(string[] TermsFound, string[] PossibleSk
 
     private static bool Relevant(string term) => (term.Length is > 1 and <= 48 || term == "C") && !Noise.Contains(term);
 
+    public static string DeadlineQuote(string text) => DeadlinePattern().Match(text).Value;
+
     public static DateOnly? ClosingDate(string text)
     {
         DateOnly? found = null;
