@@ -115,6 +115,9 @@ public sealed class ScheduledDiscoveryTests
         DataFolder encrypted = new(folder.Data.Path, new DocumentCipher(new FakeKeys(Convert.ToBase64String(new byte[32]))));
         var data = await new PreferencesStore(encrypted).LoadAsync(Token);
         Assert.True(Assert.Single(data.Discovery.Plans).Paused);
+        await encrypted.Documents.EncryptAsync(Token);
+        var reopened = await new PreferencesStore(encrypted).LoadAsync(Token);
+        Assert.True(Assert.Single(reopened.Discovery.Plans).Paused);
     }
 
     private sealed class Clock : TimeProvider
