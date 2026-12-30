@@ -10,7 +10,7 @@ public sealed partial class DiscoverPage
 {
     private static readonly SelectOption[] Orders =
     [
-        new("Recommended"), new("Best profile match"), new("Closing soon"), new("Original order"),
+        new("Recommended"), new("Most shared terms"), new("Closing soon"), new("Original order"),
     ];
 
     private readonly SelectState _order = new();
@@ -19,6 +19,8 @@ public sealed partial class DiscoverPage
     private Preferences? _listed;
     private IReadOnlyList<Opportunity>? _jobs;
     private CareerProfile? _compared;
+    private HashSet<string> _profileTerms = [];
+    private IReadOnlyList<ApplicationSummary>? _rankedApplications;
     private DateOnly _today;
     private bool _insights;
     private bool _reviewedOnly;
@@ -28,7 +30,7 @@ public sealed partial class DiscoverPage
     private void RefreshRows(Preferences prefs, IReadOnlyList<Opportunity> jobs)
     {
         var today = DateOnly.FromDateTime(_session.Now.LocalDateTime);
-        if (_today == today && ReferenceEquals(_compared, workspace.Profile)
+        if (_rankedApplications == workspace.Applications && _today == today && ReferenceEquals(_compared, workspace.Profile)
             && ReferenceEquals(_listed, prefs) && ReferenceEquals(_jobs, jobs))
         {
             return;
@@ -37,9 +39,14 @@ public sealed partial class DiscoverPage
         _today = today;
         _listed = prefs;
         _jobs = jobs;
-        _compared = workspace.Profile;
+        _rankedApplications = workspace.Applications;
+        if (!ReferenceEquals(_compared, workspace.Profile))
+        {
+            _compared = workspace.Profile;
+            _profileTerms = JobComparison.ProfileTerms(FactBook.From(_compared));
+        }
         _rows.Clear();
-        var words = JobComparison.ProfileTerms(FactBook.From(_compared));
+        var words = RankingTerms();
         HashSet<string> saved = [.. prefs.SavedJobs.Select(job => job.Identity)];
         HashSet<string> dismissed = [.. prefs.DismissedJobs];
         List<JobComparison> matches = [];
@@ -90,11 +97,13 @@ public sealed partial class DiscoverPage
 
         using (Row().Gap(8).WrapItems().ItemsCenter())
         {
+            RankPicker();
             Text("Sort by").Small().Bold();
             Select(_order, Orders, SortJobsCommand, label: "Sort jobs").Width(190).MinHeight(36);
             Button(_insights ? "Hide insights" : "Skills & preferences", InsightsCommand, ButtonKind.Ghost);
         }
 
+        RankNote();
         if (!_insights)
         {
             return;
@@ -102,7 +111,7 @@ public sealed partial class DiscoverPage
 
         using (Sheet("insights", 10))
         {
-            Heading("Skills to check", "Terms missing from your profile that appear in at least two listings. Check each advert before drawing conclusions.");
+            Heading("Skills to check", "Terms absent from the selected source that appear in at least two listings. Check each advert before drawing conclusions.");
             Checkbox("Only adverts reviewed this session", _reviewedOnly, ReviewedOnlyCommand);
             Text($"{_analysed} listings in this view · each vacancy counts once").Small().Muted().Wrap();
             if (_gaps.Length == 0)
@@ -120,7 +129,7 @@ public sealed partial class DiscoverPage
             }
 
             Rule();
-            Heading("Ranking preferences", "Recommended prioritises profile matches and deadlines within seven days. Dismiss a job to choose terms to move lower.");
+            Heading("Ranking preferences", "Recommended prioritises shared terms and deadlines within seven days. Dismiss a job to choose terms to move lower.");
             using (Row().Gap(6).WrapItems())
             {
                 foreach (string term in Data.Deprioritised)

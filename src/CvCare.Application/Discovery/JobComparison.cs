@@ -15,9 +15,11 @@ public sealed record JobComparison(Opportunity Job, JobSignals Signals, string[]
         _ => f.Text,
     }));
 
-    public string[] Compare(CvDocument document) => Compare(Words(document.Header.Concat(
+    public string[] Compare(CvDocument document) => Compare(DocumentTerms(document));
+
+    public static HashSet<string> DocumentTerms(CvDocument document) => Words(document.Header.Concat(
         document.Sections.Where(s => s.Visible).SelectMany(s => s.Items).Where(i => i.Visible).SelectMany(i => i.Lines))
-        .Where(p => p.Printed && p.Kind is not (Ink.Name or Ink.Contact or Ink.Detail or Ink.Heading)).Select(p => p.Text)));
+        .Where(p => p.Printed && p.Kind is not (Ink.Name or Ink.Contact or Ink.Detail or Ink.Heading)).Select(p => p.Text));
 
     private string[] Compare(HashSet<string> words) => [.. Signals.TermsFound.Where(words.Contains)];
 

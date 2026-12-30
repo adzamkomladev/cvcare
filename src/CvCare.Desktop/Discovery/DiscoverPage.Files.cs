@@ -16,9 +16,9 @@ public sealed partial class DiscoverPage
     [Command]
     private void DropCv()
     {
-        if (!Busy && Drag.Files is [var path] && (_screen == Screen.Search || _comparing is not null))
+        if (!Busy && Drag.Files is [var path] && (_screen is Screen.Search or Screen.Results or Screen.Saved or Screen.Inbox))
         {
-            ReadCv(path, compare: _screen != Screen.Search);
+            ReadCv(path, compare: _comparing is not null, rank: _screen != Screen.Search && _comparing is null);
         }
     }
 
@@ -32,7 +32,7 @@ public sealed partial class DiscoverPage
         }
     }
 
-    private async void ReadCv(string path, bool compare = false)
+    private async void ReadCv(string path, bool compare = false, bool rank = false)
     {
         using CancellationTokenSource work = new();
         _work = work;
@@ -46,6 +46,12 @@ public sealed partial class DiscoverPage
                 case SourceText text:
                     var profile = Prefill.Read(text.Text);
                     var terms = JobComparison.ProfileTerms(FactBook.From(profile));
+                    if (rank)
+                    {
+                        RankFile(new LocalCv(Path.GetFileName(path), terms));
+                        break;
+                    }
+
                     if (compare)
                     {
                         _files[Path.GetFileName(path)] = terms;

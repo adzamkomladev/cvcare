@@ -139,6 +139,7 @@ public sealed class AdvancedDiscoveryTests
         host.Settle();
         host.Press("Explore careers");
         host.Press("Find jobs");
+        Assert.NotEmpty(host.FindAll("In this CV · Go"));
         host.Press("Refine search");
         host.Click("Follow-up", Role.TextField);
         host.Type("Remote");
@@ -146,6 +147,39 @@ public sealed class AdvancedDiscoveryTests
         host.Press("Compare CVs for Engineer at Globex");
         Assert.NotEmpty(host.FindAll("local-cv.txt · 1 of 3 terms"));
         Assert.All(probe.Inputs, input => Assert.DoesNotContain("local-cv", input));
+        host.Press("Edit search");
+        host.Press("Save search");
+        host.Click("Search name", Role.TextField);
+        host.Type("Rust roles");
+        host.Press("Save changes");
+        host.Press("Run Rust roles");
+        Assert.NotEmpty(host.FindAll("In saved focus · Go"));
+    }
+
+    [Fact]
+    public async Task Selecting_a_saved_edition_ranks_against_it_and_switching_cvs_is_local()
+    {
+        using TemporaryFolder folder = new();
+        await new ProfileStore(folder.Data).SaveAsync(Sample.Profile, Token);
+        var app = JobApplication.Start(new("Advert"), Sample.Brief, Sample.Cv, DateTimeOffset.UtcNow)
+            with { Edition = new CvDocument([new Paragraph(Ink.Headline, "Terraform")], [], PaperStyle.Classic) };
+        await new ApplicationStore(folder.Data).SaveAsync(app, Token);
+        Search probe = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, research: probe);
+        host.Press("Discover", Role.Tab);
+        host.Press("Starting CV", Role.ComboBox);
+        host.Press("Platform engineer", Role.Option);
+        host.Press("Use saved edits", Role.Checkbox);
+        host.Press("Explore careers");
+        host.Press("Find jobs");
+        Assert.NotEmpty(host.FindAll("In this CV · Terraform"));
+        host.Press("Rank saved edits", Role.Checkbox);
+        Assert.Empty(host.FindAll("In this CV · Terraform"));
+        host.Press("Rank against", Role.ComboBox);
+        host.Press("Career profile", Role.Option);
+        Assert.Empty(host.FindAll("Rank saved edits"));
+        Assert.Single(probe.Inputs);
     }
 
     private sealed class Search : IWebResearch

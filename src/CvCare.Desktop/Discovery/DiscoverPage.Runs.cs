@@ -101,6 +101,7 @@ public sealed partial class DiscoverPage
                 _results = found;
                 _dismissed = null;
                 _listed = null;
+                await RankSearchAsync(spec, file);
                 Show(Screen.Results);
                 break;
             case AiFailure failure:

@@ -77,7 +77,7 @@ public sealed partial class DiscoverPage
     {
         _comparisonFor = match;
         _comparison.Clear();
-        _comparison.Add(("Career profile", match.Shared));
+        _comparison.Add(("Career profile", [.. match.Signals.TermsFound.Where(_profileTerms.Contains)]));
         if (workspace.Preferences.General is { } general)
         {
             _comparison.Add(("General CV", match.Compare(general)));

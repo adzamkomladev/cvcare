@@ -53,17 +53,14 @@ public sealed partial class DiscoverPage
                 Text(job.Excerpt).Wrap();
                 if (fit.Shared.Length > 0)
                 {
-                    Text($"In your profile · {string.Join(", ", fit.Shared.Take(6))}").TextColor(Colors.Success).Small().Wrap();
+                    Text($"{MatchLabel} · {string.Join(", ", fit.Shared.Take(6))}").TextColor(Colors.Success).Small().Wrap();
                 }
                 else
                 {
-                    Text("No shared profile terms found.").Small().Muted().Wrap();
+                    Text("No shared terms found.").Small().Muted().Wrap();
                 }
 
-                if (fit.Missing.Length > 0)
-                {
-                    Text($"Check against your profile · {string.Join(", ", fit.Missing.Take(4))}").Small().Wrap();
-                }
+                TermHints(fit);
 
                 using (Row().Gap(8).WrapItems().ItemsCenter())
                 {
