@@ -130,6 +130,30 @@ The other remote models and browser login are disabled in the sample.
    The sidebar shows the running version. **Your data** includes the storage path
    and **Copy version**, which includes the Debug or Release build type.
 
+## Discover jobs
+
+Open **Discover** and choose **Claude settings** to configure an Anthropic API key
+and a model with [web search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool).
+Discover uses Claude even when your default tailoring provider is offline.
+A custom Claude gateway must support the Messages API and web search.
+
+1. Choose your profile, general CV or a saved application. CV Care suggests a career focus
+   from the headline, skills and, for checked CVs and profiles, role titles. Without a saved
+   general draft it uses your profile. Review both fields and remove anything private.
+2. Select **Find jobs**. Only these two fields supply candidate data for research.
+   The provider can use search terms on the web. Each request allows up to three web searches
+   plus model usage. The price shown estimates the search fee alone at standard Anthropic rates.
+   Cancelling stops the request locally. Charges may already have accrued.
+3. Inspect the cited excerpts and links. The comparison highlights words shared with
+   current profile evidence and possible gaps. A mention alone cannot establish proficiency.
+   Search coverage is incomplete and vacancies may have closed.
+4. **Review advert** contacts the listed site from your device. Check the retrieved text before
+   opening it in **Tailor a CV**. If retrieval fails, open the original source and paste the
+   advert. Existing job details are preserved. Tailoring and applying remain separate decisions.
+
+Nothing searches on a timer or when the app closes. Saved excerpts and the last 500 dismissed
+links live in encrypted preferences and travel with backups. Other results last for the session.
+
 ## Use your own profile
 
 ```

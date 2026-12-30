@@ -68,6 +68,14 @@ Writes use an adjacent temporary file and atomic replacement. See [decision 7](d
 
 **Rules are enforced, not remembered.** File length, layering, modern C#, AOT safety and schema shape each fail the build or a test. `AGENTS.md` and `.claude/rules/` hold only what a machine can't check.
 
+## Manual discovery
+
+Discover uses a separate `IWebResearch` port. Claude receives an editable search and career focus.
+The adapter joins citation URLs to web tool sources and ignores free-form model prose.
+Only an explicit review fetches an advert through the guarded reader. Local term comparisons
+are suggestions. A reviewed advert enters the regular tailoring form and has no authority to add facts.
+Saved excerpts and dismissed identities are preferences. No worker runs outside the desktop app.
+
 ## Threads
 
 The window and `Workspace` belong to the app's thread. Up to three CVs are tailored side by side, each a pipeline of its own that works on up to four roles at once. They touch nothing shared: each role writes its own slot of an array. Progress comes back through `Post`.

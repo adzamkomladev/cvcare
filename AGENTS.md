@@ -25,6 +25,7 @@ to DesktopHost via `--headless -c`. Build after edits. Keep navigation and asser
 ```
 dotnet run eng/drive.cs -- 'tree depth=3; dump; help click'
 dotnet run eng/drive.cs -- 'click Applications tab; check; shot applications.png'
+dotnet run eng/drive.cs -- 'click Discover tab; click "Job search"; type "Backend in Leeds"; click "Find jobs"; wait 1; click "Review Platform engineer at Globex"; check; shot review.png'
 dotnet run eng/drive.cs -- 'size 820 680; click Settings tab; sweep; shot settings.png'
 ```
 
