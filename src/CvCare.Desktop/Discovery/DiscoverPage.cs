@@ -161,9 +161,18 @@ public sealed partial class DiscoverPage(
         }
     }
 
+    private IReadOnlyList<Opportunity>? _spotlight;
+
+    internal void ShowSaved(Opportunity job)
+    {
+        Show(Screen.Saved);
+        _spotlight = [job];
+    }
+
     [Command]
     private void Show(Screen screen)
     {
+        _spotlight = null;
         _screen = screen;
         _visible = 10;
         _comparing = null;

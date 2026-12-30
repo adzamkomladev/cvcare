@@ -3,9 +3,14 @@ using CvCare.Domain.Grounding;
 
 namespace CvCare.Domain.Jobs;
 
+public sealed record AdvertDeadline(DateOnly? Closes, DateOnly ReadOn);
+
 /// <summary>A cited search result. Its excerpt isn't a job description or evidence about the candidate.</summary>
 public sealed record Opportunity(string Title, string Url, string Excerpt)
 {
+    public AdvertDeadline? ReviewedDate { get; init; }
+    public DateOnly? Deadline => ReviewedDate is { } review ? review.Closes : JobSignals.ClosingDate(Excerpt);
+    public string DateSource => ReviewedDate is not null ? "Advert" : IsSummary ? "AI summary · verify date" : "Excerpt";
     public SearchOrigin? Origin { get; init; }
     public bool IsSummary { get; init; }
 

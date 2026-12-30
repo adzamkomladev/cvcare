@@ -1,5 +1,7 @@
 using CvCare.Application.Export;
+using CvCare.Application.Ports;
 using CvCare.Domain.Applications;
+using CvCare.Domain.Jobs;
 using CvCare.Infrastructure.Storage;
 using CvCare.Tests.Support;
 
@@ -7,6 +9,23 @@ namespace CvCare.Tests.Desktop;
 
 public sealed class ProgressTests
 {
+    [Fact]
+    public async Task A_saved_deadline_is_reachable_even_before_the_first_application()
+    {
+        using TemporaryFolder folder = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        Opportunity vacancy = new("Engineer", "https://jobs.example.org/one", "Go")
+            { ReviewedDate = new(DateOnly.FromDateTime(DateTime.Now).AddDays(1), DateOnly.FromDateTime(DateTime.Now)) };
+        await new PreferencesStore(folder.Data).SaveAsync(new Preferences { SavedJobs = [vacancy] },
+            TestContext.Current.CancellationToken);
+        using HeadlessHost host = folder.Open(fonts);
+        host.Press("Applications", Role.Tab);
+        host.Press("Review saved Engineer");
+        Assert.NotEmpty(host.FindAll("Review Engineer"));
+        host.Press("Show all saved jobs");
+        Assert.NotEmpty(host.FindAll("Unsave Engineer"));
+    }
+
     [Fact]
     public async Task Confirming_edited_text_and_rescheduling_or_completing_a_reminder_survive_restart()
     {
@@ -44,8 +63,7 @@ public sealed class ProgressTests
         Assert.Equal(DateOnly.FromDateTime(DateTime.Now).AddDays(7), read.Next?.On);
         using HeadlessHost second = folder.Open(fonts);
         second.Press("Applications", Role.Tab);
-        second.Press("Open the CV for Platform engineer");
-        second.Press("Progress", Role.Tab);
+        second.Press("View progress for Platform engineer");
         second.Press("Done");
         Assert.Null(Assert.Single((await store.ListAsync(token)).Applications).Next);
     }

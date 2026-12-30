@@ -61,7 +61,9 @@ public sealed partial class ApplicationsPage
     }
 
     [Command]
-    private async void Open(string id)
+    private void Open(string id) => OpenAt(id, progress: false);
+
+    private async void OpenAt(string id, bool progress)
     {
         JobApplicationId key = JobApplicationId.From(id);
         _showSent = _removingRecord = false;
@@ -84,6 +86,10 @@ public sealed partial class ApplicationsPage
             _review.Tracking = Tracking;
             (_review.Revise, _review.Advert, _review.Details) = (Revise, _advert, Details);
             _review.Show(application.Cv, application.Layout ?? TemplateCatalog.Default(workspace.Preferences));
+            if (progress)
+            {
+                _review.ShowProgress();
+            }
         }
     }
 

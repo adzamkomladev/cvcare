@@ -77,6 +77,19 @@ public sealed partial class DiscoverPage
             }
 
             _read[job.Identity] = JobSignals.Read(job, _text);
+            if (workspace.Preferences.SavedJobs.FirstOrDefault(j => j.Identity == job.Identity) is { } kept)
+            {
+                Opportunity updated = WithDeadline(kept);
+                if (updated != kept)
+                {
+                    if (Saved)
+                    {
+                        _review = updated;
+                    }
+
+                    Change(p => p with { SavedJobs = [.. p.SavedJobs.Select(j => j == kept ? updated : j)] });
+                }
+            }
             _listed = null;
         }
     }
@@ -151,7 +164,7 @@ public sealed partial class DiscoverPage
                 1 => "Closes tomorrow",
                 _ => "Closes",
             };
-            string source = match.Signals.Reviewed ? "Advert" : match.Job.IsSummary ? "AI summary · verify date" : "Excerpt";
+            string source = match.Signals.Reviewed ? "Advert" : match.Job.DateSource;
             Text($"{due} · {date:d MMM yyyy} · {source}").Small().Bold().Wrap();
         }
 

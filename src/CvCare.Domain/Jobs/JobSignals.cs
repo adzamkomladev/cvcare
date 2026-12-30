@@ -26,7 +26,7 @@ public sealed partial record JobSignals(string[] TermsFound, string[] PossibleSk
             && !text.Contains("in " + t, StringComparison.Ordinal)
             && !text.Contains("at " + t, StringComparison.Ordinal)
             && !DateTimeFormatInfo.InvariantInfo.MonthNames.Contains(t, StringComparer.OrdinalIgnoreCase)).Take(32)];
-        return new JobSignals(terms, skills, ClosingDate(text), !string.IsNullOrWhiteSpace(page));
+        return new JobSignals(terms, skills, string.IsNullOrWhiteSpace(page) ? job.Deadline : ClosingDate(text), !string.IsNullOrWhiteSpace(page));
     }
 
     private static bool Relevant(string term) => (term.Length is > 1 and <= 48 || term == "C") && !Noise.Contains(term);

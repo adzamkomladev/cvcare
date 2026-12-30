@@ -38,6 +38,7 @@ public sealed partial class ApplicationsPage
                 Banner(NoticeKind.Warning, problem).Id(problem);
             }
 
+            Attention();
             if (none)
             {
                 using (Sheet("first"))
@@ -103,6 +104,10 @@ public sealed partial class ApplicationsPage
                 {
                     Text(title).Bold().Ellipsis();
                     Text(application.Company).Small().Muted().Ellipsis();
+                    if (application.Next is { } step)
+                    {
+                        Text($"{step.Name} · {step.When(_listedOn)}").Small().Ellipsis();
+                    }
                 }
 
                 if (application.Layout is { } layout && !Below(1080))

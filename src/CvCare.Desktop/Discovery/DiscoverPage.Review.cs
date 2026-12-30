@@ -65,11 +65,16 @@ public sealed partial class DiscoverPage
         }
     }
 
+    private Opportunity WithDeadline(Opportunity job) =>
+        _read.TryGetValue(job.Identity, out var signals)
+            ? job with { ReviewedDate = new(signals.Deadline, DateOnly.FromDateTime(workspace.LocalNow.DateTime)) }
+            : job;
+
     [Command]
     private void Save(Opportunity job) => Change(p => p with
     {
         SavedJobs = p.SavedJobs.Any(j => j.Identity == job.Identity)
-            ? [.. p.SavedJobs.Where(j => j.Identity != job.Identity)] : [job, .. p.SavedJobs],
+            ? [.. p.SavedJobs.Where(j => j.Identity != job.Identity)] : [WithDeadline(job), .. p.SavedJobs],
     });
 
     [Command]

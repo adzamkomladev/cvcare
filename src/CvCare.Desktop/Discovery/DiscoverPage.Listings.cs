@@ -38,9 +38,16 @@ public sealed partial class DiscoverPage
             Feedback();
         }
 
+        if (Saved && _spotlight is not null)
+        {
+            _spotlight = prefs.SavedJobs.FirstOrDefault(j => j.Identity == _spotlight[0].Identity) is { } target
+                ? _spotlight[0] == target ? _spotlight : [target] : null;
+            Button("Show all saved jobs", ShowCommand(Screen.Saved), ButtonKind.Link).AlignSelf(Align.Start);
+        }
+
         var jobs = _screen switch
         {
-            Screen.Saved => prefs.SavedJobs,
+            Screen.Saved => _spotlight ?? prefs.SavedJobs,
             Screen.Inbox => Data.Inbox,
             _ => _results!.Jobs,
         };

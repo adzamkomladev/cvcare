@@ -44,7 +44,7 @@ public sealed partial class CvCareApp : App, IDisposable
         workspace.ApplicationDeleted += _tailor.Forget;
         _templates = new TemplatesPage(workspace, services.Paper, _toasts, UseTemplate, OpenDesigner);
         _applications = new ApplicationsPage(workspace, _toasts, Edit, Open, _tailor.Resume,
-            _tailor.NewApplication, services.Paper);
+            _tailor.NewApplication, services.Paper, _discover.ShowSaved);
         _settings = new SettingsPage(workspace, services, _toasts, Wear, _tailor.Connected);
     }
 
