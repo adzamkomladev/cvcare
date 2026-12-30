@@ -26,9 +26,13 @@ to DesktopHost via `--headless -c`. Build after edits. Keep navigation and asser
 dotnet run eng/drive.cs -- 'tree depth=3; dump; help click'
 dotnet run eng/drive.cs -- 'click Applications tab; check; shot applications.png'
 dotnet run eng/drive.cs -- 'click Discover tab; click "Job search"; type "Backend in Leeds"; click "Find jobs"; wait 1; click "Review Platform engineer at Globex"; check; shot review.png'
+dotnet run eng/drive.cs -- 'click Discover tab; click "Job search"; type "Go in Leeds"; click "Save search"; click "Search name" textfield; type "Leeds"; click Frequency combobox; click "Every 4 hours" option; click "Save and enable"; wait 2; sweep; shot plans.png'
 dotnet run eng/drive.cs -- 'size 820 680; click Settings tab; sweep; shot settings.png'
+dotnet test --no-build --filter-class "*DiscoveryTests" --filter-class "*ResponsesResearchTests"
 ```
 
+- The driver offers a local Claude stand-in only. Exercise ChatGPT sign-in, OpenAI API billing,
+  CV selection and scheduled searches with the fake providers in the filtered tests above.
 - Use PowerShell 7 single quotes around a script and double quotes around multiword labels.
   Use `find "label"`, `actions "label"` and `tree "label" depth=2` to locate targets, roles and source lines.
   Click a field then `type "sample text"`. See `help all` for assertions, waits and keyboard input.

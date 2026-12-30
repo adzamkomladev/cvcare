@@ -1,4 +1,5 @@
 using CvCare.Application.Ai;
+using CvCare.Application.Discovery;
 using CvCare.Domain.Jobs;
 using CvCare.Domain.Tailoring;
 
@@ -25,6 +26,7 @@ public sealed record Preferences
     public IReadOnlyList<string> DefaultOrder { get; init; } = [];
     public IReadOnlyList<string> DefaultSidebar { get; init; } = Template.StandardSidebar;
     public CvDocument? General { get; init; }
+    public DiscoveryState Discovery { get; init; } = new();
     public IReadOnlyList<Opportunity> SavedJobs { get; init; } = [];
     public IReadOnlyList<string> DismissedJobs { get; init; } = [];
 

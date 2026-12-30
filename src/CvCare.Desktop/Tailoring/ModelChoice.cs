@@ -2,24 +2,12 @@ using CvCare.Application;
 using CvCare.Application.Ai;
 using CvCare.Application.Tailoring;
 using CvCare.Desktop.Components;
-using CvCare.Desktop.Look;
 
 namespace CvCare.Desktop.Tailoring;
 
 /// <summary>Who words a CV and how: the provider, its model, the effort and the length. Each CV keeps its own.</summary>
 internal sealed partial class ModelChoice(Workspace workspace, Action<Provider> configure, Uri? claudeGateway) : View
 {
-    private static readonly SelectOption[] Providers =
-    [
-        new("Offline", "Local matching", Symbols.Monitor),
-        new("Claude", "Anthropic", Symbols.Sparkle),
-        new("OpenAI (API key)", "OpenAI API billing", Symbols.Key),
-        new("Gemini", "Google", Symbols.Cloud),
-        new("Ollama", "Local server", Symbols.Monitor),
-        new("Compatible", "Custom endpoint", Symbols.Sliders),
-        new("ChatGPT", "Browser sign-in", Symbols.Chat),
-    ];
-
     private readonly SelectState _provider = new();
     private readonly TextEditor _model = new();
     private readonly Dictionary<Provider, Connection> _choices = [];
@@ -66,7 +54,7 @@ internal sealed partial class ModelChoice(Workspace workspace, Action<Provider> 
                 Button("Set up", ConfigureCommand, ButtonKind.Link).Tooltip("Open provider settings");
             }
 
-            Select(_provider, Providers, PickCommand, label: "AI provider").MinHeight(38).FillWidth();
+            Select(_provider, ProviderChoices.Options, PickCommand, label: "AI provider").MinHeight(38).FillWidth();
             if (Offline)
             {
                 Text("Ranks your own words. Choose an AI provider to have them reworded for the job.").Small().Muted().Wrap();

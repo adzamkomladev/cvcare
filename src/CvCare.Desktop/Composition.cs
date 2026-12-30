@@ -1,7 +1,6 @@
 using CvCare.Application;
 using CvCare.Application.Ports;
 using CvCare.Desktop.Look;
-using CvCare.Infrastructure.Anthropic;
 using CvCare.Infrastructure.Chat;
 using CvCare.Infrastructure.Import;
 using CvCare.Infrastructure.Paper;
@@ -34,10 +33,7 @@ internal static class Composition
         Providers providers = new(http, demo);
         return new CvCareApp(workspace, new DesktopServices(providers, new Paper(), new ResumeReader(),
             demo ? new SampleAdverts() : new AdvertReader(), new PictureReader(), folder.Path, demo ? null : folder.Documents,
-            demo ? null : new GitHubUpdates(BuildInfo.Version))
-        {
-            Research = new ClaudeResearch(http, providers, AnthropicOptions.FromEnvironment()),
-        });
+            demo ? null : new GitHubUpdates(BuildInfo.Version)));
     }
 
     private sealed class SampleAdverts : IAdvertReader

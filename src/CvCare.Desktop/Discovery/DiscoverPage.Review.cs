@@ -15,6 +15,11 @@ public sealed partial class DiscoverPage
             return "Page unavailable";
         }
 
+        if (job.IsSummary)
+        {
+            return "Source retrieved · compare with AI summary";
+        }
+
         string page = string.Join(' ', _text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         return page.Contains(job.Excerpt, StringComparison.OrdinalIgnoreCase)
             ? "Excerpt confirmed · check availability" : "Page retrieved · excerpt unconfirmed";

@@ -6,25 +6,26 @@ namespace CvCare.Domain.Jobs;
 /// <summary>A cited search result. Its excerpt isn't a job description or evidence about the candidate.</summary>
 public sealed record Opportunity(string Title, string Url, string Excerpt)
 {
+    public bool IsSummary { get; init; }
+
     public static Uri? Link(string address) =>
         address is { Length: > 0 and <= 2048 } && !address.Any(char.IsControl)
         && Uri.TryCreate(address, UriKind.Absolute, out Uri? uri)
         && uri is { Scheme: "https", IsDefaultPort: true, IsLoopback: false, UserInfo.Length: 0, HostNameType: UriHostNameType.Dns }
         && uri.Host.Contains('.') ? uri : null;
 
-    public string Identity
-    {
-        get
-        {
-            if (Link(Url) is not { } uri)
-            {
-                return "";
-            }
+    public string Identity => IdentityFor(Url);
 
-            string query = string.Join('&', uri.Query.TrimStart('?').Split('&').Where(part =>
-                !part.StartsWith("utm_", StringComparison.OrdinalIgnoreCase)));
-            return new UriBuilder(uri) { Query = query, Fragment = "" }.Uri.AbsoluteUri;
+    public static string IdentityFor(string url)
+    {
+        if (Link(url) is not { } uri)
+        {
+            return "";
         }
+
+        string query = string.Join('&', uri.Query.TrimStart('?').Split('&').Where(part =>
+            !part.StartsWith("utm_", StringComparison.OrdinalIgnoreCase)));
+        return new UriBuilder(uri) { Query = query, Fragment = "" }.Uri.AbsoluteUri;
     }
 
     public bool Usable => Title is { Length: > 0 and <= 240 } && Excerpt is { Length: > 0 and <= 600 }

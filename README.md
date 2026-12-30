@@ -132,27 +132,58 @@ The other remote models and browser login are disabled in the sample.
 
 ## Discover jobs
 
-Open **Discover** and choose **Claude settings** to configure an Anthropic API key
-and a model with [web search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool).
-Discover uses Claude even when your default tailoring provider is offline.
-A custom Claude gateway must support the Messages API and web search.
+Choose **Discover → AI provider**. CV Care uses the same provider settings as **Tailor a CV**.
+Selecting a provider here leaves your default alone. Only providers with a web search adapter
+appear in Discover.
 
-1. Choose your profile, general CV or a saved application. CV Care suggests a career focus
-   from the headline, skills and, for checked CVs and profiles, role titles. Without a saved
-   general draft it uses your profile. Review both fields and remove anything private.
-2. Select **Find jobs**. Only these two fields supply candidate data for research.
-   The provider can use search terms on the web. Each request allows up to three web searches
-   plus model usage. The price shown estimates the search fee alone at standard Anthropic rates.
-   Cancelling stops the request locally. Charges may already have accrued.
-3. Inspect the cited excerpts and links. The comparison highlights words shared with
-   current profile evidence and possible gaps. A mention alone cannot establish proficiency.
-   Search coverage is incomplete and vacancies may have closed.
-4. **Review advert** contacts the listed site from your device. Check the retrieved text before
-   opening it in **Tailor a CV**. If retrieval fails, open the original source and paste the
-   advert. Existing job details are preserved. Tailoring and applying remain separate decisions.
+- **ChatGPT** uses your existing sign-in. Under **Provider settings → OpenAI → ChatGPT account**,
+  continue in your browser, allow plan usage, choose a listed model and apply settings.
+  You don't need an API key. [Account eligibility and tool support](https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery)
+  vary. A rejected search shows an error and never switches to API billing.
+- **OpenAI (API key)** and **Claude** use their respective keys and charge for searches and
+  model usage. Choose a model that supports web search. A custom Claude gateway must support
+  the Messages API and web search. Check your provider's current rates.
 
-Nothing searches on a timer or when the app closes. Saved excerpts and the last 500 dismissed
-links live in encrypted preferences and travel with backups. Other results last for the session.
+### Find jobs now
+
+1. Choose your career profile, a saved general CV or a tailored CV from Applications.
+   **Use saved edits** switches from the checked version to your saved edits when available.
+   You can also **Choose file** or drop a PDF, DOCX, TXT or Markdown CV. CV Care reads it
+   locally and leaves your profile unchanged.
+2. Describe the job and review **Career focus**. CV Care suggests relevant roles and skills.
+   Remove anything private. Only these two fields supply candidate information to the provider.
+   The provider may send terms to a web search engine. The CV file itself stays on your device.
+3. Select **Find jobs**. Each request asks for up to eight vacancies and at most three searches.
+   ChatGPT uses the plan's tool limits. Paid API requests also set a three-call limit.
+   Cancelling stops the request locally. Usage may already count.
+4. Check the links, especially for AI summaries. Vacancies may have closed. The comparison
+   highlights terms shared with your current profile. It cannot establish proficiency.
+5. **Review advert** contacts the listed site from your device. Check the text before opening
+   it in **Tailor a CV**. If retrieval fails, open the source and paste the advert.
+   CV Care never applies for you.
+
+### Save a search
+
+**Save search** stores the name, both fields as reviewed, CV selection, provider and model.
+Future CV edits do not change the saved text. Use **Edit** to update it.
+
+The default is **Manual only**. To opt in, choose **When CV Care opens**, an interval such as
+**Every 4 hours**, or **Daily**, set an automatic run limit and select **Save and enable**.
+A due search may run immediately. Schedules work on any tab while CV Care is open. Closing
+the app cancels the request. No service runs after exit. A missed interval leads to at most
+one run per search when you return.
+
+- **Saved searches** lets you run, pause, edit or delete up to 25 searches. Each daily limit
+  counts automatic attempts for that search and resets at midnight UTC. Manual runs are extra.
+  A successful manual run resets the interval. The limit controls attempts, not spending.
+- **Inbox** keeps up to 100 new matches from saved searches. Discover filters out saved jobs,
+  the last 500 dismissed links and recent duplicates. Save a job to keep it.
+- **History** lists the last 50 completed or failed attempts with usage when available.
+  Signing out of ChatGPT pauses its schedules. If access expires or credit runs out, resume the
+  paused searches after resolving it.
+
+These details live in encrypted preferences and travel with backups. Restored schedules
+start paused. The sample workspace uses a local Claude stand-in.
 
 ## Use your own profile
 

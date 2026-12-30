@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using CvCare.Application.Ai;
-using CvCare.Application.Discovery;
 using CvCare.Application.Ports;
 using CvCare.Domain.Evidence;
 using CvCare.Domain.Jobs;
@@ -18,44 +16,32 @@ public sealed partial class DiscoverPage
     private Opportunity? _checking;
     private Opportunity? _review;
     private string _text = "";
+    private int _visible = 10;
+    private Preferences? _listed;
+    private IReadOnlyList<Opportunity>? _jobs;
+    private readonly List<(Opportunity Job, string Host, bool Kept)> _rows = [];
 
     [Command]
-    private async void Search()
+    private void ShowMore() => _visible += 10;
+
+    private void RefreshRows(Preferences prefs, IReadOnlyList<Opportunity> jobs)
     {
-        if (Busy || services.Research is not { } research)
+        if (ReferenceEquals(_listed, prefs) && ReferenceEquals(_jobs, jobs))
         {
             return;
         }
 
-        using CancellationTokenSource work = new();
-        _work = work;
-        _problem = null;
-        try
+        _listed = prefs;
+        _jobs = jobs;
+        _rows.Clear();
+        HashSet<string> saved = [.. prefs.SavedJobs.Select(job => job.Identity)];
+        HashSet<string> dismissed = [.. prefs.DismissedJobs];
+        foreach (var job in jobs)
         {
-            string input = $"Search: {_query.Value.Trim()}\nCareer focus: {_focus.Value.Trim()}";
-            var result = await research.SearchAsync(Claude, input, work.Token);
-            work.Token.ThrowIfCancellationRequested();
-            switch (result)
+            if (job is { Usable: true } && !dismissed.Contains(job.Identity))
             {
-                case Findings found:
-                    _results = found;
-                    _review = null;
-                    _dismissed = null;
-                    _matches.Clear();
-                    Results();
-                    break;
-                case AiFailure failure:
-                    _problem = failure.Message;
-                    break;
+                _rows.Add((job, Opportunity.Link(job.Url)!.IdnHost, saved.Contains(job.Identity)));
             }
-        }
-        catch (OperationCanceledException) when (work.IsCancellationRequested)
-        {
-            _problem = "Search cancelled. The provider may bill for work already done.";
-        }
-        finally
-        {
-            _work = null;
         }
     }
 
@@ -70,17 +56,17 @@ public sealed partial class DiscoverPage
         }
 
         Preferences prefs = workspace.Preferences;
-        if (!_saved && _results is { } results)
+        if (_screen == Screen.Results && _results is { } results)
         {
             Text($"{results.Jobs.Count} sources · {results.Searches} searches · {results.InputTokens} input and {results.OutputTokens} output tokens")
                 .Small().Muted().Wrap();
             if (results.Partial)
             {
-                Banner(NoticeKind.Warning, "The search stopped early. These results are incomplete.");
+                Banner(NoticeKind.Warning, "Some sources were unavailable or could not be verified. Results may be incomplete.");
             }
         }
 
-        if (!_saved && _dismissed is not null)
+        if (!Saved && _dismissed is not null)
         {
             using (Row().Gap(8).ItemsCenter())
             {
@@ -89,16 +75,15 @@ public sealed partial class DiscoverPage
             }
         }
 
-        int count = 0;
-        foreach (Opportunity job in _saved ? prefs.SavedJobs : _results!.Jobs)
+        var jobs = _screen switch
         {
-            if (job is not { Usable: true } || prefs.DismissedJobs.Contains(job.Identity))
-            {
-                continue;
-            }
-
-            count++;
-            bool kept = prefs.SavedJobs.Any(j => j.Identity == job.Identity);
+            Screen.Saved => prefs.SavedJobs,
+            Screen.Inbox => Data.Inbox,
+            _ => _results!.Jobs,
+        };
+        RefreshRows(prefs, jobs);
+        foreach (var (job, host, kept) in _rows.Take(_visible))
+        {
             using (Sheet(job.Url, 10))
             {
                 Heading(job.Title);
@@ -124,9 +109,10 @@ public sealed partial class DiscoverPage
 
                 using (Row().Gap(8).WrapItems().ItemsCenter())
                 {
-                    Button($"Open {Opportunity.Link(job.Url)!.IdnHost}", VisitCommand(job), ButtonKind.Link,
+                    Button($"Open {host}", VisitCommand(job), ButtonKind.Link,
                         label: $"Open source for {job.Title}").Tooltip(job.Url);
-                    Text(_review == job ? Verification(job) : "Search excerpt only").Small().Muted().Wrap();
+                    string status = job.IsSummary ? "AI summary · check source" : "Search excerpt only";
+                    Text(_review == job ? Verification(job) : status).Small().Muted().Wrap();
                 }
 
                 using (Row().Gap(8).WrapItems())
@@ -162,10 +148,15 @@ public sealed partial class DiscoverPage
             }
         }
 
-        if (count == 0)
+        if (_rows.Count > _visible)
         {
-            using (Empty(Icons.Search, _saved ? "No saved jobs" : "No new matches",
-                _saved ? "Save a result to keep it here." : "Try a broader role or a nearby location."))
+            Button("Show more jobs", ShowMoreCommand).AlignSelf(Align.Start);
+        }
+
+        if (_rows.Count == 0)
+        {
+            using (Empty(Icons.Search, Saved ? "No saved jobs" : "No new matches",
+                Saved ? "Save a result to keep it here." : _screen == Screen.Inbox ? "New jobs from saved searches appear here." : "Try a broader role or a nearby location."))
             {
             }
         }

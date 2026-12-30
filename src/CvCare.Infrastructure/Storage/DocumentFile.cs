@@ -45,6 +45,14 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
             };
             if (folder.Cipher is not null)
             {
+                bool pause = !encrypted && data is Preferences original
+                    && original.Discovery.Plans.Any(p => p.Hours != 0 && !p.Paused);
+                if (pause && data is Preferences prefs)
+                {
+                    // A readable legacy document cannot grant consent for automatic searches.
+                    data = (T)(object)(prefs with { Discovery = prefs.Discovery.PauseAll() });
+                }
+
                 folder.Documents.Record(path, encrypted, UpgradeAsync);
                 if (migrate && !encrypted)
                 {
@@ -54,7 +62,8 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
                         throw new StorageException("The application summary doesn't match the saved document.");
                     }
 
-                    await PersistAsync(bytes, verifyOriginal: true, cancellation);
+                    byte[] safe = pause ? JsonSerializer.SerializeToUtf8Bytes(document with { Data = data }, json) : bytes;
+                    await PersistAsync(safe, bytes, cancellation);
                 }
             }
 
@@ -84,10 +93,10 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
             Listing = folder.Cipher is not null && data is Domain.Applications.JobApplication application
                 ? ApplicationSummary.From(application) : null,
         };
-        await PersistAsync(JsonSerializer.SerializeToUtf8Bytes(document, json), verifyOriginal: false, cancellation);
+        await PersistAsync(JsonSerializer.SerializeToUtf8Bytes(document, json), null, cancellation);
     }
 
-    private async Task PersistAsync(byte[] plain, bool verifyOriginal, CancellationToken cancellation)
+    private async Task PersistAsync(byte[] plain, byte[]? original, CancellationToken cancellation)
     {
         // Written beside the real file and moved over it, so a crash halfway leaves the old one whole.
         string draft = $"{path}.{Guid.NewGuid():N}.tmp";
@@ -113,12 +122,12 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
                 stream.Flush(flushToDisk: true);
             }
 
-            if (verifyOriginal)
+            if (original is not null)
             {
                 byte[] staged = await File.ReadAllBytesAsync(draft, cancellation);
                 byte[] verified = folder.Cipher!.Open(staged, Path.GetFileName(path));
                 byte[] current = await File.ReadAllBytesAsync(path, cancellation);
-                if (!verified.AsSpan().SequenceEqual(plain) || !current.AsSpan().SequenceEqual(plain))
+                if (!verified.AsSpan().SequenceEqual(plain) || !current.AsSpan().SequenceEqual(original))
                 {
                     throw new StorageException("Couldn't verify the migration. The original file has been left in place.");
                 }
