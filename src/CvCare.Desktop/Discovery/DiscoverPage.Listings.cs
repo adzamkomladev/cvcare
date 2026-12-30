@@ -1,4 +1,5 @@
-using System.Diagnostics;
+using CvCare.Application.Ports;
+using CvCare.Desktop.Components;
 using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Discovery;
@@ -35,35 +36,37 @@ public sealed partial class DiscoverPage
             Feedback();
         }
 
+        if (Saved && _spotlight is not null)
+        {
+            _spotlight = prefs.SavedJobs.FirstOrDefault(j => j.Identity == _spotlight[0].Identity) is { } target
+                ? _spotlight[0] == target ? _spotlight : [target] : null;
+            Button("Show all saved jobs", ShowCommand(Screen.Saved), ButtonKind.Link).AlignSelf(Align.Start);
+        }
+
         var jobs = _screen switch
         {
-            Screen.Saved => prefs.SavedJobs,
+            Screen.Saved => _spotlight ?? prefs.SavedJobs,
             Screen.Inbox => Data.Inbox,
             _ => _results!.Jobs,
         };
         RefreshRows(prefs, jobs);
         Ranking();
-        foreach (var (fit, host, kept) in _rows.Take(_visible))
+        foreach (var row in _rows.Take(_visible))
         {
+            var (fit, host, kept) = (row.Match, row.Host, row.Kept);
             var job = fit.Job;
             using (Sheet(job.Url, 10))
             {
                 Heading(job.Title);
-                TimingHint(fit);
-                Text(job.Excerpt).Wrap();
-                if (fit.Shared.Length > 0)
+                if (_screen != Screen.Results && job.Origin is { } origin)
                 {
-                    Text($"In your profile · {string.Join(", ", fit.Shared.Take(6))}").TextColor(Colors.Success).Small().Wrap();
-                }
-                else
-                {
-                    Text("No shared profile terms found.").Small().Muted().Wrap();
+                    Text($"{origin.Search} · {origin.Cv}").Small().Muted().Wrap();
                 }
 
-                if (fit.Missing.Length > 0)
-                {
-                    Text($"Check against your profile · {string.Join(", ", fit.Missing.Take(4))}").Small().Wrap();
-                }
+                LinkedApplications(row);
+                TimingHint(fit);
+                Text(job.Excerpt).Wrap();
+                TermHints(row);
 
                 using (Row().Gap(8).WrapItems().ItemsCenter())
                 {
@@ -73,7 +76,7 @@ public sealed partial class DiscoverPage
                     Text(_review == job ? Verification(job) : status).Small().Muted().Wrap();
                 }
 
-                using (Row().Gap(8).WrapItems())
+                using (Row().Gap(8).WrapItems(Wrapping.Balanced))
                 {
                     if (_checking == job)
                     {
@@ -85,7 +88,8 @@ public sealed partial class DiscoverPage
                     }
                     else
                     {
-                        Button("Review advert", ReviewCommand(job), ButtonKind.Primary, label: $"Review {job.Title}").Disabled(Busy)
+                        Button("Review advert", ReviewCommand(job), row.Linked.Length == 0 ? ButtonKind.Primary : ButtonKind.Standard,
+                            label: $"Review {job.Title}").Disabled(Busy)
                             .Tooltip("Fetch this page directly from your device");
                     }
 
@@ -110,7 +114,7 @@ public sealed partial class DiscoverPage
                 {
                     Text(_text.Length == 0 ? "Couldn’t read the page. Open the source and paste the advert in Tailor a CV." : _text)
                         .Wrap();
-                    Button("Open in Tailor a CV", TailorCommand(job), ButtonKind.Primary).AlignSelf(Align.Start).Disabled(Busy);
+                    Button(row.Linked.Length > 0 ? "Start a separate application" : "Open in Tailor a CV", TailorCommand(job), ButtonKind.Primary).AlignSelf(Align.Start).Disabled(Busy);
                 }
             }
         }
@@ -130,18 +134,14 @@ public sealed partial class DiscoverPage
     }
 
     [Command]
+    private void VisitApplication(ApplicationSummary app) => visit(app);
+
+    [Command]
     private void Visit(Opportunity job)
     {
-        if (Opportunity.Link(job.Url) is { } uri)
+        if (!VacancyBrowser.Open(job.Url))
         {
-            try
-            {
-                using var browser = Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
-            }
-            catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
-            {
-                _problem = "Couldn’t open your browser.";
-            }
+            _problem = "Couldn’t open your browser.";
         }
     }
 }

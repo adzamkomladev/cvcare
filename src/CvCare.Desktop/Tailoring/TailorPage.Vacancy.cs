@@ -39,6 +39,7 @@ public sealed partial class TailorPage
     [Command]
     private void UrlChanged()
     {
+        _source = null;
         _fetch?.Cancel();
         _linkError = null;
     }

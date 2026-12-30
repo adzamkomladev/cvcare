@@ -3,7 +3,10 @@ using CvCare.Domain.Common;
 namespace CvCare.Domain.Jobs;
 
 /// <summary>An advert as the user pasted it.</summary>
-public sealed record JobPosting(string Text);
+public sealed record JobPosting(string Text)
+{
+    public VacancyLink? Source { get; init; }
+}
 
 public enum Importance
 {

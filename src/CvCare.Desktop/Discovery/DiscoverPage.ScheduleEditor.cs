@@ -1,4 +1,5 @@
 using CvCare.Application.Discovery;
+using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Discovery;
 

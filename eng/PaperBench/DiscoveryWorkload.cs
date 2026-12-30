@@ -1,0 +1,68 @@
+using CvCare.Application;
+using CvCare.Application.Discovery;
+using CvCare.Application.Export;
+using CvCare.Application.Ports;
+using CvCare.Domain.Applications;
+using CvCare.Domain.Jobs;
+using CvCare.Infrastructure.Storage;
+using CvCare.Tests.Support;
+
+namespace PaperBench;
+
+/// <summary>Extends the 250-job fixture with 750 linked applications and a full Discover inbox.</summary>
+internal static class DiscoveryWorkload
+{
+    public static async Task MeasureAsync(DataFolder folder, Func<string, Func<Task>, Task> measure)
+    {
+        DateTimeOffset now = DateTimeOffset.Now;
+        DateOnly today = DateOnly.FromDateTime(now.DateTime);
+        ApplicationStore applications = new(folder);
+        PreferencesStore preferences = new(folder);
+        var origin = new SearchOrigin(Guid.NewGuid(), "Leeds", "General CV", null, now);
+        Opportunity Job(int i) => new($"Engineer {i}", $"https://example.org/jobs/{i}", "Go and Kubernetes")
+            { Origin = origin };
+        Opportunity[] inbox = [.. Enumerable.Range(0, 100).Select(Job)];
+        await preferences.SaveAsync(new Preferences { Discovery = new DiscoveryState { Inbox = inbox } }, default);
+        for (int i = 0; i < 750; i++)
+        {
+            JobPosting advert = new(Sample.AdvertText) { Source = new(Job(i).Url, origin) };
+            var job = JobApplication.Start(advert, Sample.Brief, Sample.Cv, now).MoveTo(ApplicationStatus.Applied, now)
+                with { Next = new(ReminderKind.FollowUp, today.AddDays(i % 30)) };
+            await applications.SaveAsync(SubmissionRecord.Confirm(job, SentVersion.Checked, TemplateCatalog.BuiltIn[0], now), default);
+        }
+
+        using Workspace workspace = new(new ProfileStore(folder), applications, preferences, TimeProvider.System);
+        await measure("linked-history-1000", () => workspace.LoadAsync(default));
+        if (workspace.Applications.Count != 1000 || workspace.Unreadable != 0)
+        {
+            throw new InvalidOperationException("Failed to load synthetic applications.");
+        }
+
+        await measure("attention-1000", () =>
+        {
+            if (AttentionList.Build(workspace.Applications, [], today) is not { Items.Count: 200, Drafts: 250 })
+            {
+                throw new InvalidOperationException("The next seven days and today should include 200 reminders.");
+            }
+
+            return Task.CompletedTask;
+        });
+        await measure("link-inbox-100", () =>
+        {
+            foreach (var job in workspace.Preferences.Discovery.Inbox)
+            {
+                var match = workspace.History.ForVacancy(job.Identity).Single();
+                if (workspace.History.Find(match.Id) is not null)
+                {
+                    throw new InvalidOperationException("Linking unexpectedly opened a CV.");
+                }
+            }
+
+            return Task.CompletedTask;
+        });
+
+        string backup = Path.Combine(folder.Path, "synthetic.cvcare");
+        await workspace.BackupAsync(folder.Documents, backup, Guid.NewGuid().ToString(), default);
+        Console.WriteLine($"Synthetic encrypted backup: {new FileInfo(backup).Length} bytes");
+    }
+}

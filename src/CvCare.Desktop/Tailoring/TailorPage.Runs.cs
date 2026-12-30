@@ -59,7 +59,8 @@ public sealed partial class TailorPage
             return;
         }
 
-        TailorRun run = new(new JobPosting(_advert.Value), _title.Value.Trim(), _company.Value.Trim(), FormTemplate, _ai.Copy());
+        JobPosting posting = new(_advert.Value) { Source = VacancyLink.From(_url.Value, _source) };
+        TailorRun run = new(posting, _title.Value.Trim(), _company.Value.Trim(), FormTemplate, _ai.Copy());
         _runs.Insert(0, run);
         _open = run;
         Clear();

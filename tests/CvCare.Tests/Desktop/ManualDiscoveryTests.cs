@@ -43,7 +43,19 @@ public sealed class ManualDiscoveryTests
         host.Click("Save application", Role.Button);
         host.WaitFor(() => host.FindAll("Edit and export").Count > 0);
         var stored = await new ApplicationStore(folder.Data).ListAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(Sample.AdvertText, Assert.Single(stored.Applications).Posting.Text);
+        var posting = Assert.Single(stored.Applications).Posting;
+        Assert.Equal(Sample.AdvertText, posting.Text);
+        Assert.Equal(Search.Url, posting.Source?.Url);
+        Assert.Equal("One-off search", posting.Source?.Origin?.Search);
+        host.Press("Discover", Role.Tab);
+        host.Press("Resume draft for Engineer");
+        host.Press("Advert", Role.Tab);
+        Assert.NotEmpty(host.FindAll("One-off search"));
+        Assert.NotEmpty(host.FindAll("Open jobs.example.org"));
+        host.Press("Status", Role.ComboBox);
+        host.Press("Applied", Role.Option);
+        host.Press("Discover", Role.Tab);
+        Assert.NotEmpty(host.FindAll("Open application for Engineer"));
     }
 
     [Fact]

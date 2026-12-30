@@ -1,5 +1,6 @@
 using System.Globalization;
 using CvCare.Domain.Applications;
+using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Applications;
 
@@ -9,6 +10,7 @@ internal sealed partial class JobDetails(ToastState toasts, Action<Func<JobAppli
     private const string DateFormat = "yyyy-MM-dd";
 
     private readonly TextEditor _notes = new() { Multiline = true };
+    private readonly TextEditor _url = new();
     private readonly TextEditor _date = new();
     private readonly TextEditor _title = new();
     private readonly TextEditor _company = new();
@@ -20,6 +22,7 @@ internal sealed partial class JobDetails(ToastState toasts, Action<Func<JobAppli
     {
         _notes.Value = application.Notes;
         _date.Value = Written(application.AppliedOn);
+        _url.Value = application.Posting.Source?.Url ?? "";
         _title.Value = application.Brief.Title;
         _company.Value = application.Brief.Company;
         Changed = false;
@@ -37,6 +40,7 @@ internal sealed partial class JobDetails(ToastState toasts, Action<Func<JobAppli
         Changed = current.Notes != _notes.Value
             || current.Brief.Title != _title.Value.Trim()
             || current.Brief.Company != _company.Value.Trim()
+            || (current.Posting.Source?.Url ?? "") != _url.Value.Trim()
             || Written(current.AppliedOn) != _date.Value.Trim();
     }
 
@@ -59,6 +63,11 @@ internal sealed partial class JobDetails(ToastState toasts, Action<Func<JobAppli
         using (Field("Applied on", null, "Like 2026-04-23, or leave it empty").FillWidth())
         {
             TextField(_date).MinHeight(36).OnChange(EditedCommand);
+        }
+
+        using (Field("Vacancy link", null, "Use the public HTTPS link or leave empty to unlink.").FillWidth())
+        {
+            TextField(_url).MinHeight(36).OnChange(EditedCommand);
         }
 
         using (Field("Application notes").FillWidth())
@@ -91,7 +100,20 @@ internal sealed partial class JobDetails(ToastState toasts, Action<Func<JobAppli
             date = applied;
         }
 
+        string url = _url.Value.Trim();
+        if (url.Length > 0 && Opportunity.Link(url) is null)
+        {
+            toasts.Show("Use a public HTTPS vacancy link or clear the link.", NoticeKind.Warning);
+            return;
+        }
+
         (string notes, string title, string company) = (_notes.Value, _title.Value.Trim(), _company.Value.Trim());
-        save(job => job with { Notes = notes, AppliedOn = date, Brief = job.Brief with { Title = title, Company = company } });
+        save(job => job with
+        {
+            Notes = notes,
+            AppliedOn = date,
+            Brief = job.Brief with { Title = title, Company = company },
+            Posting = job.Posting with { Source = VacancyLink.From(url, job.Posting.Source) },
+        });
     }
 }

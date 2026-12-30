@@ -2,6 +2,7 @@ using CvCare.Application.Ai;
 using CvCare.Application.Discovery;
 using CvCare.Application.Export;
 using CvCare.Desktop.Look;
+using CvCare.Domain.Jobs;
 using CvCare.Infrastructure.Storage;
 using CvCare.Tests.Support;
 

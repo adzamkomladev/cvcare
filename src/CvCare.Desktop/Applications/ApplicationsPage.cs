@@ -4,13 +4,14 @@ using CvCare.Application.Ports;
 using CvCare.Desktop.Components;
 using CvCare.Domain.Applications;
 using CvCare.Domain.Common;
+using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Applications;
 
 /// <summary>The jobs gone after, and the CV made for each: a list, and the one opened from it.</summary>
 public sealed partial class ApplicationsPage(
     Workspace workspace, ToastState toasts, Action<JobApplication> edit, Action<Section> open,
-    Action<JobApplication, string?> revise, Action start, IPaper paper) : SectionPage
+    Action<JobApplication, string?> revise, Action start, IPaper paper, Action<Opportunity> saved) : SectionPage
 {
     private readonly CvReview _review = new(paper);
     private JobApplicationId? _openId;
@@ -20,11 +21,19 @@ public sealed partial class ApplicationsPage(
 
     protected override void Render()
     {
+        RenderAt(Now + 60);
         using (Content("Applications - CV Care"))
         {
             if (Find(_openId) is { } application)
             {
-                Job(application);
+                if (_showSent && (_previewEdits || application.Sent?.Copy is not null))
+                {
+                    SentCopy(application);
+                }
+                else
+                {
+                    Job(application);
+                }
             }
             else
             {
@@ -41,6 +50,11 @@ public sealed partial class ApplicationsPage(
                 LeaveCommand,
                 StayCommand,
                 kind: ButtonKind.Destructive);
+        }
+        else if (_removingRecord)
+        {
+            Confirm("Remove the sent record?", "This deletes the saved copy. Your current CV and application will stay.",
+                "Remove", RemoveRecordCommand, KeepRecordCommand, kind: ButtonKind.Destructive);
         }
         else if (_doomedId is { } id && workspace.Applications.FirstOrDefault(job => job.Id == id) is { } doomed)
         {
@@ -115,6 +129,11 @@ public sealed partial class ApplicationsPage(
         }
         catch (StorageException problem)
         {
+            if (Find(_openId) is { } current)
+            {
+                _status.Selected = (int)current.Status;
+            }
+
             toasts.Show(problem.Message, NoticeKind.Error);
         }
     }

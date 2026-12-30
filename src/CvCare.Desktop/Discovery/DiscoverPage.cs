@@ -1,13 +1,15 @@
 using CvCare.Application;
 using CvCare.Application.Ai;
 using CvCare.Application.Discovery;
+using CvCare.Application.Ports;
 using CvCare.Desktop.Components;
+using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Discovery;
 
 public sealed partial class DiscoverPage(
-    Workspace workspace, DesktopServices services, Func<string, string, bool> import,
-    Action<Section> open, Action<Provider> configure, ToastState toasts) : SectionPage, IDisposable
+    Workspace workspace, DesktopServices services, Func<VacancyLink, string, bool> import,
+    Action<Section> open, Action<Provider> configure, ToastState toasts, Action<ApplicationSummary> visit) : SectionPage, IDisposable
 {
     private enum Screen { Search, Results, Plans, Inbox, Saved, History }
     private readonly TextEditor _query = new() { Multiline = true };
@@ -52,7 +54,7 @@ public sealed partial class DiscoverPage(
 
             using (Body(_screen.ToString(), 14))
             {
-                using (Row().ItemsCenter().WrapItems().Gap(6))
+                using (Row().ItemsCenter().WrapItems(Wrapping.Balanced).Gap(6))
                 {
                     Nav(Screen.Search, "Search");
                     Nav(Screen.Plans, $"Saved searches ({Data.Plans.Count})");
@@ -159,14 +161,26 @@ public sealed partial class DiscoverPage(
         }
     }
 
+    private IReadOnlyList<Opportunity>? _spotlight;
+
+    internal void ShowSaved(Opportunity job) => Navigate(Screen.Saved, [job]);
+
     [Command]
-    private void Show(Screen screen)
+    private void Show(Screen screen) => Navigate(screen, null);
+
+    private void Navigate(Screen screen, IReadOnlyList<Opportunity>? spotlight)
     {
+        _spotlight = spotlight;
         _screen = screen;
         _visible = 10;
         _comparing = null;
         _problem = null;
         Hide();
+        if (screen is Screen.Saved or Screen.Inbox or Screen.Results)
+        {
+            RestoreRanking(screen);
+        }
+
         if (screen == Screen.Inbox && Data.Unread > 0)
         {
             Change(p => p with { Discovery = p.Discovery with { Unread = 0 } });

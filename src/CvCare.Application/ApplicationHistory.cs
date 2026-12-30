@@ -16,6 +16,22 @@ public sealed class ApplicationHistory
     public IReadOnlyList<string> Problems { get; private set; } = [];
     public JobApplication? Find(JobApplicationId? id) => id is { } key ? _opened.GetValueOrDefault(key) : null;
 
+    private IReadOnlyList<ApplicationSummary>? _indexed;
+    private ILookup<string, ApplicationSummary>? _links;
+
+    public IEnumerable<ApplicationSummary> ForVacancy(string identity)
+    {
+        if (_indexed != Items)
+        {
+            _links = Items.Where(a => a.Vacancy is { Length: > 0 }).ToLookup(a => a.Vacancy!, StringComparer.Ordinal);
+            _indexed = Items;
+        }
+
+        return _links![identity];
+    }
+
+    public bool Linked(string identity) => ForVacancy(identity).Any();
+
     internal async Task LoadAsync(CancellationToken cancellation)
     {
         try

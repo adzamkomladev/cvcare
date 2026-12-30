@@ -40,11 +40,11 @@ public sealed partial class CvCareApp : App, IDisposable
         _profile = new ProfilePage(workspace, _toasts, services.Imports, services.Providers, Open, Configure);
         _studio = new StudioPage(workspace, services, _toasts);
         _tailor = new TailorPage(workspace, services, _toasts, _profile, Edit, Open, Configure);
-        _discover = new DiscoverPage(workspace, services, _tailor.Import, Open, Configure, _toasts);
+        _discover = new DiscoverPage(workspace, services, _tailor.Import, Open, Configure, _toasts, OpenJob);
         workspace.ApplicationDeleted += _tailor.Forget;
         _templates = new TemplatesPage(workspace, services.Paper, _toasts, UseTemplate, OpenDesigner);
         _applications = new ApplicationsPage(workspace, _toasts, Edit, Open, _tailor.Resume,
-            _tailor.NewApplication, services.Paper);
+            _tailor.NewApplication, services.Paper, _discover.ShowSaved);
         _settings = new SettingsPage(workspace, services, _toasts, Wear, _tailor.Connected);
     }
 

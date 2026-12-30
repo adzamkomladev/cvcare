@@ -1,13 +1,38 @@
+using CvCare.Desktop.Components;
+using CvCare.Domain.Jobs;
+
 namespace CvCare.Desktop.Applications;
 
-/// <summary>The advert a CV was tailored to, to read beside that CV.</summary>
-internal sealed class JobAdvert : View
+internal sealed partial class JobAdvert(ToastState toasts) : View
 {
-    public string Words { get; set; } = "";
+    public JobPosting? Posting { get; set; }
 
     protected override void Render()
     {
+        if (Posting?.Source is { } source && Opportunity.Link(source.Url) is { } uri)
+        {
+            using (Column().Gap(6))
+            {
+                if (source.Origin is { } origin)
+                {
+                    Text(origin.Search).Bold().Wrap();
+                    Text($"{origin.Cv} · Found {origin.Found.LocalDateTime:d MMM yyyy}").Small().Muted().Wrap();
+                }
+
+                Button($"Open {uri.IdnHost}", VisitCommand(source.Url), ButtonKind.Link).AlignSelf(Align.Start).Tooltip(source.Url);
+            }
+        }
+
         Text("As it was when you tailored this CV.").Small().Muted().Wrap();
-        Text(Words).Wrap().LineHeight(1.5f);
+        Text(Posting?.Text ?? "").Wrap().LineHeight(1.5f);
+    }
+
+    [Command]
+    private void Visit(string url)
+    {
+        if (!VacancyBrowser.Open(url))
+        {
+            toasts.Show("Couldn’t open your browser.", NoticeKind.Warning);
+        }
     }
 }

@@ -117,6 +117,8 @@ public sealed partial class TailorPage
 
         Remove(run);
         (_advert.Value, _title.Value, _company.Value) = (run.Posting.Text, run.Title, run.Company);
+        _source = run.Posting.Source;
+        _url.Value = _source?.Url ?? "";
         _template = run.Template;
         _ai.Use(run.Ai.Connection);
     }

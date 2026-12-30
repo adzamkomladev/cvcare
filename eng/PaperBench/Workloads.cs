@@ -55,6 +55,8 @@ internal static class Workloads
             double ready = profileReady.Skip(1).Order().ElementAt(4);
             rows.Add(string.Create(CultureInfo.InvariantCulture, $"profile-ready-250,{ready:F3},"));
 
+            await DiscoveryWorkload.MeasureAsync(folder, Measure);
+
             await Measure("offline", () =>
             {
                 if (OfflineTailor.Tailor(Sample.Profile, advert, default) is not TailoredJob)

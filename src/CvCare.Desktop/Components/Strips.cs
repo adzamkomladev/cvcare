@@ -13,11 +13,16 @@ internal static class Strips
     extension(Ui<Command> ui)
     {
         /// <summary>Holds a <c>Tab</c> for each part of the window or of a page.</summary>
-        public Container<Command> TabStrip(string name, Axis axis = Axis.Row)
+        public Container<Command> TabStrip(string name, Axis axis = Axis.Row, bool wrap = false)
         {
             Container<Command> strip = ui.Strip(name).Role(Role.TabList).RovingFocus(Roving.Tabs)
                 .TabList(TabLook.Droplet).Direction(axis);
-            return axis is Axis.Row ? strip.Scroll(ScrollMode.Horizontal).Shrink().Margin(TabHang) : strip;
+            if (axis != Axis.Row)
+            {
+                return strip;
+            }
+
+            return (wrap ? strip.WrapItems(Wrapping.Balanced) : strip.Scroll(ScrollMode.Horizontal)).Shrink().Margin(TabHang);
         }
 
         /// <summary>Holds a <c>Segment</c> for each value of a setting.</summary>
