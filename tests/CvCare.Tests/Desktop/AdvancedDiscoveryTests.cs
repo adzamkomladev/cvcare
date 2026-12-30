@@ -1,7 +1,9 @@
 using CvCare.Application.Ai;
 using CvCare.Application.Discovery;
 using CvCare.Application.Ports;
+using CvCare.Domain.Applications;
 using CvCare.Domain.Jobs;
+using CvCare.Domain.Tailoring;
 using CvCare.Infrastructure.Storage;
 using CvCare.Tests.Support;
 
@@ -66,6 +68,61 @@ public sealed class AdvancedDiscoveryTests
         string input = Assert.Single(probe.Inputs);
         Assert.Contains("C#", input);
         Assert.Contains("transferable", input);
+    }
+
+    [Fact]
+    public async Task Comparing_general_checked_edited_and_dropped_cvs_never_contacts_the_provider_again()
+    {
+        using TemporaryFolder folder = new();
+        CvDocument general = new([new Paragraph(Ink.Headline, "Terraform")], [], PaperStyle.Classic);
+        await new PreferencesStore(folder.Data).SaveAsync(new Preferences { General = general }, Token);
+        var app = JobApplication.Start(new("Advert"), Sample.Brief, Sample.Cv, DateTimeOffset.UtcNow)
+            with { Edition = new CvDocument([new Paragraph(Ink.Headline, "Go Terraform")], [], PaperStyle.Classic) };
+        await new ApplicationStore(folder.Data).SaveAsync(app, Token);
+        string path = Path.Combine(folder.Data.Path, "second.txt");
+        await File.WriteAllTextAsync(path, "Ada Example\nSkills\nGo, Rust", Token);
+        Search probe = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, research: probe);
+        host.Press("Discover", Role.Tab);
+        host.Press("Explore careers");
+        host.Press("Find jobs");
+        host.Press("Compare CVs for Engineer at Globex");
+        Assert.NotEmpty(host.FindAll("General CV · 1 of 3 terms"));
+        host.Press("Add a tailored CV", Role.ComboBox);
+        host.Press("Platform engineer", Role.Option);
+        Assert.NotEmpty(host.FindAll("Platform engineer · Globex · Saved edits · 2 of 3 terms"));
+        host.DropFiles(500, 480, [path]);
+        host.Settle();
+        Assert.NotEmpty(host.FindAll("second.txt · 1 of 3 terms"));
+        host.Press("Clear added CVs");
+        Assert.Empty(host.FindAll("second.txt · 1 of 3 terms"));
+        Assert.Single(probe.Inputs);
+    }
+
+    [Fact]
+    public async Task Repeated_gaps_are_local_and_downranking_is_opt_in_persistent_and_reversible()
+    {
+        using TemporaryFolder folder = new();
+        PreferencesStore store = new(folder.Data);
+        Search probe = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, research: probe);
+        host.Press("Discover", Role.Tab);
+        host.Press("Explore careers");
+        host.Press("Find jobs");
+        host.Press("Skills & preferences");
+        Assert.NotEmpty(host.FindAll("2 jobs"));
+        host.Press("Only adverts reviewed this session", Role.Checkbox);
+        Assert.Empty(host.FindAll("2 jobs"));
+        host.Press("Dismiss Engineer at Globex");
+        Assert.Empty((await store.LoadAsync(Token)).Discovery.Deprioritised);
+        host.Press("Show fewer Globex jobs");
+        Assert.Equal("Globex", Assert.Single((await store.LoadAsync(Token)).Discovery.Deprioritised));
+        host.Press("Undo");
+        Assert.Empty((await store.LoadAsync(Token)).Discovery.Deprioritised);
+        Assert.NotEmpty(host.FindAll("Review Engineer at Globex"));
+        Assert.Single(probe.Inputs);
     }
 
     private sealed class Search : IWebResearch

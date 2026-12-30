@@ -164,6 +164,7 @@ public sealed partial class DiscoverPage(
     {
         _screen = screen;
         _visible = 10;
+        _comparing = null;
         _problem = null;
         Hide();
         if (screen == Screen.Inbox && Data.Unread > 0)

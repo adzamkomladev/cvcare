@@ -1,6 +1,7 @@
 using CvCare.Application.Discovery;
 using CvCare.Application.Import;
 using CvCare.Application.Ports;
+using CvCare.Domain.Evidence;
 
 namespace CvCare.Desktop.Discovery;
 
@@ -12,9 +13,9 @@ public sealed partial class DiscoverPage
     [Command]
     private void DropCv()
     {
-        if (_screen == Screen.Search && !Busy && Drag.Files is [var path])
+        if (!Busy && Drag.Files is [var path] && (_screen == Screen.Search || _comparing is not null))
         {
-            ReadCv(path);
+            ReadCv(path, compare: _screen != Screen.Search);
         }
     }
 
@@ -28,7 +29,7 @@ public sealed partial class DiscoverPage
         }
     }
 
-    private async void ReadCv(string path)
+    private async void ReadCv(string path, bool compare = false)
     {
         using CancellationTokenSource work = new();
         _work = work;
@@ -40,7 +41,15 @@ public sealed partial class DiscoverPage
             switch (result)
             {
                 case SourceText text:
-                    string focus = SearchFocus.From(Prefill.Read(text.Text));
+                    var profile = Prefill.Read(text.Text);
+                    if (compare)
+                    {
+                        _files[Path.GetFileName(path)] = JobComparison.ProfileTerms(FactBook.From(profile));
+                        _comparisonFor = null;
+                        break;
+                    }
+
+                    string focus = SearchFocus.From(profile);
                     UseFile(Path.GetFileName(path), focus);
                     if (focus.Length == 0)
                     {

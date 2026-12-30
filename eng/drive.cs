@@ -124,8 +124,8 @@ static async Task ReplyAsync(HttpListenerContext context)
             {"type":"web_search_result","url":"https://jobs.example.org/1","title":"Platform engineer at Globex"},
             {"type":"web_search_result","url":"https://jobs.example.org/2","title":"Backend developer at Northwind"}]},
             {"type":"text","citations":[
-            {"type":"web_search_result_location","url":"https://jobs.example.org/1","cited_text":"Run Kubernetes in production. Terraform is a plus. Hybrid in Leeds."},
-            {"type":"web_search_result_location","url":"https://jobs.example.org/2","cited_text":"Build billing services in C# and maintain a public API."}]}]}
+            {"type":"web_search_result_location","url":"https://jobs.example.org/1","cited_text":"Run Kubernetes in production. Terraform is a plus. Hybrid in Leeds. Closes 2030-05-10."},
+            {"type":"web_search_result_location","url":"https://jobs.example.org/2","cited_text":"Build billing services in C# and maintain a public API. Terraform required."}]}]}
             """;
         await Task.Delay(350);
         context.Response.ContentType = "application/json";

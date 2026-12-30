@@ -87,7 +87,21 @@ public sealed partial class DiscoverPage
                 return;
             }
 
-            Text(spec.Input).Small().Wrap();
+            Text(spec.Query).Bold().Wrap();
+            Text($"Career focus · {spec.Focus}").Small().Muted().Wrap();
+            if (spec.Employer.Length > 0)
+            {
+                Text($"Employer · {spec.Employer}").Small().Wrap();
+            }
+            else if (spec.Reference.Length > 0)
+            {
+                Text($"Reference keywords · {spec.Reference}").Small().Wrap();
+            }
+            else if (spec.Explore)
+            {
+                Text("Exploring alternative careers").Small().Wrap();
+            }
+
             TextField(_followUp, "For example, keep Leeds but include part-time roles", label: "Follow-up", id: "refine")
                 .MinHeight(40).FillWidth().Disabled(Busy);
             Text("Runs a new search with this context. Your saved searches stay unchanged. Provider usage applies.")
