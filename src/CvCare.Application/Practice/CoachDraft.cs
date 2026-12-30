@@ -64,7 +64,10 @@ public sealed class CoachDraft
         data.Section("focus", Focus.ToString());
         foreach (var field in Fields.Where(f => !string.IsNullOrWhiteSpace(f.Text)))
         {
-            data.Section(field.Tag, field.Text);
+            // Embedded tags must never impersonate a different source, even in a hostile advert.
+            string text = field.Text.Replace("<", "&lt;", StringComparison.Ordinal)
+                .Replace(">", "&gt;", StringComparison.Ordinal);
+            data.Section(field.Tag, text);
         }
 
         return data.ToString();

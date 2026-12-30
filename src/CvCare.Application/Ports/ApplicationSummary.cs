@@ -12,6 +12,12 @@ public sealed record ApplicationSummary(JobApplicationId Id, string Title, strin
     public Reminder? Next { get; init; }
     public string? Vacancy { get; init; }
 
+    public bool Matches(JobApplication job)
+    {
+        ApplicationSummary expected = From(job);
+        return this == (Outcome is null ? expected with { Outcome = null } : expected);
+    }
+
     public static ApplicationSummary From(JobApplication job) => new(job.Id, job.Brief.Title, job.Brief.Company,
         job.Status, job.CreatedAt, job.UpdatedAt, job.Layout?.Name, job.Cv.Score)
         { Next = job.Next, Vacancy = job.Posting.Source?.Identity, Outcome = Outcome.From(job) };

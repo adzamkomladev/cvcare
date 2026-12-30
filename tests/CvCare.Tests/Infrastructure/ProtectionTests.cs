@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json.Nodes;
 using CvCare.Application;
 using CvCare.Application.Export;
 using CvCare.Application.Ports;
@@ -135,5 +137,32 @@ public sealed class ProtectionTests
         Assert.Equivalent(job.Practice, (await store.GetAsync(job.Id, Token))!.Practice);
         await store.SaveAsync(job with { Practice = null }, Token);
         Assert.Null((await store.GetAsync(job.Id, Token))!.Practice);
+    }
+
+    [Fact]
+    public async Task A_protected_pre_practice_listing_is_enriched_only_in_memory()
+    {
+        using TemporaryFolder temp = new();
+        DataFolder folder = Secured(temp.Data.Path);
+        var store = new ApplicationStore(folder);
+        var now = DateTimeOffset.Now;
+        var job = JobApplication.Start(new(Sample.AdvertText), Sample.Brief, Sample.Cv, now)
+            .MoveTo(ApplicationStatus.Applied, now).MoveTo(ApplicationStatus.Interviewing, now);
+        await store.SaveAsync(job, Token);
+        string path = Assert.Single(Directory.GetFiles(folder.ApplicationsFolder));
+        string name = Path.GetFileName(path);
+        byte[] bytes = await File.ReadAllBytesAsync(path, Token);
+        JsonNode document = JsonNode.Parse(folder.Cipher!.Open(bytes, name))!;
+        Assert.True(document["listing"]!.AsObject().Remove("outcome"));
+        Assert.True(document["data"]!.AsObject().Remove("practice"));
+        byte[] old = folder.Cipher.Protect(Encoding.UTF8.GetBytes(document.ToJsonString()), name);
+        await File.WriteAllBytesAsync(path, old, Token);
+        using Workspace workspace = new(new ProfileStore(folder), store, new PreferencesStore(folder), TimeProvider.System);
+        await workspace.LoadAsync(Token);
+        Assert.Null(Assert.Single(workspace.Applications).Outcome);
+        await workspace.ReadOutcomesAsync(_ => { }, Token);
+        Assert.True(Assert.Single(workspace.Applications).Outcome?.Interviewed);
+        Assert.Null(workspace.History.Find(job.Id));
+        Assert.Equal(old, await File.ReadAllBytesAsync(path, Token));
     }
 }

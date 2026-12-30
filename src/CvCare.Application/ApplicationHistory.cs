@@ -88,7 +88,7 @@ public sealed class ApplicationHistory
                 try
                 {
                     if ((Find(row.Id) ?? await _store.GetAsync(row.Id, cancellation)) is { } job
-                        && (ApplicationSummary.From(job) with { Outcome = null }) == row)
+                        && row.Matches(job))
                     {
                         updated[index] = row with { Outcome = Outcome.From(job) };
                     }

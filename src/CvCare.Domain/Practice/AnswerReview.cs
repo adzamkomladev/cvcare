@@ -23,8 +23,12 @@ public static class AnswerReview
         }
     }
 
+    private static readonly HashSet<string> UnsafeTerms =
+        ["password", "passphrase", "credential", "secret", "token", "email", "phone", "ignore", "instruction", "upload"];
+
     public static bool IsPrompt(string text) => text.Length is >= 10 and <= 300 && text.EndsWith('?')
         && !text.AsSpan(0, text.Length - 1).Contains('?') && !text.Any(c => char.IsControl(c) || char.IsDigit(c))
         && text.IndexOfAny(['<', '>', '@', '/', '"', '“', '”', ':', '!']) < 0
-        && !Quantities.In(text).Any() && !text.Contains("www.", StringComparison.OrdinalIgnoreCase);
+        && !text.Contains("www.", StringComparison.OrdinalIgnoreCase) && !text.Contains(". ", StringComparison.Ordinal)
+        && !Terms.Words(text).Overlaps(UnsafeTerms) && !Quantities.In(text).Any();
 }
