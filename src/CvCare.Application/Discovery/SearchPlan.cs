@@ -14,7 +14,7 @@ public sealed record SearchSpec(string Query, string Focus, CvSource Source, Job
     public bool Valid => !string.IsNullOrWhiteSpace(Query) && Input.Length <= 4000 && Enum.IsDefined(Source)
         && (Source is CvSource.Tailored or CvSource.Edition) == ApplicationId.HasValue
         && (ApplicationId is null || ApplicationId.Value.Value is { Length: > 0 and <= 64 })
-        && Provider is Provider.ChatGPT or Provider.OpenAI or Provider.Claude && Connection.Valid
+        && Provider != Provider.Offline && Connection.Valid
         && (Gateway.Length == 0 || (Provider == Provider.Claude && Gateway.Length <= 2048
             && Uri.TryCreate(Gateway, UriKind.Absolute, out var uri) && Connection.AllowedEndpoint(uri)));
 

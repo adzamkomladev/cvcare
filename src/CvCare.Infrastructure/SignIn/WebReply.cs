@@ -9,7 +9,7 @@ namespace CvCare.Infrastructure.SignIn;
 internal sealed record WebRequest(string Model, string Instructions, Input[] Input, bool Store, bool Stream,
     WebTool[] Tools, int? MaxToolCalls, string[]? Include);
 internal sealed record WebTool(string Type);
-internal sealed record WebEvent(string? Type, WebReply? Response, WebError? Error, string? Code);
+internal sealed record WebEvent(string? Type, WebReply? Response, WebError? Error, string? Code, WebItem? Item);
 internal sealed record WebError(string? Code);
 internal sealed record WebUsage(int InputTokens, int OutputTokens);
 internal sealed record SearchAction(string? Type, WebSource[]? Sources, string? Url);
@@ -29,6 +29,7 @@ internal sealed record WebReply(string? Status, WebItem[]? Output, WebUsage? Usa
         }
 
         // Some plans return only inline citations. If the search supplied its sources, require a match too.
+        bool hasList = calls.Any(item => item.Action?.Sources is { Length: > 0 });
         HashSet<string> sources = [];
         foreach (var item in calls)
         {
@@ -36,13 +37,13 @@ internal sealed record WebReply(string? Status, WebItem[]? Output, WebUsage? Usa
             {
                 if (source?.Url is { } address)
                 {
-                    sources.Add(address);
+                    sources.Add(Opportunity.IdentityFor(address));
                 }
             }
 
             if (item.Action?.Url is { } url && item.Action.Type == "open_page")
             {
-                sources.Add(url);
+                sources.Add(Opportunity.IdentityFor(url));
             }
         }
 
@@ -66,8 +67,8 @@ internal sealed record WebReply(string? Status, WebItem[]? Output, WebUsage? Usa
                 foreach (var citation in part.Annotations ?? [])
                 {
                     if (citation is not { Type: "url_citation", Title: { } title, Url: { } url,
-                        StartIndex: >= 0 and int start, EndIndex: int end } || end < start || end > text.Length
-                        || sources.Count > 0 && !sources.Contains(url))
+                        StartIndex: >= 0 and int start, EndIndex: int end } || end <= start || end > text.Length
+                        || hasList && !sources.Contains(Opportunity.IdentityFor(url)))
                     {
                         partial = true;
                         continue;

@@ -47,7 +47,6 @@ public sealed class SearchSession(Workspace workspace, IProviders providers) : I
         using CancellationTokenSource work = new();
         _active = work;
         Running = plan?.Name ?? "One-off search";
-        Warning = null;
         try
         {
             if (automatic && plan is not null)
@@ -78,9 +77,8 @@ public sealed class SearchSession(Workspace workspace, IProviders providers) : I
                 _ran.Add(plan.Id);
             }
 
-            bool pause = automatic && result is AiFailure { Reason: not (AiFailureReason.Busy or AiFailureReason.Unreachable) };
-            string status = result is AiFailure error ? error.Message : found!.Partial ? "Partial" : "Complete";
-            await workspace.UpdateAsync(p => DiscoveryState.Record(p, plan, spec, now, automatic, found, status, pause), work.Token);
+            AiFailure? failure = result is AiFailure error ? error : null;
+            await workspace.UpdateAsync(p => DiscoveryState.Record(p, plan, spec, now, automatic, found, failure), work.Token);
             return result;
         }
         catch (OperationCanceledException) when (work.IsCancellationRequested)

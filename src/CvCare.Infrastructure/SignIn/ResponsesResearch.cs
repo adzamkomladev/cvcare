@@ -58,6 +58,7 @@ internal sealed class ResponsesResearch(HttpClient http, Provider provider, Func
 
             var events = SseParser.Create(limited, static (_, data) =>
                 JsonSerializer.Deserialize(data, WebJson.Default.WebEvent));
+            List<WebItem> finished = [];
             await foreach (var item in events.EnumerateAsync(token))
             {
                 if (item.Data is not { } part)
@@ -67,8 +68,14 @@ internal sealed class ResponsesResearch(HttpClient http, Provider provider, Func
 
                 switch (part.Type)
                 {
+                    case "response.output_item.done" when part.Item is { Type: "web_search_call" or "message" } output:
+                        if (finished.Count < 64)
+                        {
+                            finished.Add(output);
+                        }
+                        break;
                     case "response.completed" when part.Response is { Status: "completed" } reply:
-                        return reply.Read();
+                        return reply.Output is { Length: > 0 } ? reply.Read() : (reply with { Output = [.. finished] }).Read();
                     case "response.failed" or "error":
                         return Failure(null, part.Response?.Error?.Code ?? part.Error?.Code ?? part.Code);
                     case "response.incomplete" or "response.refusal.delta":
@@ -87,6 +94,7 @@ internal sealed class ResponsesResearch(HttpClient http, Provider provider, Func
 
     private AiFailure Failure(HttpStatusCode? status, string? code) => (status, code) switch
     {
+        (_, "insufficient_quota") => new(AiFailureReason.OutOfCredit, "Check the OpenAI API account’s billing and usage limits."),
         (_, "subscription_sharing_usage_limit_exceeded") => new(AiFailureReason.OutOfCredit,
             "Check ChatGPT Settings → Usage. The plan or this app has reached a limit."),
         (_, "subscription_sharing_usage_unavailable") => new(AiFailureReason.Busy,

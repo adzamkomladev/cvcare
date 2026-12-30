@@ -13,7 +13,7 @@ public sealed class ResponsesResearchTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private const string Completed = """
         {"type":"response.completed","response":{"status":"completed","usage":{"input_tokens":34,"output_tokens":56},"output":[
-        {"type":"web_search_call","status":"completed","action":{"type":"search","sources":[{"url":"https://jobs.example.org/1"}]}},
+        {"type":"web_search_call","status":"completed","action":{"type":"search","sources":[{"url":"https://jobs.example.org/1?utm_source=chatgpt.com"}]}},
         {"type":"message","content":[{"type":"output_text","text":"Go engineer [job]\nWrong [bad]","annotations":[
         {"type":"url_citation","url":"https://jobs.example.org/1","title":"Engineer","start_index":12,"end_index":17},
         {"type":"url_citation","url":"https://wrong.example.org","title":"Other","start_index":24,"end_index":28}]}]}]}}
@@ -50,6 +50,21 @@ public sealed class ResponsesResearchTests
         Assert.True(root.GetProperty("stream").GetBoolean());
         Assert.Equal("web_search", root.GetProperty("tools")[0].GetProperty("type").GetString());
         Assert.Equal(provider == Provider.OpenAI, root.TryGetProperty("max_tool_calls", out _));
+    }
+
+    [Fact]
+    public async Task Streamed_items_require_completion_and_allow_citations_when_an_open_page_supplies_no_source_list()
+    {
+        const string call = """{"type":"response.output_item.done","item":{"type":"web_search_call","status":"completed","action":{"type":"open_page","url":"https://example.org"}}}""";
+        const string message = """{"type":"response.output_item.done","item":{"type":"message","content":[{"type":"output_text","text":"Engineer [job]","annotations":[{"type":"url_citation","url":"https://jobs.example.org/1","title":"Engineer","start_index":9,"end_index":14}]}]}}""";
+        const string finish = """{"type":"response.completed","response":{"status":"completed","output":[]}}""";
+        using FakeAnthropic handler = new(() => FakeAnthropic.Events(call, message),
+            () => FakeAnthropic.Events(call, message, finish));
+        using HttpClient http = new(handler);
+        ResponsesResearch research = new(http, Provider.ChatGPT, _ => Task.FromResult<string?>("sample"));
+        Connection account = new(Provider.ChatGPT, "chosen");
+        Assert.True(await research.SearchAsync(account, "Go", Token) is AiFailure);
+        Assert.True(await research.SearchAsync(account, "Go", Token) is Findings { Jobs.Count: 1, Partial: false });
     }
 
     [Fact]

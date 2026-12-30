@@ -77,6 +77,24 @@ public sealed class ScheduledDiscoveryTests
     }
 
     [Fact]
+    public async Task Account_limits_on_a_manual_search_pause_automatic_searches_only_for_that_provider()
+    {
+        using TemporaryFolder folder = new();
+        using Workspace workspace = new(new ProfileStore(folder.Data), new ApplicationStore(folder.Data),
+            new PreferencesStore(folder.Data), new Clock());
+        SearchPlan api = Plan with { Name = "Separate API billing", Spec = Spec with { Provider = Provider.OpenAI } };
+        SearchPlan manual = Plan with { Name = "On demand", Hours = 0 };
+        await workspace.UpdateAsync(p => p with { Discovery = p.Discovery.Put(api).Put(manual).Put(Plan) }, Token);
+        Probe probe = new();
+        probe.Reply.SetResult(new AiFailure(AiFailureReason.OutOfCredit, "Limit reached"));
+        using SearchSession session = new(workspace, new SettingsProviders { Research = probe });
+        Assert.True(await session.RunAsync(Spec, null, false) is AiFailure);
+        Assert.Equal(api, session.Due());
+        Assert.True(Assert.Single(workspace.Preferences.Discovery.Plans, p => p.Name == "Engineering").Paused);
+        Assert.Contains(manual, workspace.Preferences.Discovery.Plans);
+    }
+
+    [Fact]
     public void Manual_paused_and_once_per_launch_are_distinct()
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;

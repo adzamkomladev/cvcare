@@ -35,9 +35,20 @@ public sealed record DiscoveryState
     };
 
     public static Preferences Record(Preferences preferences, SearchPlan? plan, SearchSpec spec,
-        DateTimeOffset now, bool automatic, Findings? found, string outcome, bool pause)
+        DateTimeOffset now, bool automatic, Findings? found, AiFailure? failure)
     {
         DiscoveryState state = preferences.Discovery;
+        string outcome = failure?.Message ?? (found!.Partial ? "Partial" : "Complete");
+        bool pause = automatic && failure is { Reason: not (AiFailureReason.Busy or AiFailureReason.Unreachable) };
+        if (failure is { Reason: AiFailureReason.OutOfCredit or AiFailureReason.MissingKey })
+        {
+            state = state with
+            {
+                Plans = [.. state.Plans.Select(p => p.Hours != 0 && p.Spec.Provider == spec.Provider
+                    && p.Spec.Gateway == spec.Gateway ? p with { Paused = true } : p)],
+            };
+        }
+
         HashSet<string> previous = [.. state.Seen, .. preferences.DismissedJobs,
             .. preferences.SavedJobs.Select(job => job.Identity), .. state.Inbox.Select(job => job.Identity)];
         Opportunity[] fresh = found is null ? [] : [.. found.Jobs.Where(job => previous.Add(job.Identity))];

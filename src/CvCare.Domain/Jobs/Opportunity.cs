@@ -14,19 +14,18 @@ public sealed record Opportunity(string Title, string Url, string Excerpt)
         && uri is { Scheme: "https", IsDefaultPort: true, IsLoopback: false, UserInfo.Length: 0, HostNameType: UriHostNameType.Dns }
         && uri.Host.Contains('.') ? uri : null;
 
-    public string Identity
-    {
-        get
-        {
-            if (Link(Url) is not { } uri)
-            {
-                return "";
-            }
+    public string Identity => IdentityFor(Url);
 
-            string query = string.Join('&', uri.Query.TrimStart('?').Split('&').Where(part =>
-                !part.StartsWith("utm_", StringComparison.OrdinalIgnoreCase)));
-            return new UriBuilder(uri) { Query = query, Fragment = "" }.Uri.AbsoluteUri;
+    public static string IdentityFor(string url)
+    {
+        if (Link(url) is not { } uri)
+        {
+            return "";
         }
+
+        string query = string.Join('&', uri.Query.TrimStart('?').Split('&').Where(part =>
+            !part.StartsWith("utm_", StringComparison.OrdinalIgnoreCase)));
+        return new UriBuilder(uri) { Query = query, Fragment = "" }.Uri.AbsoluteUri;
     }
 
     public bool Usable => Title is { Length: > 0 and <= 240 } && Excerpt is { Length: > 0 and <= 600 }
