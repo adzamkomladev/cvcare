@@ -7,6 +7,30 @@ namespace CvCare.Desktop.Discovery;
 public sealed partial class DiscoverPage
 {
     private SearchPlan? _resultPlan;
+    private int? _matchesToast;
+
+    // Discover already shows the new count in its Inbox tab. Keep notifications clear of the form.
+    internal bool Showing
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value)
+            {
+                ClearMatchesToast();
+            }
+        }
+    }
+
+    private void ClearMatchesToast()
+    {
+        if (_matchesToast is { } id)
+        {
+            toasts.Dismiss(id);
+            _matchesToast = null;
+        }
+    }
 
     [Command]
     private async void EditResult()
@@ -56,9 +80,10 @@ public sealed partial class DiscoverPage
         {
             toasts.Show($"{plan.Name} · {failure.Message}", NoticeKind.Warning);
         }
-        else if (Data.Unread > before)
+        else if (!Showing && Data.Unread > before)
         {
-            toasts.Show($"{Data.Unread - before} new in Discover · {plan.Name}", NoticeKind.Success);
+            ClearMatchesToast();
+            _matchesToast = toasts.Show($"{Data.Unread - before} new in Discover · {plan.Name}", NoticeKind.Success);
         }
 
         if (_session.Due() is not null)

@@ -162,6 +162,7 @@ public sealed partial class CvCareApp : App, IDisposable
 
         _onwards = section > _section;
         _tailor.Showing = section is Section.Tailor;
+        _discover.Showing = section is Section.Discover;
         _section = section;
     }
 
