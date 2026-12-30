@@ -5,9 +5,20 @@
 
 # CvCare
 
-Build a general CV or tailor one to a job in a native C# desktop app. CV editing
-works offline. Your saved profile is the source of facts, and application drafts are separate
-from both the profile and the original checked CV.
+Build a general CV offline or tailor one to a job in a native C# desktop app for Windows, macOS or Linux.
+CV Care checks AI-written lines against your profile before they reach your CV.
+Each application keeps a separate draft and the original checked CV.
+
+[Download CV Care](https://github.com/adzamkomladev/cvcare/releases/latest) · [Install](#install) · [Screenshots](#screenshots) · [Try the sample](#try-the-sample)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/match-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/match-light.png">
+  <img alt="CV Care compares a platform engineering job with Ada’s CV. Kubernetes is covered and Terraform is missing." src="docs/screenshots/match-light.png">
+</picture>
+
+In this sample, Ada’s experience covers Kubernetes. Open [Kept out](docs/screenshots/README.md#see-what-stayed-out)
+to see why CV Care rejected a claim that she led a Terraform migration.
 
 ## Install
 
@@ -35,6 +46,18 @@ your download for corruption.
 Close the app before upgrading. Windows installs under `%LOCALAPPDATA%\Programs\CvCare`
 for the current user. Remove it through **Settings → Apps → Installed apps**.
 Uninstalling leaves your saved documents and system credentials intact.
+
+## Screenshots
+
+| General CV · Light mode | Discover · Dark mode |
+| --- | --- |
+| [![Experience editor beside the live CV preview](docs/screenshots/editor-light.png)](docs/screenshots/editor-light.png) | [![Discover listings sorted by closing date](docs/screenshots/discover-dark.png)](docs/screenshots/discover-dark.png) |
+| Edit an achievement and check the printed page as you type. | Find roles near Leeds, compare CVs and review the original advert. |
+
+**[Explore all eight screens in light and dark mode](docs/screenshots/README.md)**
+
+Follow the [sample profile](samples/profile.json) through template selection, job search,
+evidence checks and interview notes. The vacancies and AI responses are fictional.
 
 ## Update CV Care
 
