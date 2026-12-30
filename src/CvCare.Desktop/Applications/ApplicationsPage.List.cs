@@ -13,6 +13,8 @@ public sealed partial class ApplicationsPage
 
     private readonly TextEditor _search = new();
     private ApplicationStatus? _filter;
+    private const int PageSize = 40;
+    private int _show = PageSize;
 
     private void List()
     {
@@ -53,14 +55,19 @@ public sealed partial class ApplicationsPage
             Filters();
             using (Column(id: "list", role: Role.List, label: "Applications").Gap(10))
             {
-                bool any = false;
+                int shown = 0;
                 foreach (ApplicationSummary application in workspace.Applications.Where(IsShown))
                 {
-                    any = true;
+                    if (shown++ == _show)
+                    {
+                        Button("Show more applications", MoreCommand, id: "more").AlignSelf(Align.Start);
+                        break;
+                    }
+
                     Application(application);
                 }
 
-                if (!any)
+                if (shown == 0)
                 {
                     Text("No applications match.").Muted().PadX(12);
                 }
@@ -136,11 +143,12 @@ public sealed partial class ApplicationsPage
     }
 
     [Command]
-    private void Filter(ApplicationStatus? status) => _filter = status;
+    private void Filter(ApplicationStatus? status) => (_filter, _show) = (status, PageSize);
+
+    [Command]
+    private void More() => _show += PageSize;
 
     // The list reads what was typed. The command is what makes it render again.
     [Command]
-    private void Searched()
-    {
-    }
+    private void Searched() => _show = PageSize;
 }

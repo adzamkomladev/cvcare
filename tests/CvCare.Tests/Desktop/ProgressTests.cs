@@ -10,6 +10,31 @@ namespace CvCare.Tests.Desktop;
 public sealed class ProgressTests
 {
     [Fact]
+    public async Task The_list_draws_a_page_at_a_time_and_search_still_includes_later_applications()
+    {
+        using TemporaryFolder folder = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        ApplicationStore store = new(folder.Data);
+        for (int i = 0; i <= 40; i++)
+        {
+            var job = JobApplication.Start(new("Advert"), Sample.Brief with { Title = $"Role {i}" }, Sample.Cv,
+                DateTimeOffset.UnixEpoch.AddDays(i));
+            await store.SaveAsync(job, TestContext.Current.CancellationToken);
+        }
+
+        using HeadlessHost host = folder.Open(fonts);
+        host.Press("Applications", Role.Tab);
+        Assert.Empty(host.FindAll("Open the CV for Role 0"));
+        host.Press("Show more applications");
+        Assert.NotEmpty(host.FindAll("Open the CV for Role 0"));
+        host.Click("Search role or company", Role.TextField);
+        host.Type("Role 0");
+        host.Settle();
+        Assert.NotEmpty(host.FindAll("Open the CV for Role 0"));
+        Assert.Empty(host.FindAll("Open the CV for Role 40"));
+    }
+
+    [Fact]
     public async Task A_saved_deadline_is_reachable_even_before_the_first_application()
     {
         using TemporaryFolder folder = new();
