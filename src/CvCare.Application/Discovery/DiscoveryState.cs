@@ -14,10 +14,24 @@ public sealed record DiscoveryState
     public IReadOnlyList<Opportunity> Inbox { get; init; } = [];
     public IReadOnlyList<string> Seen { get; init; } = [];
     public int Unread { get; init; }
+    public IReadOnlyList<string> Deprioritised { get; init; } = [];
+
+    public DiscoveryState PreferLess(string term) => this with
+    {
+        Deprioritised = [term, .. Deprioritised.Where(t => !string.Equals(t, term, StringComparison.OrdinalIgnoreCase)).Take(19)],
+    };
+
+    public DiscoveryState ForgetPreference(string term) => this with
+    {
+        Deprioritised = [.. Deprioritised.Where(t => !string.Equals(t, term, StringComparison.OrdinalIgnoreCase))],
+    };
 
     public bool Valid => Plans.Count <= 25 && Plans.All(p => p is { Valid: true })
         && Plans.DistinctBy(p => p.Id).Count() == Plans.Count
         && Plans.DistinctBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Count() == Plans.Count
+        && Deprioritised.Count <= 20 && Deprioritised.All(t => t is { Length: > 0 and <= 48 }
+            && t.Any(char.IsLetter) && !t.Any(char.IsControl))
+        && Deprioritised.Distinct(StringComparer.OrdinalIgnoreCase).Count() == Deprioritised.Count
         && History.Count <= 50 && History.All(r => r is not null && Enum.IsDefined(r.Provider)
             && r.Name.Length <= 64 && r.Outcome.Length <= 500)
         && Inbox.Count <= 100 && Inbox.All(j => j is { Usable: true })
