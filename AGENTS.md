@@ -16,6 +16,26 @@ dotnet run eng/drive.cs -- "check; shot a.png"    # the same, headless; pictures
 
 Never run the app against the user's own data or key: `eng/drive.cs` sets `CVCARE_DATA`, `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` for you.
 
+### Navigate and inspect the actual app
+
+Read [CushtyUI's agent guide](https://github.com/Geevo/CushtyUI/blob/master/AGENTS.md).
+Upstream `--ask` keeps a live session. Here use the isolated driver, which sends the same commands
+to DesktopHost via `--headless -c`. Build after edits. Keep navigation and assertions in one command.
+
+```
+dotnet run eng/drive.cs -- 'tree depth=3; dump; help click'
+dotnet run eng/drive.cs -- 'click Applications tab; check; shot applications.png'
+dotnet run eng/drive.cs -- 'size 820 680; click Settings tab; sweep; shot settings.png'
+```
+
+- Use PowerShell 7 single quotes around a script and double quotes around multiword labels.
+  Use `find "label"`, `actions "label"` and `tree "label" depth=2` to locate targets, roles and source lines.
+  Click a field then `type "sample text"`. See `help all` for assertions, waits and keyboard input.
+- Exercise empty, populated, error and dialog states. Run `check` in each, then `sweep` for breakpoints,
+  themes and scaling. Inspect the PNGs in `artifacts/drive` for visual issues checks miss.
+- Each call starts fresh. `--keep` retains sample documents only. Run sequentially as the stub uses one port.
+  Use `--stats` for process totals or warm up then use `alloc <command>` for frame allocations.
+
 ## Where things go
 
 | Project | Holds | May use |
