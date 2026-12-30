@@ -11,6 +11,7 @@ public sealed partial class DiscoverPage
 
     private void CloseDetails()
     {
+        ResetBrief();
         _report = _detail = _manage = null;
         _paste.Value = "";
         _pasting = false;
@@ -85,114 +86,4 @@ public sealed partial class DiscoverPage
         CheckState.Baseline => "First reading",
         _ => "Checked",
     };
-
-    private void Reading(Opportunity job)
-    {
-        if (job.Check is { Latest: { } read } check)
-        {
-            if (check.State >= CheckState.Unverified)
-            {
-                Text("Last usable reading · check the source before applying").Bold().Wrap();
-            }
-            string method = read.Pasted ? "Pasted" : "Read from advert";
-            Text($"{method} · {read.ReadAt:d MMM yyyy, HH:mm}").Small().Muted().Wrap();
-            if (read.Closure.Length > 0)
-            {
-                Text($"“{read.Closure}”").Wrap().Bold();
-            }
-
-            if (check.Previous is { } before)
-            {
-                Differences(before, read);
-            }
-            if (read.Deadline is not null)
-            {
-                Text($"“{read.DateQuote}”").Wrap();
-            }
-            else
-            {
-                Text("No clear closing date in this reading.").Small().Muted().Wrap();
-            }
-
-            if (check.Pending && read.Deadline is { } date)
-            {
-                Text($"Saved deadline · {job.Deadline:d MMM yyyy}").Wrap();
-                using (Row().Gap(8).WrapItems())
-                {
-                    Button($"Use {date:d MMM yyyy}", UseDateCommand(job), ButtonKind.Primary).Disabled(Busy);
-                    Button("Keep current date", KeepDateCommand(job)).Disabled(Busy);
-                }
-            }
-            else if (check.Previous is not null && !check.Acknowledged)
-            {
-                Button("Mark reviewed", AcknowledgeCommand(job)).AlignSelf(Align.Start).Disabled(Busy);
-            }
-        }
-        else
-        {
-            Text("No verified reading yet. Review the advert or paste the job title, employer and description.").Wrap();
-        }
-
-        using (Row().Gap(12).ItemsCenter().WrapItems())
-        {
-            Button(_pasting ? "Cancel paste" : "Paste advert", PasteModeCommand, ButtonKind.Link).Disabled(Busy);
-            if (job.Check is not null)
-            {
-                Button("Clear history", ClearReadingCommand(job), ButtonKind.Ghost).Disabled(Busy)
-                    .Tooltip("Remove the readings and keep the current deadline");
-            }
-        }
-        if (_pasting)
-        {
-            TextField(_paste, "Include job title and employer", label: "Advert text").MinHeight(100).FillWidth().Disabled(Busy);
-            Button("Compare locally", PasteAdvertCommand(job), ButtonKind.Primary).AlignSelf(Align.Start)
-                .Disabled(Busy || string.IsNullOrWhiteSpace(_paste.Value) || _paste.Value.Length > 60000);
-        }
-    }
-
-    private void Differences(JobObservation before, JobObservation read)
-    {
-        if (before.DateQuote.Length > 0 && before.Deadline != read.Deadline)
-        {
-            Text($"Previous advert · {before.DateQuote}").Small().Muted().Wrap();
-        }
-        if (before.Location != read.Location)
-        {
-            Text($"Location · {Place(before.Location)} → {Place(read.Location)}").Wrap();
-        }
-        foreach (string line in before.Requirements.Except(read.Requirements))
-        {
-            Text($"Previously · {line}").Id(line).Muted().Wrap();
-        }
-        foreach (string line in read.Requirements.Except(before.Requirements))
-        {
-            Text($"Now · {line}").Id(line).Bold().Wrap();
-        }
-    }
-
-    private static string Place(string value) => value.Length > 0 ? value : "Unspecified";
-
-    [Command]
-    private void UseDate(Opportunity job) => Replace(job, AdvertCheck.Decide(job, true));
-
-    [Command]
-    private void KeepDate(Opportunity job) => Replace(job, AdvertCheck.Decide(job, false));
-
-    [Command]
-    private void Acknowledge(Opportunity job) => Replace(job, job with { Check = job.Check! with { Acknowledged = true } });
-
-    [Command]
-    private void ClearReading(Opportunity job) => Replace(job, job with { Check = null });
-
-    [Command]
-    private void PasteMode() => _pasting = !_pasting;
-
-    [Command]
-    private void PasteAdvert(Opportunity job)
-    {
-        Replace(job, AdvertCheck.Observe(job, _paste.Value, workspace.LocalNow, pasted: true));
-        _paste.Value = "";
-        _pasting = false;
-        _read.Remove(job.Identity);
-    }
 }

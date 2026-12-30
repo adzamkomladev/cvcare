@@ -1,3 +1,4 @@
+using CvCare.Application.Ai;
 using CvCare.Application.Ports;
 using CvCare.Domain.Jobs;
 using CvCare.Infrastructure.Storage;
@@ -77,6 +78,31 @@ public sealed class SavedDiscoveryTests
         host.Press("Unlink jobs.example.org");
         Assert.All((await store.LoadAsync(Token)).SavedJobs, j => Assert.Null(j.Group));
         Assert.Equal(0, reader.Calls);
+    }
+
+    [Fact]
+    public async Task Preview_uses_the_selected_provider_and_sending_does_not_change_the_cv_or_date()
+    {
+        using TemporaryFolder folder = new();
+        PreferencesStore store = new(folder.Data);
+        var first = AdvertCheck.Observe(Job, "Engineer at Acme\nTerraform preferred.", DateTimeOffset.UtcNow);
+        var next = AdvertCheck.Observe(first, "Engineer at Acme\nTerraform required.", DateTimeOffset.UtcNow);
+        await store.SaveAsync(new Preferences { Connection = new Connection(Provider.ChatGPT, "chosen"), SavedJobs = [next] }, Token);
+        var model = new ScriptedModel().On("Prioritise up to",
+            """{"changes":[{"before":"Terraform preferred.","now":"Terraform required.","term":"Terraform"}]}""");
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, providers: new OneModel(model), adverts: new Probe());
+        host.Press("Discover", Role.Tab);
+        host.Press("Saved jobs", Role.Tab);
+        host.Press("View details");
+        host.Press("What changed for my CV?");
+        Assert.Empty(model.Requests);
+        host.Press("Send once");
+        Assert.Single(model.Requests);
+        Assert.NotEmpty(host.FindAll("Check your evidence for this requirement before including it."));
+        var saved = await store.LoadAsync(Token);
+        Assert.Null(saved.General);
+        Assert.Equal(Job.Deadline, saved.SavedJobs[0].Deadline);
     }
 
     private sealed class Probe : IAdvertReader

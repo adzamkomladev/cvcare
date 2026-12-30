@@ -32,6 +32,11 @@ public sealed partial class DiscoverPage
             }
 
             LinkedApplications(row);
+            if (_detail == job.Identity || _manage == job.Identity)
+            {
+                SavedStatus(job);
+                return;
+            }
             if (job.Check?.Latest is null)
             {
                 Text(job.Excerpt).Wrap().LineHeight(1.45f);
@@ -143,6 +148,10 @@ public sealed partial class DiscoverPage
                         MenuSeparator();
                         MenuItem("Check history", CheckDetailsCommand(job));
                         MenuItem("Manage sources", ManageCommand(job));
+                        if (job.Check is not null)
+                        {
+                            MenuItem("Clear check history", ClearReadingCommand(job));
+                        }
                         MenuItem(job.Archived ? "Restore" : "Archive", ArchiveCommand(job));
                     }
                     if (!kept)
