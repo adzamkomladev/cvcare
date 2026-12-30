@@ -1,7 +1,8 @@
 # CV Care in light and dark mode
 
 Follow Ada Example from her first profile entry to an interview for a platform engineering role.
-These screenshots come from CV Care v1.1.16 through v1.1.18 on Windows using the [sample profile](../../samples/profile.json),
+The Discover screens show a local development build based on v1.1.18. The other screens come from
+v1.1.16 through v1.1.18. All use the [sample profile](../../samples/profile.json) on Windows,
 fictional vacancies and a local stand-in for the AI provider.
 
 Select any screenshot to see it at full size. To change the app theme, open **Settings → Appearance**.
@@ -34,7 +35,13 @@ Ada selects **Technical** to put skills near the top. **Use for tailoring** appl
 
 ## Find an opening
 
-Try “Hybrid platform engineering roles near Leeds” in **Discover**. Sort by **Closing soon**, choose **Review advert** for the Globex role, then open it in **Tailor a CV**.
+Try “Hybrid platform engineering roles near Leeds” in **Discover**. Choose a CV, check the career focus and select **Find jobs**.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![Discover search with Ada’s career profile and chosen provider in light mode](search-light.png)](search-light.png) | [![Discover search with Ada’s career profile and chosen provider in dark mode](search-dark.png)](search-dark.png) |
+
+Sort by **Closing soon**. Use **More** to compare CVs or find similar roles. Choose **Review advert** for the Globex role, then open it in **Tailor a CV**.
 
 | Light mode | Dark mode |
 | --- | --- |
@@ -123,10 +130,12 @@ click Experience; wait 0.3; check; shot editor-light.png;
 size 1240 1000; click Templates tab;
 click Technical; wait 0.5; check; shot templates-light.png;
 click "Use for tailoring";
-size 1240 820; click Discover tab;
+size 1160 680; click Discover tab;
 click "Job search"; type "Hybrid platform engineering roles near Leeds";
+check; shot search-light.png;
 click "Find jobs"; wait 1;
 click "Sort jobs" combobox; click "Closing soon" option; check; shot discover-light.png;
+size 1240 820;
 click "Review Platform engineer at Globex"; wait 0.5;
 click "Open in Tailor a CV";
 click "AI provider" combobox; click Claude option;
@@ -185,6 +194,6 @@ click "Inspect One-off searches"; check;'
 ```
 
 Repeat both tours with `Dark radio` and `-dark.png` filenames. Check each image in `artifacts/drive`
-before copying just the 24 named PNGs to `docs/screenshots`. Keep the sample data and logs out of Git.
+before copying just the 26 named PNGs to `docs/screenshots`. Keep the sample data and logs out of Git.
 
 </details>

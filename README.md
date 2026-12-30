@@ -58,7 +58,7 @@ Uninstalling leaves your saved documents and system credentials intact.
 | --- | --- |
 | [![Compare an answer with the original facts](docs/screenshots/practice-dark.png)](docs/screenshots/practice-dark.png) | [![Recorded outcomes by search and CV sent](docs/screenshots/outcomes-light.png)](docs/screenshots/outcomes-light.png) |
 
-**[Explore all twelve screens in light and dark mode](docs/screenshots/README.md)**
+**[Explore all thirteen screens in light and dark mode](docs/screenshots/README.md)**
 
 Follow the [sample profile](samples/profile.json) through template selection, job search,
 evidence checks and interview notes. The vacancies and AI responses are fictional.
@@ -184,13 +184,16 @@ appear in Discover.
 3. Select **Find jobs**. Each request asks for up to eight vacancies and at most three searches.
    ChatGPT uses the plan's tool limits. Paid API requests also set a three-call limit.
    Cancelling stops the request locally. Usage may already count.
-4. Check the links, especially for AI summaries. Vacancies may have closed. The comparison
+4. Open **Search details** to check the CV, provider, model and reported usage.
+   Check the links, especially for AI summaries. Vacancies may have closed. The comparison
    highlights shared terms in the selected CV. It cannot establish proficiency.
 5. **Review advert** contacts the listed site from your device. Check the text before opening
    it in **Tailor a CV**. If retrieval fails, open the source and paste the advert.
    CV Care never applies for you.
 
 ### Explore and refine
+
+Open **Find roles** beside the search prompt to switch the search type.
 
 - **Explore careers** asks the same provider to find different roles that use skills from
   your chosen CV. You can still specify locations, working patterns and other constraints.
@@ -200,7 +203,7 @@ appear in Discover.
 - **Refine search** accepts a follow-up such as “keep Leeds but include remote roles”.
   **Search again** sends the original criteria and your follow-ups as a new request.
   Your saved search stays unchanged.
-- **Find similar** opens an editable draft based on reference keywords from one vacancy.
+- **More → Find similar** opens an editable draft based on reference keywords from one vacancy.
   The original link stays local to exclude that vacancy. Check the keywords and CV before
   selecting **Find jobs**.
 
@@ -218,14 +221,14 @@ you set after dismissing jobs. You can also sort by shared terms, closing date o
 Dates require a labelled day, month and year. Check dates against the advert. A reviewed page
 takes precedence for this session. Saved jobs remember whether the page gave a clear deadline.
 
-- **Compare CVs** shows overlapping terms side by side in a list, starting with your
+- **More → Compare CVs** lists overlapping terms, starting with your
   profile and any general CV. Add tailored CVs and their saved edits, choose a file, or
   drop one while the comparison is open. File comparisons use locally extracted profile
   terms. Reopening a saved file search uses its saved focus until you supply the file again.
 - **Skills & preferences** lists possible gaps mentioned in at least two different vacancies
   in the current results, inbox or saved jobs. Restrict it to adverts reviewed this session
   for a closer look. Shared terms and possible gaps are prompts for review.
-- **Dismiss** hides one job. Optionally select a suggested term to lower similar jobs in
+- **More → Dismiss** hides an unsaved job. Optionally select a suggested term to lower similar jobs in
   Recommended. **Undo** restores the listing and reverses that choice. Remove learned terms
   under **Skills & preferences**. CV Care remembers up to 20 terms locally.
 
