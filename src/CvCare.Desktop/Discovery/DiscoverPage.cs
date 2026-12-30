@@ -163,21 +163,24 @@ public sealed partial class DiscoverPage(
 
     private IReadOnlyList<Opportunity>? _spotlight;
 
-    internal void ShowSaved(Opportunity job)
-    {
-        Show(Screen.Saved);
-        _spotlight = [job];
-    }
+    internal void ShowSaved(Opportunity job) => Navigate(Screen.Saved, [job]);
 
     [Command]
-    private void Show(Screen screen)
+    private void Show(Screen screen) => Navigate(screen, null);
+
+    private void Navigate(Screen screen, IReadOnlyList<Opportunity>? spotlight)
     {
-        _spotlight = null;
+        _spotlight = spotlight;
         _screen = screen;
         _visible = 10;
         _comparing = null;
         _problem = null;
         Hide();
+        if (screen is Screen.Saved or Screen.Inbox or Screen.Results)
+        {
+            RestoreRanking(screen);
+        }
+
         if (screen == Screen.Inbox && Data.Unread > 0)
         {
             Change(p => p with { Discovery = p.Discovery with { Unread = 0 } });

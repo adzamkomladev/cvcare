@@ -22,7 +22,9 @@ public sealed class ApplicationStore(DataFolder folder) : IApplicationStore
             {
                 void Listed(ApplicationSummary summary)
                 {
-                    if (PathOf(summary.Id) != path || !Enum.IsDefined(summary.Status) || summary.Score is < 0 or > 100)
+                    if (PathOf(summary.Id) != path || !Enum.IsDefined(summary.Status) || summary.Score is < 0 or > 100
+                        || summary.Next is { } reminder && !Enum.IsDefined(reminder.Kind)
+                        || summary.Vacancy is { } link && (link.Length is 0 or > 8192 || link.Any(char.IsControl)))
                     {
                         throw new StorageException("Invalid application summary.");
                     }

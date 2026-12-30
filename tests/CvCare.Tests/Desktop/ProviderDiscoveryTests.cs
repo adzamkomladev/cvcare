@@ -150,6 +150,25 @@ public sealed class ProviderDiscoveryTests
         Assert.Equal(1, probe.Calls);
     }
 
+    [Fact]
+    public async Task An_inbox_from_one_search_uses_the_original_cv_when_reopened()
+    {
+        using TemporaryFolder folder = new();
+        SearchOrigin origin = new(Guid.NewGuid(), "Design", "General CV", null, DateTimeOffset.UtcNow)
+            { Kind = CvSource.General };
+        Opportunity vacancy = new("Designer", "https://example.org/123", "Design") { Origin = origin };
+        Preferences prefs = new() { General = Document("Designer"), Discovery = new() { Inbox = [vacancy] } };
+        await new PreferencesStore(folder.Data).SaveAsync(prefs, TestContext.Current.CancellationToken);
+        Probe probe = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, research: probe);
+        host.Press("Discover", Role.Tab);
+        host.Press("Inbox");
+        Assert.NotEmpty(host.FindAll("In this CV · Designer"));
+        Assert.NotEmpty(host.FindAll("Design · General CV"));
+        Assert.Equal(0, probe.Calls);
+    }
+
     private static CvDocument Document(string headline) => new(
         [new Paragraph(Ink.Headline, headline), new Paragraph(Ink.Contact, "ada@example.com")],
         [new PaperSection("Skills", false, [new PaperItem([new Paragraph(Ink.Skill, "Hidden", false)])])],

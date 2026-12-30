@@ -26,6 +26,6 @@ internal static class SearchAttribution
             }
         }
 
-        return new(plan?.Id, plan?.Name ?? "One-off search", label, spec.ApplicationId, now);
+        return new(plan?.Id, plan?.Name ?? "One-off search", label, spec.ApplicationId, now) { Kind = spec.Source };
     }
 }

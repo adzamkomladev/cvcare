@@ -20,16 +20,6 @@ public sealed partial class DiscoverPage
     private string MatchLabel => _rank.Source == CvSource.Profile ? "In your profile" :
         _rankNote is null ? "In this CV" : "In saved focus";
 
-    private async Task RankSearchAsync(SearchSpec spec, LocalCv? file)
-    {
-        _rankFile = file;
-        _rank = new(spec.Source, spec.ApplicationId);
-        if (_rank.Id is { } id)
-        {
-            await LoadRankAsync(id);
-        }
-    }
-
     private async Task LoadRankAsync(JobApplicationId id)
     {
         _loading = true;
@@ -63,10 +53,10 @@ public sealed partial class DiscoverPage
         };
         if (terms is null)
         {
-            bool focus = _lastSearch is { } spec && spec.Source == _rank.Source && spec.ApplicationId == _rank.Id;
+            bool focus = !string.IsNullOrWhiteSpace(_focusForRanking) && _rank == _originalChoice;
             _rankNote = focus ? "Using the saved career focus. Choose a CV to compare the full text."
                 : "This CV is unavailable. Choose another source to resume matching.";
-            terms = new HashSet<string>(JobTerms.Keywords(focus ? _lastSearch!.Focus : ""), StringComparer.OrdinalIgnoreCase);
+            terms = new HashSet<string>(JobTerms.Keywords(focus ? _focusForRanking! : ""), StringComparer.OrdinalIgnoreCase);
         }
 
         _onlyProfile = new(_profileTerms, StringComparer.OrdinalIgnoreCase);
@@ -96,9 +86,9 @@ public sealed partial class DiscoverPage
             Add(new(CvSource.Tailored, app.Id), app.Title, $"{app.Company} · {app.CreatedAt:d MMM yyyy}");
         }
 
-        if (_rankFile is not null || _lastSearch?.Source == CvSource.Imported)
+        if (_rankFile is not null || _originalChoice?.Source == CvSource.Imported)
         {
-            Add(new(CvSource.Imported), _rankFile?.Name ?? "Saved career focus");
+            Add(new(CvSource.Imported), _rankFile?.Name ?? (_focusForRanking is null ? "Choose file again" : "Saved career focus"));
         }
 
         RankChoice selected = _rank.Source == CvSource.Edition ? new(CvSource.Tailored, _rank.Id) : _rank;

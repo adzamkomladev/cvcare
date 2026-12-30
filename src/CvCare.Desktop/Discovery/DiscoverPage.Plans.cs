@@ -1,6 +1,7 @@
 using CvCare.Application.Discovery;
 using CvCare.Application.Ports;
 using CvCare.Desktop.Look;
+using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Discovery;
 

@@ -58,6 +58,11 @@ public sealed partial class DiscoverPage
             using (Sheet(job.Url, 10))
             {
                 Heading(job.Title);
+                if (_screen != Screen.Results && job.Origin is { } origin)
+                {
+                    Text($"{origin.Search} · {origin.Cv}").Small().Muted().Wrap();
+                }
+
                 LinkedApplications(row);
                 TimingHint(fit);
                 Text(job.Excerpt).Wrap();

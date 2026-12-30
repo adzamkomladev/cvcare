@@ -83,7 +83,11 @@ public sealed partial class DiscoverPage
             _comparison.Add(("General CV", match.Compare(general)));
         }
 
-        if (_screen == Screen.Results && _lastSearch is { Source: CvSource.Imported } spec)
+        if (_rank.Source == CvSource.Imported && _rankFile is { } selected)
+        {
+            _comparison.Add((selected.Name, [.. match.Signals.TermsFound.Where(selected.Terms.Contains)]));
+        }
+        else if (_screen == Screen.Results && _lastSearch is { Source: CvSource.Imported } spec)
         {
             var file = _lastFile ?? new LocalCv("Saved career focus", new HashSet<string>(
                 JobTerms.Keywords(spec.Focus), StringComparer.OrdinalIgnoreCase));

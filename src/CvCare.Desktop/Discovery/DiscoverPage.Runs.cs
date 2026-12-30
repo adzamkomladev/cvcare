@@ -1,5 +1,6 @@
 using CvCare.Application.Ai;
 using CvCare.Application.Discovery;
+using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Discovery;
 
@@ -101,7 +102,6 @@ public sealed partial class DiscoverPage
                 _results = found;
                 _dismissed = null;
                 _listed = null;
-                await RankSearchAsync(spec, file);
                 Show(Screen.Results);
                 break;
             case AiFailure failure:
