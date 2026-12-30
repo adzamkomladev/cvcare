@@ -17,6 +17,9 @@ public interface ILanguageModel
 public sealed record ModelRequest(
     string Instructions, string Input, string AnswerSchema, Effort Effort, bool AutomaticEffort = false)
 {
+    /// <summary>Require explicit consent for each attempt and stay on the selected model.</summary>
+    public bool SingleAttempt { get; init; }
+
     /// <summary>Pictures to read along with the input. Data, like the rest of it.</summary>
     public IReadOnlyList<Picture> Pictures { get; init; } = [];
 }

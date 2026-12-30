@@ -4,6 +4,7 @@ public enum Topic { Requirement, Contribution, Result, Gap, Employer }
 
 public sealed record PracticeQuestion(Topic Topic, string Question, Priority Evidence)
 {
+    public string? Reference { get; init; }
     public string Label => Topic switch
     {
         Topic.Requirement => "The role",

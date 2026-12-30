@@ -1,0 +1,35 @@
+{
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string"
+    },
+    "quote": {
+      "type": "string"
+    },
+    "answerQuote": {
+      "type": "string"
+    },
+    "signal": {
+      "type": "string",
+      "enum": [
+        "specific",
+        "ownership",
+        "measurement",
+        "evidence",
+        "structure"
+      ]
+    },
+    "followUp": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "source",
+    "quote",
+    "answerQuote",
+    "signal",
+    "followUp"
+  ],
+  "additionalProperties": false
+}

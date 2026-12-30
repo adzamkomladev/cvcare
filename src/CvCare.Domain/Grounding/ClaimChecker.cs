@@ -122,8 +122,7 @@ public sealed class ClaimChecker(FactBook facts, IReadOnlyList<Requirement> requ
             }
         }
 
-        string? ownership = Terms.Written(claim).FirstOrDefault(word => OwnershipClaims.Contains(Terms.Normalize(word)));
-        if (ownership is not null && !evidenceWords.Overlaps(OwnershipEvidence))
+        if (OverstatesOwnership(claim, evidenceWords) is { } ownership)
         {
             yield return new InflatedOwnership(ownership);
         }
@@ -137,6 +136,10 @@ public sealed class ClaimChecker(FactBook facts, IReadOnlyList<Requirement> requ
             }
         }
     }
+
+    internal static string? OverstatesOwnership(string claim, HashSet<string> evidenceWords) =>
+        evidenceWords.Overlaps(OwnershipEvidence) ? null
+        : Terms.Written(claim).FirstOrDefault(word => OwnershipClaims.Contains(Terms.Normalize(word)));
 
     // Something done in a role was done at that employer, under that title and in those years.
     private static string[] EvidenceOf(Fact fact) =>

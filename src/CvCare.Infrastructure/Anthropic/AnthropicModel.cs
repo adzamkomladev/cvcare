@@ -39,7 +39,7 @@ public sealed class AnthropicModel(HttpClient http, IApiKeyStore keys, Anthropic
         for (int attempt = 0; ; attempt++)
         {
             (ModelReply reply, TimeSpan? askedToWait) = await SendAsync(request, key, cancellation);
-            if (reply is not AiFailure { Reason: AiFailureReason.Busy }
+            if (request.SingleAttempt || reply is not AiFailure { Reason: AiFailureReason.Busy }
                 || attempt >= options.RetryDelays.Count
                 || askedToWait > options.LongestRetryDelay)
             {
@@ -86,14 +86,18 @@ public sealed class AnthropicModel(HttpClient http, IApiKeyStore keys, Anthropic
             request.Instructions,
             [new InputMessage("user", Content(request))],
             new OutputConfig(EffortName(request.Effort), new OutputFormat("json_schema", schema.RootElement.Clone())),
-            Fallbacks: "default");
+            Fallbacks: request.SingleAttempt ? null : "default");
         // Serialized first, so that it goes with its length: JsonContent sends chunks, which some gateways refuse.
         ByteArrayContent content = new(JsonSerializer.SerializeToUtf8Bytes(body, AnthropicJson.Default.MessagesRequest));
         content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
         HttpRequestMessage message = new(HttpMethod.Post, new Uri(options.BaseUrl!, "v1/messages")) { Content = content };
         message.Headers.Add("x-api-key", key);
         message.Headers.Add("anthropic-version", ApiVersion);
-        message.Headers.Add("anthropic-beta", FallbackBeta);
+        if (!request.SingleAttempt)
+        {
+            message.Headers.Add("anthropic-beta", FallbackBeta);
+        }
+
         return message;
     }
 
