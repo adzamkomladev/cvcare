@@ -125,6 +125,20 @@ public sealed partial class TailorPage
     /// <summary>Shows the form for another job, with whatever is already typed in it.</summary>
     internal void NewApplication() => _open = null;
 
+    internal bool Import(string url, string description)
+    {
+        if (HasInput || Fetching || _adding || _retrieved is not null)
+        {
+            return false;
+        }
+
+        NewApplication();
+        _url.Value = url;
+        _advert.Value = description;
+        AdvertChanged();
+        return true;
+    }
+
     [Command]
     private void AskClear() => _clearing = true;
 

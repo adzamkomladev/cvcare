@@ -2,6 +2,7 @@ using CvCare.Application;
 using CvCare.Application.Ai;
 using CvCare.Application.Ports;
 using CvCare.Desktop.Applications;
+using CvCare.Desktop.Discovery;
 using CvCare.Desktop.Look;
 using CvCare.Desktop.Profile;
 using CvCare.Desktop.Settings;
@@ -11,16 +12,6 @@ using CvCare.Desktop.Templates;
 using CvCare.Domain.Tailoring;
 
 namespace CvCare.Desktop;
-
-public enum Section
-{
-    Profile,
-    Studio,
-    Tailor,
-    Templates,
-    Applications,
-    Settings,
-}
 
 /// <summary>The window: the sections down the side, and the page of the one that is open.</summary>
 public sealed partial class CvCareApp : App, IDisposable
@@ -33,6 +24,7 @@ public sealed partial class CvCareApp : App, IDisposable
     private readonly ProfilePage _profile;
     private readonly StudioPage _studio;
     private readonly TailorPage _tailor;
+    private readonly DiscoverPage _discover;
     private readonly TemplatesPage _templates;
     private readonly ApplicationsPage _applications;
     private readonly SettingsPage _settings;
@@ -48,6 +40,7 @@ public sealed partial class CvCareApp : App, IDisposable
         _profile = new ProfilePage(workspace, _toasts, services.Imports, services.Providers, Open, Configure);
         _studio = new StudioPage(workspace, services, _toasts);
         _tailor = new TailorPage(workspace, services, _toasts, _profile, Edit, Open, Configure);
+        _discover = new DiscoverPage(workspace, services, _tailor.Import, Open, Configure);
         workspace.ApplicationDeleted += _tailor.Forget;
         _templates = new TemplatesPage(workspace, services.Paper, _toasts, UseTemplate, OpenDesigner);
         _applications = new ApplicationsPage(workspace, _toasts, Edit, Open, _tailor.Resume,
@@ -122,6 +115,7 @@ public sealed partial class CvCareApp : App, IDisposable
 
     public void Dispose()
     {
+        _discover.Dispose();
         _settings.Dispose();
         _workspace.ApplicationDeleted -= _tailor.Forget;
         _profile.Stop();
@@ -143,6 +137,7 @@ public sealed partial class CvCareApp : App, IDisposable
             {
                 Section.Profile => _profile,
                 Section.Studio => _studio,
+                Section.Discover => _discover,
                 Section.Tailor => _tailor,
                 Section.Templates => _templates,
                 Section.Applications => _applications,

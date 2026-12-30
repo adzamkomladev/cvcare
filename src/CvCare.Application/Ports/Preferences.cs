@@ -1,4 +1,5 @@
 using CvCare.Application.Ai;
+using CvCare.Domain.Jobs;
 using CvCare.Domain.Tailoring;
 
 namespace CvCare.Application.Ports;
@@ -24,6 +25,8 @@ public sealed record Preferences
     public IReadOnlyList<string> DefaultOrder { get; init; } = [];
     public IReadOnlyList<string> DefaultSidebar { get; init; } = Template.StandardSidebar;
     public CvDocument? General { get; init; }
+    public IReadOnlyList<Opportunity> SavedJobs { get; init; } = [];
+    public IReadOnlyList<string> DismissedJobs { get; init; } = [];
 
     public Connection ForProvider(Provider provider) => Connection.Provider == provider ? Connection
         : OtherProviders.FirstOrDefault(c => c.Provider == provider) ?? Connection.Default(provider);

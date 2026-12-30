@@ -20,7 +20,7 @@ public static class JobTerms
         [.. Terms.Written(text).Where(word => !Common.Contains(word) && word.Any(char.IsLetter))
             .Distinct(StringComparer.OrdinalIgnoreCase)];
 
-    internal static string Phrase(string text) => $" {string.Join(' ', Terms.Written(text))} ";
+    internal static string Phrase(string text) => Terms.Phrase(text);
 
     public static bool Contains(string text, string name) =>
         Phrase(name) is { Length: > 2 } sought && Phrase(text).Contains(sought, StringComparison.OrdinalIgnoreCase);
