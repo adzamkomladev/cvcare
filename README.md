@@ -179,7 +179,7 @@ one run per search when you return.
 - **Inbox** keeps up to 100 new matches from saved searches. Discover filters out saved jobs,
   the last 500 dismissed links and recent duplicates. Save a job to keep it.
 - **History** lists the last 50 completed or failed attempts with usage when available.
-  If sign-in expires or the provider reports exhausted credit, check settings and resume the
+  Signing out of ChatGPT pauses its schedules. If access expires or credit runs out, resume the
   paused searches after resolving it.
 
 These details live in encrypted preferences and travel with backups. Restored schedules

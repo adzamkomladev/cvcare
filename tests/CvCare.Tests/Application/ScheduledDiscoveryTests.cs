@@ -95,6 +95,23 @@ public sealed class ScheduledDiscoveryTests
     }
 
     [Fact]
+    public async Task Closing_cancels_the_request_and_cannot_start_another_one()
+    {
+        using TemporaryFolder folder = new();
+        using Workspace workspace = new(new ProfileStore(folder.Data), new ApplicationStore(folder.Data),
+            new PreferencesStore(folder.Data), new Clock());
+        Probe probe = new();
+        using SearchSession session = new(workspace, new SettingsProviders { Research = probe });
+        var search = session.RunAsync(Spec, null, false);
+        await probe.Started.Task.WaitAsync(Token);
+        session.Dispose();
+        Assert.True(await search.WaitAsync(Token) is AiFailure);
+        Assert.True(await session.RunAsync(Spec, null, false) is AiFailure);
+        Assert.Equal(1, probe.Calls);
+        Assert.Empty(workspace.Preferences.Discovery.History);
+    }
+
+    [Fact]
     public void Manual_paused_and_once_per_launch_are_distinct()
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -136,7 +153,7 @@ public sealed class ScheduledDiscoveryTests
         {
             Calls++;
             Started.TrySetResult();
-            return Reply.Task;
+            return Reply.Task.WaitAsync(cancellation);
         }
     }
 }

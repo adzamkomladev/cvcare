@@ -29,9 +29,10 @@ public sealed record DiscoveryState
         Plans = [plan, .. Plans.Where(p => p.Id != plan.Id)],
     };
 
-    public DiscoveryState PauseAll() => this with
+    public DiscoveryState PauseAll(Provider? provider = null, string? gateway = null) => this with
     {
-        Plans = [.. Plans.Select(p => p.Hours != 0 ? p with { Paused = true } : p)],
+        Plans = [.. Plans.Select(p => p.Hours != 0 && (provider is null || p.Spec.Provider == provider)
+            && (gateway is null || p.Spec.Gateway == gateway) ? p with { Paused = true } : p)],
     };
 
     public static Preferences Record(Preferences preferences, SearchPlan? plan, SearchSpec spec,
@@ -42,11 +43,7 @@ public sealed record DiscoveryState
         bool pause = automatic && failure is { Reason: not (AiFailureReason.Busy or AiFailureReason.Unreachable) };
         if (failure is { Reason: AiFailureReason.OutOfCredit or AiFailureReason.MissingKey })
         {
-            state = state with
-            {
-                Plans = [.. state.Plans.Select(p => p.Hours != 0 && p.Spec.Provider == spec.Provider
-                    && p.Spec.Gateway == spec.Gateway ? p with { Paused = true } : p)],
-            };
+            state = state.PauseAll(spec.Provider, spec.Gateway);
         }
 
         HashSet<string> previous = [.. state.Seen, .. preferences.DismissedJobs,

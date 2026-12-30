@@ -77,6 +77,14 @@ public sealed partial class SettingsPage
         {
             _account = await account.SignInAsync(remove, signing.Token);
             _session = account.HasSavedSession;
+            if (remove && !_session && workspace.Preferences.Discovery.Plans.Any(p =>
+                !p.Paused && p.Hours != 0 && p.Spec.Provider == Provider.ChatGPT))
+            {
+                await workspace.UpdateAsync(p => p with { Discovery = p.Discovery.PauseAll(Provider.ChatGPT) },
+                    CancellationToken.None);
+                toasts.Show("ChatGPT searches paused. Resume them in Discover after signing in.", NoticeKind.Info);
+            }
+
             if (_choice == Provider.ChatGPT && _account.Models is [var first, ..])
             {
                 _model.Value = first;

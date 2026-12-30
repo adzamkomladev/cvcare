@@ -1,4 +1,5 @@
 using CvCare.Application.Ai;
+using CvCare.Application.Discovery;
 using CvCare.Application.Export;
 using CvCare.Desktop.Look;
 using CvCare.Infrastructure.Storage;
@@ -78,6 +79,10 @@ public sealed class SettingsTests : IDisposable
     [Fact]
     public async Task Account_sign_in_and_key_storage_are_separate_and_removal_requires_confirmation()
     {
+        SearchSpec spec = new("Cloud", "Go", CvSource.Profile, null, Provider.ChatGPT, "second-model", "");
+        SearchPlan plan = new(Guid.NewGuid(), "Jobs", spec, 4, 2) { LastRun = DateTimeOffset.UtcNow };
+        PreferencesStore store = new(_folder.Data);
+        await store.SaveAsync(new() { Discovery = new DiscoveryState().Put(plan) }, Token);
         using FontLibrary? fonts = FontLibrary.CreateDefault();
         using HeadlessHost host = _folder.Open(fonts, providers: _providers);
         Click(host, "Settings", Role.Tab);
@@ -104,6 +109,7 @@ public sealed class SettingsTests : IDisposable
         Click(host, "ChatGPT account", Role.RadioButton);
         Click(host, "Sign out");
         Assert.False(_providers.HasSavedSession);
+        Assert.True(Assert.Single((await store.LoadAsync(Token)).Discovery.Plans).Paused);
         Assert.Empty(host.Check());
     }
 
