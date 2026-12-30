@@ -1,5 +1,6 @@
 using CvCare.Application;
 using CvCare.Application.Ai;
+using CvCare.Application.Discovery;
 using CvCare.Application.Export;
 using CvCare.Application.Ports;
 using CvCare.Desktop;
@@ -18,7 +19,7 @@ internal static class SampleWindow
 
     public static HeadlessHost Open(this TemporaryFolder folder, FontLibrary? fonts, IPaper? paper = null,
         IProviders? providers = null, IAdvertReader? adverts = null, IAppUpdates? updates = null, int width = 1100,
-        DocumentCipher? cipher = null)
+        DocumentCipher? cipher = null, IWebResearch? research = null)
     {
         // Match Program's AddFonts callback so preview checks use the actual CV faces on every OS.
         if (fonts is not null)
@@ -31,7 +32,7 @@ internal static class SampleWindow
             new PreferencesStore(data), TimeProvider.System);
         CvCareApp app = new(workspace, new DesktopServices(providers ?? new Providers(Http, demo: true),
             paper ?? new Paper(), new ResumeReader(), adverts ?? new AdvertReader(), new PictureReader(), folder.Data.Path,
-            Documents: cipher is null ? null : data.Documents, Updates: updates));
+            Documents: cipher is null ? null : data.Documents, Updates: updates) { Research = research });
         HeadlessHost host = new(
             app, new HeadlessOptions { Width = width, Height = 1400, Fonts = fonts, Render = false });
         host.WaitFor(() => host.FindAll("About you").Count > 0);

@@ -10,7 +10,7 @@ public sealed partial class CvCareApp
     private const float Cramped = 620;
     private const float RailWidth = 220;
     private ColorF Rail => Colors.App<Shades>().Rail;
-    private ColorF Canvas => _section is Section.Settings or Section.Profile or Section.Applications or Section.Tailor
+    private ColorF Canvas => _section is Section.Settings or Section.Profile or Section.Applications or Section.Tailor or Section.Discover
         ? Colors.Background : Colors.Surface;
 
     private void Sidebar()
@@ -22,6 +22,7 @@ public sealed partial class CvCareApp
             {
                 Navigation(Section.Profile);
                 Navigation(Section.Studio);
+                Navigation(Section.Discover);
                 Navigation(Section.Tailor);
                 Navigation(Section.Templates);
                 Navigation(Section.Applications);
@@ -143,6 +144,7 @@ public sealed partial class CvCareApp
         Section.Profile => "Profile",
         Section.Studio when _studio.EditingJob => "CV studio",
         Section.Studio => "General CV",
+        Section.Discover => "Discover",
         Section.Tailor => "Tailor a CV",
         Section.Templates => "Templates",
         Section.Applications => "Applications",
@@ -163,6 +165,7 @@ public sealed partial class CvCareApp
     {
         Section.Profile => Symbols.Person,
         Section.Studio => Symbols.Sheet,
+        Section.Discover => Icons.Search,
         Section.Tailor => Symbols.Sparkle,
         Section.Templates => Symbols.Templates,
         Section.Applications => Symbols.Briefcase,

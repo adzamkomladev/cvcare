@@ -1,0 +1,89 @@
+using CvCare.Application.Ai;
+using CvCare.Application.Discovery;
+using CvCare.Application.Ports;
+using CvCare.Domain.Jobs;
+using CvCare.Infrastructure.Storage;
+using CvCare.Tests.Support;
+
+namespace CvCare.Tests.Desktop;
+
+public sealed class ManualDiscoveryTests
+{
+    [Fact]
+    public async Task Search_is_manual_and_only_the_reviewed_source_reaches_tailoring()
+    {
+        using TemporaryFolder folder = new();
+        await new ProfileStore(folder.Data).SaveAsync(Sample.Profile, TestContext.Current.CancellationToken);
+        Search search = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, adverts: search, research: search);
+        host.Click("Discover", Role.Tab);
+        host.Settle();
+        Assert.Null(search.Request);
+        host.Click("Job search", Role.TextField);
+        host.Type("Remote platform jobs");
+        host.Click("Find jobs", Role.Button);
+        host.WaitFor(() => host.FindAll("Review advert").Count > 0);
+        Assert.Contains("Kubernetes", search.Request);
+        Assert.DoesNotContain("Ada Example", search.Request);
+        Assert.Null(search.Fetched);
+        host.Click("Save", Role.Button);
+        host.WaitFor(() => host.FindAll("Unsave").Count > 0);
+        host.Click("Review advert", Role.Button);
+        host.WaitFor(() => host.FindAll("Open in Tailor a CV").Count > 0);
+        Assert.Equal(Search.Url, search.Fetched);
+        host.Click("Open in Tailor a CV", Role.Button);
+        host.Settle();
+        host.Click("Tailor my CV", Role.Button);
+        host.WaitFor(() => host.FindAll("Save application").Count > 0);
+        host.Click("Save application", Role.Button);
+        host.WaitFor(() => host.FindAll("Edit and export").Count > 0);
+        var stored = await new ApplicationStore(folder.Data).ListAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(Sample.AdvertText, Assert.Single(stored.Applications).Posting.Text);
+    }
+
+    [Fact]
+    public void Cancel_ignores_late_results()
+    {
+        using TemporaryFolder folder = new();
+        Search search = new() { Delay = true };
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, research: search);
+        host.Click("Discover", Role.Tab);
+        host.Click("Job search", Role.TextField);
+        host.Type("Remote");
+        host.Click("Find jobs", Role.Button);
+        host.WaitFor(() => host.FindAll("Cancel search").Count > 0);
+        host.Settle(work: false);
+        var button = Assert.Single(host.FindAll("Cancel search")).Bounds;
+        host.Click(button.X + 10, button.Y + 10);
+        Assert.True(search.Token.IsCancellationRequested);
+        search.Pending.SetResult(new Findings([], 1, 30, 40, false));
+        host.WaitFor(() => host.FindAll("Find jobs").Count > 0);
+        Assert.Empty(host.FindAll("No new matches"));
+    }
+
+    private sealed class Search : IWebResearch, IAdvertReader
+    {
+        internal const string Url = "https://jobs.example.org/one";
+        public string? Request { get; private set; }
+        public string? Fetched { get; private set; }
+        public bool Delay { get; init; }
+        public CancellationToken Token { get; private set; }
+        public TaskCompletionSource<DiscoveryResult> Pending { get; } = new();
+
+        public Task<DiscoveryResult> SearchAsync(Connection connection, string request, CancellationToken cancellation)
+        {
+            Request = request;
+            Token = cancellation;
+            return Delay ? Pending.Task : Task.FromResult<DiscoveryResult>(
+                new Findings([new Opportunity("Engineer", Url, "Go and Kubernetes")], 1, 30, 40, false));
+        }
+
+        public Task<ReadResult> FetchAsync(string address, CancellationToken cancellation)
+        {
+            Fetched = address;
+            return Task.FromResult<ReadResult>(new SourceText(Sample.AdvertText));
+        }
+    }
+}
