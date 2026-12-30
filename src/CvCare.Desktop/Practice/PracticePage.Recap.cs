@@ -78,6 +78,26 @@ internal sealed partial class PracticePage
         Button("Remove practice notes", RemoveNotesCommand).AlignSelf(Align.Start).Disabled(_saving);
     }
 
+    private void DecisionPrompt()
+    {
+        using (Sheet("decision"))
+        {
+            Heading(_decision switch
+            {
+                Decision.Replace => "Replace saved notes?",
+                Decision.Remove => "Remove saved notes?",
+                _ => "Discard this practice session?",
+            }, _decision == Decision.Discard ? "Your unsaved answers will be lost."
+                : "This removes the previous practice notes from this application.");
+            using (Row().WrapItems().Gap(8))
+            {
+                Button("Cancel", StayCommand);
+                Button(_decision == Decision.Replace ? "Replace" : _decision == Decision.Remove ? "Remove" : "Discard",
+                    ProceedCommand, ButtonKind.Destructive);
+            }
+        }
+    }
+
     [Command]
     private void SaveNotes()
     {

@@ -84,35 +84,35 @@ internal sealed partial class PracticePage(
                 }
             }
 
-            using (Body($"{_screen}-{_index}", 16))
+            using (Body($"{_screen}-{_index}-{_decision}", 16))
             {
+                if (_decision != Decision.None)
+                {
+                    DecisionPrompt();
+                    return;
+                }
+
                 switch (_screen)
                 {
                     case Screen.Brief: Brief(); break;
                     case Screen.Question: Question(); break;
                     case Screen.Recap: Recap(); break;
                     case Screen.Notes: Notes(); break;
-                    case Screen.Consent: Consent(); break;
+                    case Screen.Consent:
+                        Consent();
+                        if (Cramped)
+                        {
+                            SendBar();
+                        }
+
+                        break;
                 }
             }
 
-            if (_screen == Screen.Consent)
+            if (_screen == Screen.Consent && !Cramped)
             {
                 SendBar();
             }
-        }
-
-        if (_decision != Decision.None)
-        {
-            Confirm(_decision switch
-            {
-                Decision.Replace => "Replace saved notes?",
-                Decision.Remove => "Remove saved notes?",
-                _ => "Discard this practice session?",
-            }, _decision == Decision.Discard ? "Your unsaved answers will be lost."
-                : "This removes the previous practice notes from this application.",
-                _decision == Decision.Replace ? "Replace" : _decision == Decision.Remove ? "Remove" : "Discard",
-                ProceedCommand, StayCommand, kind: ButtonKind.Destructive);
         }
     }
 
@@ -127,7 +127,11 @@ internal sealed partial class PracticePage(
     [Command]
     private void Return()
     {
-        if (_screen == Screen.Consent)
+        if (_decision != Decision.None)
+        {
+            Stay();
+        }
+        else if (_screen == Screen.Consent)
         {
             CancelRequest();
         }
