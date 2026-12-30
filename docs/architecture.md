@@ -97,7 +97,21 @@ A storage failure blocks automatic work for the session. Restored backups and re
 preferences imported into protected storage cannot activate schedules on their own.
 
 Preferences hold at most 25 plans, 50 runs, 100 inbox entries and 500 recent identities.
-Saved jobs and dismissed links also participate in deduplication. No system task is installed.
+Saved jobs, linked applications and dismissed links also participate in deduplication.
+No system task is installed.
+
+A search result carries the original search name, plan ID where available, CV source and
+discovery time. Reviewing an advert carries that context into the individual tailoring run.
+Only the advert text goes to the job reader. Clearing or replacing the URL drops the link to the
+search. The authenticated application summary exposes the normalised vacancy identity and
+next reminder for local lookups. Discover can resolve multiple applications per URL without
+loading full documents. Listing titles alone never establish identity.
+
+Status changes are recorded as they happen. Existing applications have no invented history.
+Confirming a sent version stores a separate CV document, including the layout. The editable
+draft can change independently. Follow-ups use local calendar days. The attention list is
+rebuilt when the date, application summaries or saved vacancies change. The release workload
+checks the list and a full inbox against 1,000 synthetic applications and exercises backup.
 
 ## Threads
 

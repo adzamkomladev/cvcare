@@ -54,7 +54,7 @@ Uninstalling leaves your saved documents and system credentials intact.
 | [![Experience editor beside the live CV preview](docs/screenshots/editor-light.png)](docs/screenshots/editor-light.png) | [![Discover listings sorted by closing date](docs/screenshots/discover-dark.png)](docs/screenshots/discover-dark.png) |
 | Edit an achievement and check the printed page as you type. | Find roles near Leeds, compare CVs and review the original advert. |
 
-**[Explore all eight screens in light and dark mode](docs/screenshots/README.md)**
+**[Explore all nine screens in light and dark mode](docs/screenshots/README.md)**
 
 Follow the [sample profile](samples/profile.json) through template selection, job search,
 evidence checks and interview notes. The vacancies and AI responses are fictional.
@@ -181,7 +181,7 @@ appear in Discover.
    ChatGPT uses the plan's tool limits. Paid API requests also set a three-call limit.
    Cancelling stops the request locally. Usage may already count.
 4. Check the links, especially for AI summaries. Vacancies may have closed. The comparison
-   highlights terms shared with your current profile. It cannot establish proficiency.
+   highlights shared terms in the selected CV. It cannot establish proficiency.
 5. **Review advert** contacts the listed site from your device. Check the text before opening
    it in **Tailor a CV**. If retrieval fails, open the source and paste the advert.
    CV Care never applies for you.
@@ -202,11 +202,17 @@ appear in Discover.
 
 ### Prioritise the results
 
-**Recommended** uses shared profile terms, closing dates within seven days and preferences
-you set after dismissing jobs. You can also sort by profile overlap, closing date or the
-original order. Dates require a labelled day, month and year. Check closing dates against
-the advert. After **Review advert**, the fetched text takes precedence over the summary
-for this session.
+**Rank against** starts with the CV you searched with. Switch to your profile, a general CV,
+a tailored version, saved edits or a local file to rerank the same results. **In profile only**
+flags words worth reviewing before tailoring. Switching here leaves the search unchanged.
+An inbox or saved list with multiple CVs starts with your profile. Each new listing names
+its original search and CV source. If a file is unavailable, the saved career focus can stand
+in until you choose the file again.
+
+**Recommended** uses shared terms, closing dates within seven days and preferences
+you set after dismissing jobs. You can also sort by shared terms, closing date or original order.
+Dates require a labelled day, month and year. Check dates against the advert. A reviewed page
+takes precedence for this session. Saved jobs remember whether the page gave a clear deadline.
 
 - **Compare CVs** shows overlapping terms side by side in a list, starting with your
   profile and any general CV. Add tailored CVs and their saved edits, choose a file, or
@@ -220,6 +226,26 @@ for this session.
   under **Skills & preferences**. CV Care remembers up to 20 terms locally.
 
 Comparisons, sorting and gap counts make no additional provider requests.
+
+### From search to follow-up
+
+1. Review a vacancy and save your tailored CV to **Applications**. **Advert** shows the link
+   and search that found it. Use **Details** to add a public HTTPS link to an older application.
+   Replacing or clearing the link removes the original search attribution.
+2. When the same link returns, choose **Resume draft** or **Open application** in Discover.
+   If an employer reused the link, review the advert and choose **Start a separate application**.
+   Different URLs for the same job can still appear separately.
+3. After applying yourself, set **Status → Applied**. In **Progress**, confirm the checked CV
+   or saved edits to keep a separate read-only copy of its text and layout. **Another CV**
+   and **Unsure** keep only your choice. Exporting never records a submission. **Details** lets
+   you correct the applied date. Status history starts with changes CV Care has observed.
+4. Under **Next step**, choose a follow-up or interview and enter a date as `YYYY-MM-DD`.
+   **Applications → Needs attention** includes drafts, overdue reminders and the next seven
+   days of reminders and saved closing dates. Choose **View progress** to reschedule or mark
+   a reminder done. Rejected and withdrawn applications clear their reminder.
+
+These records stay on your device and in your backups. No reminder sends an email, contacts
+an AI provider or runs after exit. [See the Progress tab](docs/screenshots/README.md#record-a-follow-up).
 
 ### Save a search
 
@@ -235,8 +261,8 @@ one run per search when you return.
 - **Saved searches** lets you run, pause, edit or delete up to 25 searches. Each daily limit
   counts automatic attempts for that search and resets at midnight UTC. Manual runs are extra.
   A successful manual run resets the interval. The limit controls attempts, not spending.
-- **Inbox** keeps up to 100 new matches from saved searches. Discover filters out saved jobs,
-  the last 500 dismissed links and recent duplicates. Save a job to keep it.
+- **Inbox** keeps up to 100 new matches from saved searches. Discover filters out tracked links,
+  saved jobs, the last 500 dismissed links and recent duplicates. Save a job to keep it.
 - **History** lists the last 50 completed or failed attempts with usage when available.
   Signing out of ChatGPT pauses its schedules. If access expires or credit runs out, resume the
   paused searches after resolving it.

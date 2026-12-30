@@ -1,12 +1,12 @@
 # CV Care in light and dark mode
 
 Follow Ada Example from her first profile entry to an interview for a platform engineering role.
-These screenshots come from CV Care v1.1.16 on Windows using the [sample profile](../../samples/profile.json),
+These screenshots come from CV Care v1.1.16 and v1.1.17 on Windows using the [sample profile](../../samples/profile.json),
 fictional vacancies and a local stand-in for the AI provider.
 
 Select any screenshot to see it at full size. To change the app theme, open **Settings → Appearance**.
 
-[Profile](#start-with-the-facts) · [Editor](#edit-the-general-cv) · [Templates](#choose-a-layout) · [Discover](#find-an-opening) · [Match](#check-the-fit) · [Sources](#trace-a-line-back-to-its-source) · [Kept out](#see-what-stayed-out) · [Applications](#keep-track-of-the-application)
+[Profile](#start-with-the-facts) · [Editor](#edit-the-general-cv) · [Templates](#choose-a-layout) · [Discover](#find-an-opening) · [Match](#check-the-fit) · [Sources](#trace-a-line-back-to-its-source) · [Kept out](#see-what-stayed-out) · [Applications](#keep-track-of-the-application) · [Progress](#record-a-follow-up)
 
 ## Start with the facts
 
@@ -66,11 +66,19 @@ The sample model suggests “Led a Terraform migration that saved 60% of costs�
 
 ## Keep track of the application
 
-Choose **Save application**, then open the role in **Applications**. Ada moves it to **Interviewing** and adds a reminder to discuss the Kubernetes rollout. Her private notes stay out of the CV.
+Choose **Save application**, then open the role in **Applications**. Ada marks it **Applied**, confirms the checked CV and schedules an interview. She records what to discuss with the team. Her private notes stay out of the CV.
 
 | Light mode | Dark mode |
 | --- | --- |
 | [![Application details with an interview reminder beside the saved CV in light mode](application-light.png)](application-light.png) | [![Application details with an interview reminder beside the saved CV in dark mode](application-dark.png)](application-dark.png) |
+
+## Record a follow-up
+
+On **Progress**, Ada can open a read-only copy of the CV she sent, reschedule tomorrow’s interview reminder and see when the application reached each stage.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![Confirmed CV and interview reminder in light mode](progress-light.png)](progress-light.png) | [![Status history and next step in dark mode](progress-dark.png)](progress-dark.png) |
 
 [Try the sample](../../README.md#try-the-sample) · [Install CV Care](../../README.md#install)
 
@@ -82,7 +90,7 @@ Build the version you are documenting, then run the commands from the repository
 The driver opens a disposable workspace and starts a local stand-in for the provider.
 
 ```powershell
-dotnet build -p:Version=1.1.16
+dotnet build -p:Version=1.1.17
 dotnet run eng/drive.cs -- 'size 1240 740;
 click Settings tab; click Light radio; wait 0.4;
 click Profile tab; check; shot profile-light.png;
@@ -104,14 +112,19 @@ click Sources tab; check; shot sources-light.png;
 click "Kept out" tab; check; shot checks-light.png;
 click "Save application"; wait 0.7;
 click Applications tab; click "Open the CV for Platform engineer"; wait 0.3;
-size 1240 840;
-click Status combobox; click Interviewing option; click Details tab;
-click "Applied on" textfield; type "2026-12-18";
+size 1240 950;
+click Status combobox; click Applied option; wait 0.6;
+click "Confirm sent CV"; wait 0.6;
+click "Reminder type" combobox; click Interview option;
+click Tomorrow; click "Save reminder"; wait 0.6;
+click Status combobox; click Interviewing option; wait 0.5;
+click Details tab;
 click "Application notes" textfield; type "Prepare the Kubernetes rollout example. Ask how the team tests a deployment before switching traffic.";
-click "Save details"; wait 4; check; shot application-light.png'
+click "Save details"; wait 1; check; shot application-light.png;
+size 1240 840; click Progress tab; wait 0.5; check; shot progress-light.png'
 ```
 
 Repeat with `Dark radio` and `-dark.png` filenames. Check each image in `artifacts/drive`
-before copying just the 16 named PNGs to `docs/screenshots`. Keep the sample data and logs out of Git.
+before copying just the 18 named PNGs to `docs/screenshots`. Keep the sample data and logs out of Git.
 
 </details>
