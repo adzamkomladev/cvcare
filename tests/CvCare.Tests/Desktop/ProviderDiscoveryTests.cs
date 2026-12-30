@@ -127,7 +127,7 @@ public sealed class ProviderDiscoveryTests
         Assert.NotEmpty(host.FindAll("Review Job 11"));
         host.Press("Save Job 11");
         Assert.NotEmpty(host.FindAll("Unsave Job 11"));
-        host.Press("Dismiss Job 10");
+        host.JobAction("Job 10", "Dismiss");
         Assert.Empty(host.FindAll("Review Job 10"));
     }
 

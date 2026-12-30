@@ -37,7 +37,8 @@ public sealed partial class DiscoverPage(
             {
                 if (_screen == Screen.Results)
                 {
-                    Button("Edit search", EditResultCommand).Disabled(Busy);
+                    Button("Edit search", EditResultCommand, ButtonKind.Ghost).Disabled(Busy);
+                    Button(_refining ? "Cancel refinement" : "Refine search", ToggleRefinementCommand).Disabled(Busy);
                 }
                 else if (_screen == Screen.Search && _results is not null)
                 {
@@ -121,6 +122,8 @@ public sealed partial class DiscoverPage(
         _screen = screen;
         _visible = 10;
         _comparing = null;
+        _showDetails = false;
+        CloseActions();
         _problem = null;
         Hide();
         if (screen is Screen.Saved or Screen.Inbox or Screen.Results)

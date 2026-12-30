@@ -10,6 +10,41 @@ namespace CvCare.Tests.Desktop;
 public sealed class ManualDiscoveryTests
 {
     [Fact]
+    public void Search_details_and_extra_actions_are_local_and_reversible()
+    {
+        using TemporaryFolder folder = new();
+        Search search = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, adverts: search, research: search);
+        host.Press("Discover", Role.Tab);
+        host.Click("Job search", Role.TextField);
+        host.Type("Remote jobs");
+        host.Press("Find jobs");
+        const string usage = "1 search · 30 input and 40 output tokens";
+        Assert.Empty(host.FindAll(usage));
+        host.Press("Search details");
+        Assert.NotEmpty(host.FindAll(usage));
+        host.Press("Hide details");
+        Assert.Empty(host.FindAll(usage));
+
+        Assert.Empty(host.FindAll("Find similar"));
+        host.Press("More actions for Engineer");
+        Assert.NotEmpty(host.FindAll("Find similar"));
+        host.Key(Keys.Escape);
+        host.Settle();
+        Assert.Empty(host.FindAll("Find similar"));
+        host.Press("Save Engineer");
+        host.Press("Saved jobs", Role.Tab);
+        host.Press("More actions for Engineer");
+        Assert.Empty(host.FindAll("Dismiss"));
+        host.Press("Compare CVs", Role.MenuItem);
+        Assert.NotEmpty(host.FindAll("CV comparison"));
+        host.Press("Hide comparison");
+        Assert.Empty(host.FindAll("CV comparison"));
+        Assert.Null(search.Fetched);
+    }
+
+    [Fact]
     public async Task Search_is_manual_and_only_the_reviewed_source_reaches_tailoring()
     {
         using TemporaryFolder folder = new();
@@ -27,7 +62,7 @@ public sealed class ManualDiscoveryTests
         Assert.Contains("Kubernetes", search.Request);
         Assert.DoesNotContain("Ada Example", search.Request);
         Assert.Null(search.Fetched);
-        host.Click("Dismiss Engineer", Role.Button);
+        host.JobAction("Engineer", "Dismiss");
         host.WaitFor(() => host.FindAll("Undo").Count > 0);
         host.Click("Undo", Role.Button);
         host.WaitFor(() => host.FindAll("Save Engineer").Count > 0);

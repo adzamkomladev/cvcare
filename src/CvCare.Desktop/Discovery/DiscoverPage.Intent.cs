@@ -27,6 +27,7 @@ public sealed partial class DiscoverPage
     private string _reference = "";
     private string _excludedLink = "";
     private bool _refining;
+    private bool _showDetails;
 
     private void Intent()
     {
@@ -66,7 +67,7 @@ public sealed partial class DiscoverPage
         _ => "",
     } : _query.Value.Trim();
 
-    private void Refinement()
+    private void Refinement(Findings results)
     {
         if (_lastSearch is not { } spec)
         {
@@ -75,17 +76,33 @@ public sealed partial class DiscoverPage
 
         using (Column().Gap(8))
         {
-            using (Row().Gap(10).WrapItems().ItemsCenter())
+            bool expanded = _showDetails || _refining;
+            using (Row().Gap(12).ItemsCenter().Justify(Justify.SpaceBetween).WrapItems())
             {
-                Button(_refining ? "Cancel refinement" : "Refine search", ToggleRefinementCommand).Disabled(Busy);
-                Text($"Searched with {SourceName(spec)} · {spec.Provider} · {spec.Model}").Small().Muted().Wrap();
+                string count = _rows.Count == 1 ? "1 result" : $"{_rows.Count} results";
+                Text(count).AsHeading();
+                if (!expanded && !Below(540))
+                {
+                    Text(spec.Query).Grow().Ellipsis().Muted();
+                }
+
+                Button(_showDetails ? "Hide details" : "Search details", DetailsCommand, ButtonKind.Ghost)
+                    .Expanded(_showDetails);
             }
-            if (!_refining)
+
+            if (!expanded)
             {
                 return;
             }
 
             Text(spec.Query).Bold().Wrap();
+            Text($"Searched with {SourceName(spec)} · {spec.Provider} · {spec.Model}").Small().Wrap();
+            if (_showDetails)
+            {
+                string calls = results.Searches == 1 ? "1 search" : $"{results.Searches} searches";
+                Text($"{calls} · {results.InputTokens} input and {results.OutputTokens} output tokens").Small().Muted().Wrap();
+            }
+
             Text($"Career focus · {spec.Focus}").Small().Muted().Wrap();
             if (spec.Employer.Length > 0)
             {
@@ -100,6 +117,11 @@ public sealed partial class DiscoverPage
                 Text("Exploring alternative careers").Small().Wrap();
             }
 
+            if (!_refining)
+            {
+                return;
+            }
+
             TextField(_followUp, "For example, keep Leeds but include part-time roles", label: "Follow-up", id: "refine")
                 .MinHeight(40).FillWidth().Disabled(Busy);
             Text("Runs a new search with this context. Your saved searches stay unchanged. Provider usage applies.")
@@ -108,6 +130,9 @@ public sealed partial class DiscoverPage
                 .Disabled(Busy || string.IsNullOrWhiteSpace(_followUp.Value));
         }
     }
+
+    [Command]
+    private void Details() => _showDetails = !_showDetails;
 
     [Command]
     private void ToggleRefinement()
@@ -131,6 +156,7 @@ public sealed partial class DiscoverPage
     [Command]
     private async void Similar(Opportunity job)
     {
+        CloseActions();
         if (_screen == Screen.Results && _lastSearch is { } spec)
         {
             await RestoreAsync(spec.Similar(job));

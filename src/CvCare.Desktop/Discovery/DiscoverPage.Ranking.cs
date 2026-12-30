@@ -1,5 +1,6 @@
 using CvCare.Application.Discovery;
 using CvCare.Application.Ports;
+using CvCare.Desktop.Look;
 using CvCare.Domain.Evidence;
 using CvCare.Domain.Jobs;
 using CvCare.Domain.Profiles;
@@ -108,15 +109,24 @@ public sealed partial class DiscoverPage
             return;
         }
 
-        using (Row().Gap(8).WrapItems().ItemsCenter())
+        using (Row().Gap(16).WrapItems().ItemsCenter())
         {
             RankPicker();
-            using (Row().Gap(8).ItemsCenter().Direction(Below(450) ? Axis.Column : Axis.Row))
+            using (Row().Gap(8).ItemsCenter())
             {
                 Text("Sort by").Small().Bold();
-                Select(_order, Orders, SortJobsCommand, label: "Sort jobs").Width(190).MinHeight(36);
+                Select(_order, Orders, SortJobsCommand, label: "Sort jobs").Width(Below(1040) ? 166 : 190).MinHeight(36);
             }
-            Button(_insights ? "Hide insights" : "Skills & preferences", InsightsCommand, ButtonKind.Ghost);
+
+            string label = _insights ? "Hide insights" : "Skills & preferences";
+            if (Below(1080) || CurrentUi.TextScale > 1.15f)
+            {
+                Button(Symbols.Sliders, InsightsCommand, ButtonKind.Ghost, label: label).Tooltip(label).Expanded(_insights);
+            }
+            else
+            {
+                Button(Symbols.Sliders, label, InsightsCommand, ButtonKind.Ghost).Expanded(_insights);
+            }
         }
 
         RankNote();
@@ -153,27 +163,6 @@ public sealed partial class DiscoverPage
                     Button($"Remove {term}", ForgetCommand(term), id: term).Disabled(Busy);
                 }
             }
-        }
-    }
-
-    private void TimingHint(JobComparison match)
-    {
-        if (match.Signals.Deadline is { } date)
-        {
-            string due = (date.DayNumber - _today.DayNumber) switch
-            {
-                < 0 => "Deadline passed",
-                0 => "Closes today",
-                1 => "Closes tomorrow",
-                _ => "Closes",
-            };
-            string source = match.Signals.Reviewed ? "Advert" : match.Job.DateSource;
-            Text($"{due} · {date:d MMM yyyy} · {source}").Small().Bold().Wrap();
-        }
-
-        if (match.Downranked is { } term && _order.Selected == 0)
-        {
-            Text($"Lower priority · {term}").Small().Muted().Wrap();
         }
     }
 

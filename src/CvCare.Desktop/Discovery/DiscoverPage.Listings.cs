@@ -18,19 +18,6 @@ public sealed partial class DiscoverPage
     private void Listings()
     {
         var prefs = workspace.Preferences;
-        if (_screen == Screen.Results && _results is { } results)
-        {
-            Refinement();
-            string count = results.Jobs.Count == 1 ? "1 result" : $"{results.Jobs.Count} results";
-            string searches = results.Searches == 1 ? "1 search" : $"{results.Searches} searches";
-            Text($"{count} · {searches} · {results.InputTokens} input and {results.OutputTokens} output tokens")
-                .Small().Muted().Wrap();
-            if (results.Partial)
-            {
-                Banner(NoticeKind.Warning, "Some sources were unavailable or could not be verified. Results may be incomplete.");
-            }
-        }
-
         if (!Saved && _dismissed is not null)
         {
             Feedback();
@@ -50,71 +37,28 @@ public sealed partial class DiscoverPage
             _ => _results!.Jobs,
         };
         RefreshRows(prefs, jobs);
-        Ranking();
-        foreach (var row in _rows.Take(_visible))
+        if (_screen == Screen.Results && _results is { } results)
         {
-            var (fit, host, kept) = (row.Match, row.Host, row.Kept);
-            var job = fit.Job;
-            using (Sheet(job.Url, 10))
+            Refinement(results);
+            if (results.Partial)
             {
-                Heading(job.Title);
-                if (_screen != Screen.Results && job.Origin is { } origin)
-                {
-                    Text($"{origin.Search} · {origin.Cv}").Small().Muted().Wrap();
-                }
+                Banner(NoticeKind.Warning, "Some sources were unavailable or could not be verified. Results may be incomplete.");
+            }
+        }
 
-                LinkedApplications(row);
-                TimingHint(fit);
-                Text(job.Excerpt).Wrap();
-                TermHints(row);
-
-                using (Row().Gap(8).WrapItems().ItemsCenter())
+        Ranking();
+        if (_rows.Count > 0)
+        {
+            using (Sheet("jobs", 18).Role(Role.List).Label("Job listings"))
+            {
+                foreach (var (index, row) in _rows.Take(_visible).Index())
                 {
-                    Button($"Open {host}", VisitCommand(job), ButtonKind.Link,
-                        label: $"Open source for {job.Title}").Tooltip(job.Url);
-                    string status = job.IsSummary ? "AI summary · check source" : "Search excerpt only";
-                    Text(_review == job ? Verification(job) : status).Small().Muted().Wrap();
-                }
-
-                using (Row().Gap(8).WrapItems(Wrapping.Balanced))
-                {
-                    if (_checking == job)
+                    if (index > 0)
                     {
-                        Button("Cancel", StopCommand);
-                    }
-                    else if (_review == job)
-                    {
-                        Button("Hide advert", HideCommand);
-                    }
-                    else
-                    {
-                        Button("Review advert", ReviewCommand(job), row.Linked.Length == 0 ? ButtonKind.Primary : ButtonKind.Standard,
-                            label: $"Review {job.Title}").Disabled(Busy)
-                            .Tooltip("Fetch this page directly from your device");
+                        Rule();
                     }
 
-                    bool comparing = _comparing == job;
-                    string compareLabel = comparing ? "Hide comparison" : "Compare CVs";
-                    Button(compareLabel, CompareCommand(job), ButtonKind.Ghost, label: $"{compareLabel} for {job.Title}").Disabled(Busy);
-                    Button("Find similar", SimilarCommand(job), ButtonKind.Ghost, label: $"Find similar to {job.Title}").Disabled(Busy);
-                    string action = kept ? "Unsave" : "Save";
-                    Button(action, SaveCommand(job), label: $"{action} {job.Title}").Disabled(Busy);
-                    if (!kept)
-                    {
-                        Button("Dismiss", DismissCommand(job), ButtonKind.Ghost, label: $"Dismiss {job.Title}").Disabled(Busy);
-                    }
-                }
-
-                if (_comparing == job)
-                {
-                    Comparison(fit);
-                }
-
-                if (_review == job)
-                {
-                    Text(_text.Length == 0 ? "Couldn’t read the page. Open the source and paste the advert in Tailor a CV." : _text)
-                        .Wrap();
-                    Button(row.Linked.Length > 0 ? "Start a separate application" : "Open in Tailor a CV", TailorCommand(job), ButtonKind.Primary).AlignSelf(Align.Start).Disabled(Busy);
+                    JobRow(row);
                 }
             }
         }

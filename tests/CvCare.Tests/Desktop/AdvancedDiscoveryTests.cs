@@ -44,7 +44,7 @@ public sealed class AdvancedDiscoveryTests
         Assert.Contains("Globex", probe.Inputs[1]);
         Assert.Contains("Leeds", probe.Inputs[1]);
         Assert.Equal("Leeds", Assert.Single((await store.LoadAsync(Token)).Discovery.Plans).Spec.Query);
-        host.Press("Find similar to Engineer at Globex");
+        host.JobAction("Engineer at Globex", "Find similar");
         Assert.Equal(2, probe.Inputs.Count);
         host.Press("Find jobs");
         Assert.Empty(host.FindAll("Review Engineer at Globex"));
@@ -88,7 +88,7 @@ public sealed class AdvancedDiscoveryTests
         host.Press("Discover", Role.Tab);
         host.SearchType("Explore careers");
         host.Press("Find jobs");
-        host.Press("Compare CVs for Engineer at Globex");
+        host.JobAction("Engineer at Globex", "Compare CVs");
         Assert.NotEmpty(host.FindAll("General CV · 1 of 3 terms"));
         host.Press("Add a tailored CV", Role.ComboBox);
         host.Press("Platform engineer", Role.Option);
@@ -116,7 +116,7 @@ public sealed class AdvancedDiscoveryTests
         Assert.NotEmpty(host.FindAll("2 jobs"));
         host.Press("Only adverts reviewed this session", Role.Checkbox);
         Assert.Empty(host.FindAll("2 jobs"));
-        host.Press("Dismiss Engineer at Globex");
+        host.JobAction("Engineer at Globex", "Dismiss");
         Assert.Empty((await store.LoadAsync(Token)).Discovery.Deprioritised);
         host.Press("Show fewer Globex jobs");
         Assert.Equal("Globex", Assert.Single((await store.LoadAsync(Token)).Discovery.Deprioritised));
@@ -145,7 +145,7 @@ public sealed class AdvancedDiscoveryTests
         host.Click("Follow-up", Role.TextField);
         host.Type("Remote");
         host.Press("Search again");
-        host.Press("Compare CVs for Engineer at Globex");
+        host.JobAction("Engineer at Globex", "Compare CVs");
         Assert.NotEmpty(host.FindAll("local-cv.txt · 1 of 3 terms"));
         Assert.All(probe.Inputs, input => Assert.DoesNotContain("local-cv", input));
         host.Press("Edit search");
