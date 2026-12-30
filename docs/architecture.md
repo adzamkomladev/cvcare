@@ -68,13 +68,29 @@ Writes use an adjacent temporary file and atomic replacement. See [decision 7](d
 
 **Rules are enforced, not remembered.** File length, layering, modern C#, AOT safety and schema shape each fail the build or a test. `AGENTS.md` and `.claude/rules/` hold only what a machine can't check.
 
-## Manual discovery
+## Job discovery
 
-Discover uses a separate `IWebResearch` port. Claude receives an editable search and career focus.
-The adapter joins citation URLs to web tool sources and ignores free-form model prose.
-Only an explicit review fetches an advert through the guarded reader. Local term comparisons
-are suggestions. A reviewed advert enters the regular tailoring form and has no authority to add facts.
-Saved excerpts and dismissed identities are preferences. No worker runs outside the desktop app.
+Discover asks `IProviders.ResearchFor` for an `IWebResearch` adapter. The provider picker
+uses the same labels and saved connections as tailoring. ChatGPT reuses the signed-in
+account's renewable grant. OpenAI API requests use a separate key. Neither falls back to
+the other. Both require a completed Responses web tool call and a cited HTTPS URL for each
+result. Responses text is labelled as an AI summary. Claude matches citations to web tool
+sources. Only explicit review fetches an advert through the guarded reader. Local comparisons
+use profile evidence and never add facts. Tailoring still checks claims independently.
+
+A `SearchSpec` captures the two approved fields, CV source, provider, model and any Claude
+gateway. Editing the CV never silently expands a saved request. File import extracts a focus
+locally. The original file and path stay out of the saved search.
+
+The desktop window schedules checks on its own clock while a plan is enabled. `SearchSession`
+serialises searches, reserves an automatic attempt in preferences before contacting a provider
+and cancels work on disposal. A late check never catches up in a loop. A daily cap applies per
+plan in UTC. A missing key or exhausted quota pauses schedules for the affected connection.
+A storage failure blocks automatic work for the session. Restored backups and readable
+preferences imported into protected storage cannot activate schedules on their own.
+
+Preferences hold at most 25 plans, 50 runs, 100 inbox entries and 500 recent identities.
+Saved jobs and dismissed links also participate in deduplication. No system task is installed.
 
 ## Threads
 
