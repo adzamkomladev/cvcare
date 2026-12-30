@@ -53,6 +53,7 @@ public sealed partial class CvCareApp
             int count = section switch
             {
                 Section.Tailor => _tailor.Running,
+                Section.Discover => _workspace.Preferences.Discovery.Unread,
                 Section.Applications => _workspace.Applications.Count,
                 _ => 0,
             };
@@ -134,7 +135,8 @@ public sealed partial class CvCareApp
                 _section == section,
                 OpenCommand(section),
                 cramped ? null : IconOf(section),
-                !cramped && section is Section.Applications ? _workspace.Applications.Count : 0,
+                section == Section.Discover ? _workspace.Preferences.Discovery.Unread :
+                    !cramped && section is Section.Applications ? _workspace.Applications.Count : 0,
                 id: (int)section);
         }
     }

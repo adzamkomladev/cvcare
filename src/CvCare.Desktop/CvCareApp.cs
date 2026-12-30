@@ -40,7 +40,7 @@ public sealed partial class CvCareApp : App, IDisposable
         _profile = new ProfilePage(workspace, _toasts, services.Imports, services.Providers, Open, Configure);
         _studio = new StudioPage(workspace, services, _toasts);
         _tailor = new TailorPage(workspace, services, _toasts, _profile, Edit, Open, Configure);
-        _discover = new DiscoverPage(workspace, services, _tailor.Import, Open, Configure);
+        _discover = new DiscoverPage(workspace, services, _tailor.Import, Open, Configure, _toasts);
         workspace.ApplicationDeleted += _tailor.Forget;
         _templates = new TemplatesPage(workspace, services.Paper, _toasts, UseTemplate, OpenDesigner);
         _applications = new ApplicationsPage(workspace, _toasts, Edit, Open, _tailor.Resume,
@@ -74,6 +74,7 @@ public sealed partial class CvCareApp : App, IDisposable
         {
             TopBar(narrow);
             UpdateNotice();
+            ScheduleDiscovery();
             Desk(narrow);
         }
 

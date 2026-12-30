@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using CvCare.Application.Ai;
-using CvCare.Application.Discovery;
 using CvCare.Application.Ports;
 using CvCare.Domain.Evidence;
 using CvCare.Domain.Jobs;
@@ -19,47 +17,6 @@ public sealed partial class DiscoverPage
     private Opportunity? _review;
     private string _text = "";
 
-    [Command]
-    private async void Search()
-    {
-        Connection connection = SelectedConnection;
-        if (Busy || !connection.Valid || services.Providers.ResearchFor(connection.Provider) is not { } research)
-        {
-            return;
-        }
-
-        using CancellationTokenSource work = new();
-        _work = work;
-        _problem = null;
-        try
-        {
-            string input = $"Search: {_query.Value.Trim()}\nCareer focus: {_focus.Value.Trim()}";
-            var result = await research.SearchAsync(connection, input, work.Token);
-            work.Token.ThrowIfCancellationRequested();
-            switch (result)
-            {
-                case Findings found:
-                    _results = found;
-                    _review = null;
-                    _dismissed = null;
-                    _matches.Clear();
-                    Results();
-                    break;
-                case AiFailure failure:
-                    _problem = failure.Message;
-                    break;
-            }
-        }
-        catch (OperationCanceledException) when (work.IsCancellationRequested)
-        {
-            _problem = "Search cancelled. The provider may bill for work already done.";
-        }
-        finally
-        {
-            _work = null;
-        }
-    }
-
     private void Listings()
     {
         if (_compared != workspace.Profile)
@@ -71,7 +28,7 @@ public sealed partial class DiscoverPage
         }
 
         Preferences prefs = workspace.Preferences;
-        if (!_saved && _results is { } results)
+        if (_screen == Screen.Results && _results is { } results)
         {
             Text($"{results.Jobs.Count} sources · {results.Searches} searches · {results.InputTokens} input and {results.OutputTokens} output tokens")
                 .Small().Muted().Wrap();
@@ -81,7 +38,7 @@ public sealed partial class DiscoverPage
             }
         }
 
-        if (!_saved && _dismissed is not null)
+        if (!Saved && _dismissed is not null)
         {
             using (Row().Gap(8).ItemsCenter())
             {
@@ -91,7 +48,13 @@ public sealed partial class DiscoverPage
         }
 
         int count = 0;
-        foreach (Opportunity job in _saved ? prefs.SavedJobs : _results!.Jobs)
+        var jobs = _screen switch
+        {
+            Screen.Saved => prefs.SavedJobs,
+            Screen.Inbox => Data.Inbox,
+            _ => _results!.Jobs,
+        };
+        foreach (Opportunity job in jobs)
         {
             if (job is not { Usable: true } || prefs.DismissedJobs.Contains(job.Identity))
             {
@@ -166,8 +129,8 @@ public sealed partial class DiscoverPage
 
         if (count == 0)
         {
-            using (Empty(Icons.Search, _saved ? "No saved jobs" : "No new matches",
-                _saved ? "Save a result to keep it here." : "Try a broader role or a nearby location."))
+            using (Empty(Icons.Search, Saved ? "No saved jobs" : "No new matches",
+                Saved ? "Save a result to keep it here." : _screen == Screen.Inbox ? "New jobs from saved searches appear here." : "Try a broader role or a nearby location."))
             {
             }
         }

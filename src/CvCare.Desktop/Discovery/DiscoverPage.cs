@@ -7,66 +7,111 @@ namespace CvCare.Desktop.Discovery;
 
 public sealed partial class DiscoverPage(
     Workspace workspace, DesktopServices services, Func<string, string, bool> import,
-    Action<Section> open, Action<Provider> configure) : SectionPage, IDisposable
+    Action<Section> open, Action<Provider> configure, ToastState toasts) : SectionPage, IDisposable
 {
+    private enum Screen { Search, Results, Plans, Inbox, Saved, History }
     private readonly TextEditor _query = new() { Multiline = true };
     private readonly TextEditor _focus = new();
+    private readonly SearchSession _session = new(workspace, services.Providers);
     private CancellationTokenSource? _work;
     private Findings? _results;
     private string? _problem;
-    private bool _saved;
-    private bool _editing = true;
+    private Screen _screen;
     private bool _loading;
     private bool _writing;
-    private bool Busy => _work is not null || _loading || _writing;
+    private bool Busy => _session.Busy || _work is not null || _loading || _writing;
+    private DiscoveryState Data => workspace.Preferences.Discovery;
+    private bool Saved => _screen == Screen.Saved;
 
-    public void Dispose() => _work?.Cancel();
+    public void Dispose()
+    {
+        _session.Dispose();
+        _work?.Cancel();
+    }
 
     protected override void Render()
     {
-        using (Content("Discover jobs - CV Care"))
+        using (Content("Discover jobs - CV Care").OnFileDrop(DropCvCommand))
         {
-            using (Header(_saved ? "Saved jobs" : "Discover jobs", ""))
+            using (Header("Discover jobs", ""))
             {
-                if (!_editing)
+                if (_screen == Screen.Results)
                 {
-                    Button("Edit search", EditCommand).Disabled(Busy);
+                    Button("Edit search", EditResultCommand).Disabled(Busy);
+                }
+                else if (_screen == Screen.Search && _results is not null)
+                {
+                    Button("Previous results", ShowCommand(Screen.Results));
                 }
 
-                if (!_saved)
+                if (_session.Busy)
                 {
-                    Button($"Saved ({workspace.Preferences.SavedJobs.Count})", SavedCommand).Disabled(Busy);
-                }
-                else if (_results is not null)
-                {
-                    Button("Results", ResultsCommand).Disabled(Busy);
+                    Button("Cancel search", StopCommand);
                 }
             }
 
-            using (Body(_editing ? "search" : _saved ? "saved" : "results", 14))
+            using (Body(_screen.ToString(), 14))
             {
-                if (_problem is not null)
+                using (Row().ItemsCenter().WrapItems().Gap(6))
                 {
-                    Banner(NoticeKind.Warning, _problem);
+                    Nav(Screen.Search, "Search");
+                    Nav(Screen.Plans, $"Saved searches ({Data.Plans.Count})");
+                    Nav(Screen.Inbox, Data.Unread > 0 ? $"Inbox ({Data.Unread} new)" : "Inbox");
+                    Nav(Screen.Saved, $"Saved jobs ({workspace.Preferences.SavedJobs.Count})");
+                    Nav(Screen.History, "History");
                 }
 
-                if (_editing)
+                if (_session.Running is { } name)
                 {
-                    SearchForm();
+                    using (Row().ItemsCenter().Gap(10))
+                    {
+                        Spinner(label: "Searching");
+                        Text($"Searching · {name}").Wrap().Grow();
+                    }
                 }
-                else
+
+                if ((_problem ?? _session.Warning) is { } problem)
                 {
-                    Listings();
+                    Banner(NoticeKind.Warning, problem);
+                }
+
+                switch (_screen)
+                {
+                    case Screen.Search:
+                        SearchForm();
+                        break;
+                    case Screen.Plans:
+                        Plans();
+                        break;
+                    case Screen.History:
+                        History();
+                        break;
+                    default:
+                        Listings();
+                        break;
                 }
             }
         }
+
+        if (_remove is { } plan)
+        {
+            Confirm("Delete saved search?", Format($"Remove {plan.Name} and its schedule? Jobs in your inbox will stay."),
+                "Delete", DeleteCommand, KeepCommand, kind: ButtonKind.Destructive);
+        }
+    }
+
+    private void Nav(Screen screen, string label)
+    {
+        bool active = screen == _screen || screen == Screen.Search && _screen == Screen.Results;
+        Button(label, ShowCommand(screen), active ? ButtonKind.Standard : ButtonKind.Ghost, id: (int)screen)
+            .Bold(active).Disabled(_loading || _writing || _work is not null);
     }
 
     private void SearchForm()
     {
         RefreshSources();
         RefreshProviders();
-        using (Sheet("brief", 13))
+        using (Sheet("brief", 12))
         {
             Heading("What kind of job would you like?", "Include location, salary or working hours if they matter to you.");
             TextField(_query, "For example, hybrid backend roles near Leeds paying £45,000 or more",
@@ -92,38 +137,43 @@ public sealed partial class DiscoverPage(
 
             Connection selected = SelectedConnection;
             Text(Disclosure(selected)).Small().Muted().Wrap();
-            using (Row().Gap(10).ItemsCenter().WrapItems())
+            if (!selected.Valid && _savingPlan)
             {
-                if (_work is not null)
-                {
-                    Spinner(label: "Searching");
-                    Button("Cancel search", StopCommand);
-                }
-                else
-                {
-                    Button(Icons.Search, "Find jobs", SearchCommand, ButtonKind.Primary).Bold().MinHeight(40)
-                        .Disabled(Busy || !selected.Valid || string.IsNullOrWhiteSpace(_query.Value));
-                }
-
-                Button("Provider settings", SettingsCommand, ButtonKind.Ghost).Disabled(Busy);
+                Button("Provider settings", SettingsCommand).AlignSelf(Align.Start).Disabled(Busy);
             }
-        }
-
-        if (_results is not null)
-        {
-            Button("Previous results", ResultsCommand).AlignSelf(Align.Start).Disabled(Busy);
+            bool ready = !Busy && selected.Valid && !string.IsNullOrWhiteSpace(_query.Value);
+            if (_savingPlan)
+            {
+                ScheduleEditor(ready);
+            }
+            else
+            {
+                using (Row().Gap(10).ItemsCenter().WrapItems())
+                {
+                    Button(Icons.Search, "Find jobs", SearchCommand, ButtonKind.Primary).Bold().MinHeight(40).Disabled(!ready);
+                    Button("Save search", BeginSaveCommand).Disabled(!ready);
+                    Button("Provider settings", SettingsCommand, ButtonKind.Ghost).Disabled(Busy);
+                }
+            }
         }
     }
 
     [Command]
-    private void Edit() => (_editing, _saved, _problem) = (true, false, null);
+    private void Show(Screen screen)
+    {
+        _screen = screen;
+        _problem = null;
+        Hide();
+        if (screen == Screen.Inbox && Data.Unread > 0)
+        {
+            Change(p => p with { Discovery = p.Discovery with { Unread = 0 } });
+        }
+    }
 
     [Command]
-    private void Saved() => (_editing, _saved, _problem) = (false, true, null);
-
-    [Command]
-    private void Results() => (_editing, _saved, _problem) = (false, false, null);
-
-    [Command]
-    private void Stop() => _work?.Cancel();
+    private void Stop()
+    {
+        _work?.Cancel();
+        _session.Cancel();
+    }
 }

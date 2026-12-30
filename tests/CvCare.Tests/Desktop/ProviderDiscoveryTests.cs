@@ -50,6 +50,81 @@ public sealed class ProviderDiscoveryTests
         Assert.Equal(account, (await new PreferencesStore(folder.Data).LoadAsync(token)).Connection);
     }
 
+    [Fact]
+    public async Task Dropping_a_file_keeps_the_profile_intact_and_sends_only_the_reviewed_focus()
+    {
+        using TemporaryFolder folder = new();
+        string path = Path.Combine(folder.Data.Path, "private-file.txt");
+        CancellationToken token = TestContext.Current.CancellationToken;
+        await File.WriteAllTextAsync(path, "Ada Example\nada@example.org\nSkills\nRust, Zig", token);
+        await new ProfileStore(folder.Data).SaveAsync(Sample.Profile, token);
+        Probe probe = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, research: probe);
+        host.Press("Discover", Role.Tab);
+        host.DropFiles(600, 400, [path]);
+        host.Settle();
+        Assert.Null(probe.Input);
+        host.Click("Job search", Role.TextField);
+        host.Type("Remote");
+        host.Press("Find jobs");
+        Assert.Equal("Search: Remote\nCareer focus: Rust, Zig", probe.Input);
+        Assert.Equivalent(Sample.Profile, await new ProfileStore(folder.Data).LoadAsync(token));
+    }
+
+    [Fact]
+    public async Task Saves_a_manual_search_then_enables_pauses_and_deletes_its_schedule()
+    {
+        using TemporaryFolder folder = new();
+        PreferencesStore store = new(folder.Data);
+        CancellationToken token = TestContext.Current.CancellationToken;
+        Probe probe = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, research: probe);
+        host.Press("Discover", Role.Tab);
+        host.Click("Job search", Role.TextField);
+        host.Type("Remote roles");
+        host.Press("Save search");
+        host.Click("Search name", Role.TextField);
+        host.Type("Remote");
+        host.Press("Save changes");
+        Assert.Null(probe.Input);
+        Assert.Equal(0, Assert.Single((await store.LoadAsync(token)).Discovery.Plans).Hours);
+        host.Press("Edit Remote");
+        host.Press("Frequency", Role.ComboBox);
+        host.Press("Every 4 hours", Role.Option);
+        host.Press("Save and enable");
+        host.WaitFor(() => probe.Input is not null);
+        host.Settle();
+        var discovery = (await store.LoadAsync(token)).Discovery;
+        Assert.Equal(4, Assert.Single(discovery.Plans).Hours);
+        Assert.True(Assert.Single(discovery.History).Automatic);
+        host.Press("Pause Remote");
+        Assert.True(Assert.Single((await store.LoadAsync(token)).Discovery.Plans).Paused);
+        host.Press("Delete Remote");
+        host.Press("Delete");
+        Assert.Empty((await store.LoadAsync(token)).Discovery.Plans);
+    }
+
+    [Fact]
+    public async Task Runs_on_open_outside_Discover_with_the_saved_account_even_when_the_default_changes()
+    {
+        using TemporaryFolder folder = new();
+        SearchSpec spec = new("Cloud jobs", "Kubernetes", CvSource.Profile, null, Provider.ChatGPT, "chosen", "");
+        SearchPlan plan = new(Guid.NewGuid(), "Platform", spec, -1, 2);
+        Preferences settings = new() { Connection = Connection.Default(Provider.Claude), Discovery = new DiscoveryState().Put(plan) };
+        await new PreferencesStore(folder.Data).SaveAsync(settings, TestContext.Current.CancellationToken);
+        Probe probe = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, providers: new SettingsProviders { Research = probe });
+        host.Settle();
+        Assert.Equal(spec.Connection, probe.Used);
+        Assert.Equal(spec.Input, probe.Input);
+        host.Advance(3601, 3601);
+        host.Settle();
+        Assert.Equal(1, probe.Calls);
+    }
+
     private static CvDocument Document(string headline) => new(
         [new Paragraph(Ink.Headline, headline), new Paragraph(Ink.Contact, "ada@example.com")],
         [new PaperSection("Skills", false, [new PaperItem([new Paragraph(Ink.Skill, "Hidden", false)])])],
@@ -57,10 +132,12 @@ public sealed class ProviderDiscoveryTests
 
     private sealed class Probe : IWebResearch
     {
+        public int Calls { get; private set; }
         public Connection? Used { get; private set; }
         public string? Input { get; private set; }
         public Task<DiscoveryResult> SearchAsync(Connection connection, string request, CancellationToken cancellation)
         {
+            Calls++;
             Used = connection;
             Input = request;
             return Task.FromResult<DiscoveryResult>(new Findings([], 1, 50, 20, false));

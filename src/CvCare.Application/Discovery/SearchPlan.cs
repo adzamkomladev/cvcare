@@ -3,7 +3,7 @@ using CvCare.Domain.Common;
 
 namespace CvCare.Application.Discovery;
 
-public enum CvSource { Profile, General, Tailored, Edition }
+public enum CvSource { Profile, General, Tailored, Edition, Imported }
 
 /// <summary>Freeze precisely the fields a user reviewed. Never expand a recurring request from new personal data.</summary>
 public sealed record SearchSpec(string Query, string Focus, CvSource Source, JobApplicationId? ApplicationId,
