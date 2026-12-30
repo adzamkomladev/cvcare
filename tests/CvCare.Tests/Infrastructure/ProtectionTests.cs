@@ -1,4 +1,5 @@
 using CvCare.Application;
+using CvCare.Application.Export;
 using CvCare.Application.Ports;
 using CvCare.Domain.Applications;
 using CvCare.Domain.Jobs;
@@ -80,6 +81,9 @@ public sealed class ProtectionTests
         const string Passphrase = "only a test passphrase";
         string path = Path.Combine(temp.Data.Path, "backup.cvcare");
         JobApplication job = JobApplication.Start(new JobPosting(Sample.AdvertText), Sample.Brief, Sample.Cv, DateTimeOffset.UtcNow);
+        job = SubmissionRecord.Confirm(job.MoveTo(ApplicationStatus.Applied, DateTimeOffset.UtcNow),
+            SentVersion.Checked, TemplateCatalog.Default(new()), DateTimeOffset.UtcNow)
+            with { Next = new(ReminderKind.FollowUp, new DateOnly(2027, 1, 4)) };
         await new ProfileStore(original).SaveAsync(Sample.Profile, Token);
         await new PreferencesStore(original).SaveAsync(new Preferences { Appearance = Appearance.Dark }, Token);
         await new ApplicationStore(original).SaveAsync(job, Token);
@@ -97,7 +101,11 @@ public sealed class ProtectionTests
         Assert.True(DocumentCipher.Encrypted(await File.ReadAllBytesAsync(folder.ProfileFile, Token)));
         Assert.Equivalent(Sample.Profile, await new ProfileStore(folder).LoadAsync(Token), strict: true);
         Assert.Equal(Appearance.Dark, (await new PreferencesStore(folder).LoadAsync(Token)).Appearance);
-        Assert.Equal(job.Id, Assert.Single((await new ApplicationStore(folder).ListAsync(Token)).Applications).Id);
+        var restored = Assert.Single((await new ApplicationStore(folder).ListAsync(Token)).Applications);
+        Assert.Equal(job.Id, restored.Id);
+        Assert.Equal(job.Next, restored.Next);
+        Assert.Equal(job.Changes, restored.Changes);
+        Assert.Equivalent(job.Sent, restored.Sent, strict: true);
         Assert.Equal(previous, await File.ReadAllBytesAsync(original.ProfileFile, Token));
         bytes[^1] ^= 1;
         await File.WriteAllBytesAsync(path, bytes, Token);

@@ -12,7 +12,7 @@ internal sealed partial class CvReview(IPaper paper, Action? browse = null) : Vi
     private const float Stacked = 1080;
 
     /// <summary>What the tabs of a saved CV take, all of them in sight.</summary>
-    private const float TabsWidth = 470;
+    private const float TabsWidth = 550;
 
     private readonly PrintPreview _preview = new(paper);
     private readonly HashSet<string> _unfolded = [];
@@ -30,6 +30,7 @@ internal sealed partial class CvReview(IPaper paper, Action? browse = null) : Vi
         KeptOut,
         Advert,
         Details,
+        Progress,
     }
 
     public Template Layout { get; private set; } = null!;
@@ -41,6 +42,9 @@ internal sealed partial class CvReview(IPaper paper, Action? browse = null) : Vi
     /// <summary>The advert it was tailored to, and what the user notes about the job, where it has been saved.</summary>
     public View? Advert { get; set; }
     public View? Details { get; set; }
+    public View? Tracking { get; set; }
+
+    public void ShowProgress() => ShowPane(Pane.Progress);
 
     /// <summary>What there is to know about the CV shown, over it.</summary>
     public string? Note { get; set; }
@@ -117,6 +121,11 @@ internal sealed partial class CvReview(IPaper paper, Action? browse = null) : Vi
                 Tab("Match", _pane is Pane.Match, ShowPaneCommand(Pane.Match), id: (int)Pane.Match);
                 Tab("Sources", _pane is Pane.Sources, ShowPaneCommand(Pane.Sources), id: (int)Pane.Sources);
                 Tab("Kept out", _pane is Pane.KeptOut, ShowPaneCommand(Pane.KeptOut), count: cv.Rejected.Count, id: (int)Pane.KeptOut);
+                if (Tracking is not null)
+                {
+                    Tab("Progress", _pane is Pane.Progress, ShowPaneCommand(Pane.Progress), id: (int)Pane.Progress);
+                }
+
                 if (Advert is not null)
                 {
                     Tab("Advert", _pane is Pane.Advert, ShowPaneCommand(Pane.Advert), id: (int)Pane.Advert);
@@ -141,6 +150,9 @@ internal sealed partial class CvReview(IPaper paper, Action? browse = null) : Vi
                         break;
                     case Pane.KeptOut:
                         KeptOut(cv);
+                        break;
+                    case Pane.Progress:
+                        Place(Tracking!);
                         break;
                     case Pane.Advert:
                         Place(Advert!);

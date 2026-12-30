@@ -24,19 +24,28 @@ public sealed record JobApplication(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt)
 {
+    public IReadOnlyList<StatusChange> Changes { get; init; } = [];
+    public Reminder? Next { get; init; }
+    public Submission? Sent { get; init; }
+    public bool Closed => Status is ApplicationStatus.Rejected or ApplicationStatus.Withdrawn;
     public string Notes { get; init; } = "";
     public DateOnly? AppliedOn { get; init; }
     public Template? Layout { get; init; }
     public CvDocument? Edition { get; init; }
 
     public static JobApplication Start(JobPosting posting, JobBrief brief, TailoredCv cv, DateTimeOffset now) =>
-        new(JobApplicationId.New(), posting, brief, cv, ApplicationStatus.Draft, now, now);
+        new(JobApplicationId.New(), posting, brief, cv, ApplicationStatus.Draft, now, now)
+        {
+            Changes = [new(ApplicationStatus.Draft, now)],
+        };
 
     public JobApplication MoveTo(ApplicationStatus status, DateTimeOffset now) =>
-        this with
+        status == Status ? this : this with
         {
             Status = status,
+            Changes = [.. Changes, new(status, now)],
+            Next = status is ApplicationStatus.Rejected or ApplicationStatus.Withdrawn ? null : Next,
             AppliedOn = status == ApplicationStatus.Applied && AppliedOn is null
-                ? DateOnly.FromDateTime(now.DateTime) : AppliedOn,
+                ? DateOnly.FromDateTime(now.LocalDateTime) : AppliedOn,
         };
 }

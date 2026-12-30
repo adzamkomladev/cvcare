@@ -24,7 +24,14 @@ public sealed partial class ApplicationsPage(
         {
             if (Find(_openId) is { } application)
             {
-                Job(application);
+                if (_showSent && application.Sent?.Copy is not null)
+                {
+                    SentCopy(application);
+                }
+                else
+                {
+                    Job(application);
+                }
             }
             else
             {
@@ -41,6 +48,11 @@ public sealed partial class ApplicationsPage(
                 LeaveCommand,
                 StayCommand,
                 kind: ButtonKind.Destructive);
+        }
+        else if (_removingRecord)
+        {
+            Confirm("Remove the sent record?", "This deletes the saved copy. Your current CV and application will stay.",
+                "Remove", RemoveRecordCommand, KeepRecordCommand, kind: ButtonKind.Destructive);
         }
         else if (_doomedId is { } id && workspace.Applications.FirstOrDefault(job => job.Id == id) is { } doomed)
         {
@@ -115,6 +127,11 @@ public sealed partial class ApplicationsPage(
         }
         catch (StorageException problem)
         {
+            if (Find(_openId) is { } current)
+            {
+                _status.Selected = (int)current.Status;
+            }
+
             toasts.Show(problem.Message, NoticeKind.Error);
         }
     }

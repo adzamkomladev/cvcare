@@ -36,6 +36,7 @@ public sealed class Workspace(
 
     public void Dispose() => _turn.Dispose();
 
+    public DateTimeOffset LocalNow => time.GetLocalNow();
     internal DateTimeOffset UtcNow => time.GetUtcNow();
     public bool HistoryLoading { get; private set; }
     public event Action<JobApplicationId>? ApplicationDeleted;

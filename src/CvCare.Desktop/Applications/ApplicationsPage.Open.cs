@@ -18,7 +18,7 @@ public sealed partial class ApplicationsPage
     private bool _leaving;
 
     /// <summary>Whether there are details typed and not saved.</summary>
-    public bool Changed => Details.Changed;
+    public bool Changed => Find(_openId) is not null && (Details.Changed || Tracking.Changed);
 
     private JobDetails Details => field ??= new(toasts, Save);
 
@@ -26,7 +26,11 @@ public sealed partial class ApplicationsPage
     public void Visit(ApplicationSummary application)
     {
         _leaving = Changed;
-        if (!_leaving)
+        if (_leaving)
+        {
+            _pendingVisit = application.Id;
+        }
+        else
         {
             Open(application.Id.Value);
         }
@@ -42,6 +46,7 @@ public sealed partial class ApplicationsPage
             Button("Edit and export", EditCommand(application), ButtonKind.Primary).Bold();
         }
 
+        Tracking.Refresh(application);
         _advert.Posting = application.Posting;
         _review.Note = application.Edition is null ? null : "This is the checked CV. Open Edit and export for your saved draft.";
         Place(_review);
@@ -59,6 +64,7 @@ public sealed partial class ApplicationsPage
     private async void Open(string id)
     {
         JobApplicationId key = JobApplicationId.From(id);
+        _showSent = _removingRecord = false;
         _openId = key;
         try
         {
@@ -74,6 +80,8 @@ public sealed partial class ApplicationsPage
         {
             _status.Selected = (int)application.Status;
             Details.Show(application);
+            Tracking.Show(application);
+            _review.Tracking = Tracking;
             (_review.Revise, _review.Advert, _review.Details) = (Revise, _advert, Details);
             _review.Show(application.Cv, application.Layout ?? TemplateCatalog.Default(workspace.Preferences));
         }
@@ -82,6 +90,7 @@ public sealed partial class ApplicationsPage
     [Command]
     private void Back()
     {
+        _pendingVisit = null;
         _leaving = Changed;
         if (!_leaving)
         {
@@ -94,10 +103,15 @@ public sealed partial class ApplicationsPage
     {
         Details.Discard();
         (_leaving, _openId) = (false, null);
+        if (_pendingVisit is { } pending)
+        {
+            _pendingVisit = null;
+            Open(pending.Value);
+        }
     }
 
     [Command]
-    private void Stay() => _leaving = false;
+    private void Stay() => (_leaving, _pendingVisit) = (false, null);
 
     [Command]
     private void Edit(JobApplication application) => edit(application);
@@ -107,7 +121,12 @@ public sealed partial class ApplicationsPage
     {
         if (_openId is { } id)
         {
-            Store(workspace.MoveAsync(id, (ApplicationStatus)_status.Selected, CancellationToken.None));
+            ApplicationStatus status = (ApplicationStatus)_status.Selected;
+            Store(workspace.MoveAsync(id, status, CancellationToken.None));
+            if (status == ApplicationStatus.Applied)
+            {
+                _review.ShowProgress();
+            }
         }
     }
 }
