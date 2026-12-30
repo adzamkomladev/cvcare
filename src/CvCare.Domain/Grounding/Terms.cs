@@ -8,6 +8,18 @@ internal static partial class Terms
     /// <summary>Every word, as written.</summary>
     public static IEnumerable<string> Written(string text) => WordPattern().Matches(text).Select(match => match.Value);
 
+    // Keep word boundaries for phrase searches without allocating a Match and a string for each word.
+    public static string Phrase(string text)
+    {
+        var result = new System.Text.StringBuilder(text.Length + 2).Append(' ');
+        foreach (var word in WordPattern().EnumerateMatches(text))
+        {
+            result.Append(text, word.Index, word.Length).Append(' ');
+        }
+
+        return result.Length == 1 ? "  " : result.ToString();
+    }
+
     /// <summary>Every word, in the form words are compared in.</summary>
     public static HashSet<string> Words(string text) =>
         [with(StringComparer.Ordinal), .. Written(text).Select(Normalize)];
