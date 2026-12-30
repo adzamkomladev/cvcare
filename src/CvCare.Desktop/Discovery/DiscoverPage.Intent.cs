@@ -1,4 +1,5 @@
 using CvCare.Application.Discovery;
+using CvCare.Desktop.Look;
 using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Discovery;
@@ -6,7 +7,20 @@ namespace CvCare.Desktop.Discovery;
 public sealed partial class DiscoverPage
 {
     private enum SearchKind { Roles, Careers, Employer, Similar }
-    private SearchKind _kind;
+    private static readonly SelectOption[] Kinds =
+    [
+        new("Find roles", "Search by job title or skills"),
+        new("Explore careers", "Use transferable skills"),
+        new("Watch employer", "Focus on one employer"),
+    ];
+    private static readonly SelectOption[] WithSimilar = [.. Kinds, new("Similar roles", "Use a previous result")];
+    private readonly SelectState _mode = new();
+    private SearchKind SearchMode
+    {
+        get => (SearchKind)_mode.Selected;
+        set => _mode.Selected = (int)value;
+    }
+
     private readonly TextEditor _employer = new();
     private readonly TextEditor _followUp = new();
     private SearchSpec? _lastSearch;
@@ -16,56 +30,35 @@ public sealed partial class DiscoverPage
 
     private void Intent()
     {
-        using (Row().Gap(6).WrapItems())
+        string title = SearchMode switch
         {
-            KindButton(SearchKind.Roles, "Find roles");
-            KindButton(SearchKind.Careers, "Explore careers");
-            KindButton(SearchKind.Employer, "Watch employer");
-            if (_reference.Length > 0)
-            {
-                KindButton(SearchKind.Similar, "Similar roles");
-            }
+            SearchKind.Employer => "Which employer?",
+            SearchKind.Careers => "What would you like to try?",
+            SearchKind.Similar => "Find similar jobs",
+            _ => "What kind of job would you like?",
+        };
+        using (Row().ItemsCenter().WrapItems().Gap(10).Justify(Justify.SpaceBetween))
+        {
+            Text(title).AsHeading();
+            Select(_mode, _reference.Length == 0 ? Kinds : WithSimilar, ChooseKindCommand, label: "Search type")
+                .Width(192).MinHeight(36).Disabled(Busy);
         }
 
-        switch (_kind)
+        if (SearchMode == SearchKind.Employer)
         {
-            case SearchKind.Employer:
-                using (Row().Gap(10).ItemsCenter().Direction(Below(900) ? Axis.Column : Axis.Row))
-                {
-                    TextField(_employer, "Employer name", label: "Employer name").MinHeight(40)
-                        .Share(!Below(900)).FillWidth(Below(900)).Disabled(Busy);
-                    Text("Only listings naming this employer appear. Save the search to choose a schedule.")
-                        .Small().Muted().Wrap().Share(!Below(900)).FillWidth(Below(900));
-                }
-                break;
-            case SearchKind.Careers:
-                Heading("What would you like to try?", "Look beyond your usual job titles using the transferable skills in your CV.");
-                break;
-            case SearchKind.Similar:
-                Heading("Find similar jobs");
-                Text($"Reference keywords · {_reference}").Small().Muted().Wrap();
-                break;
-            default:
-                Heading("What kind of job would you like?", "Include location, salary or working hours if they matter to you.");
-                break;
+            TextField(_employer, "Employer name", label: "Employer name").MinHeight(40).FillWidth().Disabled(Busy);
+            Text("Only listings naming this employer appear. Save the search to choose a schedule.").Small().Muted().Wrap();
         }
-    }
-
-    private void KindButton(SearchKind kind, string label)
-    {
-        bool active = _kind == kind;
-        Button(label, ChooseKindCommand(kind), active ? ButtonKind.Standard : ButtonKind.Ghost, id: 100 + (int)kind)
-            .Bold(active).Disabled(Busy);
+        else if (SearchMode == SearchKind.Similar)
+        {
+            Text($"Reference keywords · {_reference}").Small().Muted().Wrap();
+        }
     }
 
     [Command]
-    private void ChooseKind(SearchKind kind)
-    {
-        _kind = kind;
-        _problem = null;
-    }
+    private void ChooseKind() => _problem = null;
 
-    private string Query => string.IsNullOrWhiteSpace(_query.Value) ? _kind switch
+    private string Query => string.IsNullOrWhiteSpace(_query.Value) ? SearchMode switch
     {
         SearchKind.Careers => "Find alternative careers that match my skills.",
         SearchKind.Employer => "Find openings that match my career focus.",
@@ -160,7 +153,7 @@ public sealed partial class DiscoverPage
         _employer.Value = spec.Employer;
         _reference = spec.Reference;
         _excludedLink = spec.ExcludedLink;
-        _kind = spec.Explore ? SearchKind.Careers : spec.Employer.Length > 0 ? SearchKind.Employer
+        SearchMode = spec.Explore ? SearchKind.Careers : spec.Employer.Length > 0 ? SearchKind.Employer
             : spec.Reference.Length > 0 ? SearchKind.Similar : SearchKind.Roles;
     }
 }

@@ -78,7 +78,7 @@ public sealed partial class DiscoverPage
     private void BeginSave()
     {
         _draft = null;
-        _name.Value = _kind == SearchKind.Employer ? _employer.Value.Trim() : "";
+        _name.Value = SearchMode == SearchKind.Employer ? _employer.Value.Trim() : "";
         _interval.Selected = 0;
         _limit.Selected = 5;
         _savingPlan = true;
@@ -98,7 +98,7 @@ public sealed partial class DiscoverPage
         CancelSave();
         _query.Value = "";
         _employer.Value = _reference = _excludedLink = "";
-        _kind = SearchKind.Roles;
+        SearchMode = SearchKind.Roles;
         _chosen = null;
         _default = null;
         _source.Selected = 0;

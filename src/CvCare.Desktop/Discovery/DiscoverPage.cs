@@ -12,8 +12,6 @@ public sealed partial class DiscoverPage(
     Action<Section> open, Action<Provider> configure, ToastState toasts, Action<ApplicationSummary> visit) : SectionPage, IDisposable
 {
     private enum Screen { Search, Results, Plans, Inbox, Saved, History }
-    private readonly TextEditor _query = new() { Multiline = true };
-    private readonly TextEditor _focus = new();
     private readonly SearchSession _session = new(workspace, services.Providers);
     private CancellationTokenSource? _work;
     private Findings? _results;
@@ -52,17 +50,18 @@ public sealed partial class DiscoverPage(
                 }
             }
 
-            using (Body(_screen.ToString(), 14))
+            using (Bar())
+            using (CurrentUi.TabStrip("Discover views", wrap: true))
             {
-                using (Row().ItemsCenter().WrapItems(Wrapping.Balanced).Gap(6))
-                {
-                    Nav(Screen.Search, "Search");
-                    Nav(Screen.Plans, $"Saved searches ({Data.Plans.Count})");
-                    Nav(Screen.Inbox, Data.Unread > 0 ? $"Inbox ({Data.Unread} new)" : "Inbox");
-                    Nav(Screen.Saved, $"Saved jobs ({workspace.Preferences.SavedJobs.Count})");
-                    Nav(Screen.History, "History");
-                }
+                Nav(Screen.Search, "Search");
+                Nav(Screen.Plans, "Saved searches", Data.Plans.Count);
+                Nav(Screen.Inbox, "Inbox", Data.Unread);
+                Nav(Screen.Saved, "Saved jobs", workspace.Preferences.SavedJobs.Count);
+                Nav(Screen.History, "History");
+            }
 
+            using (Body(_screen.ToString(), 16))
+            {
                 if (_session.Running is { } name)
                 {
                     using (Row().ItemsCenter().Gap(10))
@@ -102,63 +101,11 @@ public sealed partial class DiscoverPage(
         }
     }
 
-    private void Nav(Screen screen, string label)
+    private void Nav(Screen screen, string label, int count = 0)
     {
         bool active = screen == _screen || screen == Screen.Search && _screen == Screen.Results;
-        Button(label, ShowCommand(screen), active ? ButtonKind.Standard : ButtonKind.Ghost, id: (int)screen)
-            .Bold(active).Disabled(_loading || _writing || _work is not null);
-    }
-
-    private void SearchForm()
-    {
-        RefreshSources();
-        RefreshProviders();
-        using (Sheet("brief", 9))
-        {
-            Intent();
-            TextField(_query, _kind == SearchKind.Roles ? "For example, hybrid backend roles near Leeds" : Query,
-                label: "Job search").Height(Below(700) ? 80 : 60).PadY(8).FillWidth().Disabled(Busy);
-            using (Row().Gap(14).Direction(Below(940) ? Axis.Column : Axis.Row))
-            {
-                CvPicker();
-                ProviderPicker();
-            }
-
-            using (Column().Gap(6).FillWidth())
-            {
-                Text("Career focus").Small().Bold();
-                TextField(_focus, "Roles and skills", label: "Career focus").MinHeight(40).FillWidth().Disabled(Busy);
-            }
-
-            Rule();
-            if (_available.Length == 0)
-            {
-                Banner(NoticeKind.Warning, "No web search provider is available.");
-                return;
-            }
-
-            Connection selected = SelectedConnection;
-            Disclosure(selected);
-            if (!selected.Valid && _savingPlan)
-            {
-                Button("Provider settings", SettingsCommand).AlignSelf(Align.Start).Disabled(Busy);
-            }
-            bool ready = !Busy && selected.Valid && Query.Length > 0
-                && (_kind != SearchKind.Employer || !string.IsNullOrWhiteSpace(_employer.Value));
-            if (_savingPlan)
-            {
-                ScheduleEditor(ready);
-            }
-            else
-            {
-                using (Row().Gap(10).ItemsCenter().WrapItems())
-                {
-                    Button(Icons.Search, "Find jobs", SearchCommand, ButtonKind.Primary).Bold().MinHeight(40).Disabled(!ready);
-                    Button("Save search", BeginSaveCommand).Disabled(!ready);
-                    Button("Provider settings", SettingsCommand, ButtonKind.Ghost).Disabled(Busy);
-                }
-            }
-        }
+        Tab(label, active, ShowCommand(screen), count: count, id: (int)screen)
+            .Disabled(_loading || _writing || _work is not null);
     }
 
     private IReadOnlyList<Opportunity>? _spotlight;

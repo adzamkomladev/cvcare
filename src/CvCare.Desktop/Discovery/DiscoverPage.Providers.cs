@@ -1,5 +1,6 @@
 using CvCare.Application.Ai;
 using CvCare.Desktop.Components;
+using CvCare.Desktop.Look;
 
 namespace CvCare.Desktop.Discovery;
 
@@ -39,11 +40,19 @@ public sealed partial class DiscoverPage
     {
         if (_available.Length > 0)
         {
-            using (Column().Gap(6).Share(!Below(940)).FillWidth(Below(940)))
+            using (Column().Gap(6).Share(!StackPickers).FillWidth(StackPickers))
             {
                 Text("AI provider").Small().Bold();
-                Select(_provider, _providerOptions, ChooseProviderCommand, label: "AI provider")
-                    .FillWidth().MinHeight(40).Disabled(Busy);
+                using (Row().Gap(6).ItemsCenter())
+                {
+                    Select(_provider, _providerOptions, ChooseProviderCommand, label: "AI provider")
+                        .Grow().MinHeight(40).Disabled(Busy);
+                    if (SelectedConnection.Valid)
+                    {
+                        Button(Symbols.Sliders, SettingsCommand, ButtonKind.Ghost, label: "Provider settings")
+                            .Tooltip("Provider settings").MinHeight(40).MinWidth(40).Disabled(Busy);
+                    }
+                }
             }
         }
     }
@@ -52,8 +61,9 @@ public sealed partial class DiscoverPage
     {
         if (!connection.Valid)
         {
+            Button("Provider settings", SettingsCommand, ButtonKind.Link).AlignSelf(Align.Start).Disabled(Busy);
             Text(connection.Provider == Provider.ChatGPT
-                ? "Open Provider settings, sign in to ChatGPT, choose a model and apply settings."
+                ? "Sign in to ChatGPT and choose a model in Provider settings."
                 : "Choose a model in Provider settings and apply settings.").Small().Muted().Wrap();
             return;
         }
@@ -74,8 +84,8 @@ public sealed partial class DiscoverPage
                     : "Up to 3 web searches (about $0.03 at standard rates) plus token charges.").Small().Muted().Wrap();
             }
 
-            Text(_kind == SearchKind.Employer ? "Your employer choice, search and career focus are shared."
-                : _kind == SearchKind.Similar ? "Your search, career focus and reference keywords are shared."
+            Text(SearchMode == SearchKind.Employer ? "Your employer choice, search and career focus are shared."
+                : SearchMode == SearchKind.Similar ? "Your search, career focus and reference keywords are shared."
                 : "Only your search and career focus are shared for web search.").Small().Muted().Wrap();
         }
     }

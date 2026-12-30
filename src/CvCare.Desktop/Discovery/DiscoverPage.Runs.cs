@@ -34,10 +34,10 @@ public sealed partial class DiscoverPage
         return new SearchSpec(Query, _focus.Value.Trim(), source, _selected,
             connection.Provider, connection.Model, gateway)
         {
-            Employer = _kind == SearchKind.Employer ? _employer.Value.Trim() : "",
-            Explore = _kind == SearchKind.Careers,
-            Reference = _kind == SearchKind.Similar ? _reference : "",
-            ExcludedLink = _kind == SearchKind.Similar ? _excludedLink : "",
+            Employer = SearchMode == SearchKind.Employer ? _employer.Value.Trim() : "",
+            Explore = SearchMode == SearchKind.Careers,
+            Reference = SearchMode == SearchKind.Similar ? _reference : "",
+            ExcludedLink = SearchMode == SearchKind.Similar ? _excludedLink : "",
         };
     }
 

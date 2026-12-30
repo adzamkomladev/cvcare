@@ -23,7 +23,7 @@ public sealed class AdvancedDiscoveryTests
         using FontLibrary? fonts = FontLibrary.CreateDefault();
         using HeadlessHost host = folder.Open(fonts, providers: new SettingsProviders { Research = probe });
         host.Press("Discover", Role.Tab);
-        host.Press("Watch employer");
+        host.SearchType("Watch employer");
         host.Click("Employer name", Role.TextField);
         host.Type("Globex");
         host.Click("Job search", Role.TextField);
@@ -61,7 +61,7 @@ public sealed class AdvancedDiscoveryTests
         using FontLibrary? fonts = FontLibrary.CreateDefault();
         using HeadlessHost host = folder.Open(fonts, research: probe);
         host.Press("Discover", Role.Tab);
-        host.Press("Explore careers");
+        host.SearchType("Explore careers");
         host.Click("Career focus", Role.TextField);
         host.Type("C#");
         Assert.Empty(probe.Inputs);
@@ -86,7 +86,7 @@ public sealed class AdvancedDiscoveryTests
         using FontLibrary? fonts = FontLibrary.CreateDefault();
         using HeadlessHost host = folder.Open(fonts, research: probe);
         host.Press("Discover", Role.Tab);
-        host.Press("Explore careers");
+        host.SearchType("Explore careers");
         host.Press("Find jobs");
         host.Press("Compare CVs for Engineer at Globex");
         Assert.NotEmpty(host.FindAll("General CV · 1 of 3 terms"));
@@ -110,7 +110,7 @@ public sealed class AdvancedDiscoveryTests
         using FontLibrary? fonts = FontLibrary.CreateDefault();
         using HeadlessHost host = folder.Open(fonts, research: probe);
         host.Press("Discover", Role.Tab);
-        host.Press("Explore careers");
+        host.SearchType("Explore careers");
         host.Press("Find jobs");
         host.Press("Skills & preferences");
         Assert.NotEmpty(host.FindAll("2 jobs"));
@@ -138,7 +138,7 @@ public sealed class AdvancedDiscoveryTests
         host.Press("Discover", Role.Tab);
         host.DropFiles(500, 480, [path]);
         host.Settle();
-        host.Press("Explore careers");
+        host.SearchType("Explore careers");
         host.Press("Find jobs");
         Assert.NotEmpty(host.FindAll("In this CV · Go"));
         host.Press("Refine search");
@@ -172,7 +172,7 @@ public sealed class AdvancedDiscoveryTests
         host.Press("Starting CV", Role.ComboBox);
         host.Press("Platform engineer", Role.Option);
         host.Press("Use saved edits", Role.Checkbox);
-        host.Press("Explore careers");
+        host.SearchType("Explore careers");
         host.Press("Find jobs");
         Assert.NotEmpty(host.FindAll("In this CV · Terraform"));
         host.Press("Rank saved edits", Role.Checkbox);

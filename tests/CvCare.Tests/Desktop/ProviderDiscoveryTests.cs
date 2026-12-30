@@ -119,7 +119,7 @@ public sealed class ProviderDiscoveryTests
         using FontLibrary? fonts = FontLibrary.CreateDefault();
         using HeadlessHost host = folder.Open(fonts, research: new Probe());
         host.Press("Discover", Role.Tab);
-        host.Press("Inbox");
+        host.Press("Inbox", Role.Tab);
         Assert.Empty(host.FindAll("Review Job 0"));
         Assert.NotEmpty(host.FindAll("Review Job 10"));
         Assert.Empty(host.FindAll("Review Job 11"));
@@ -163,7 +163,7 @@ public sealed class ProviderDiscoveryTests
         using FontLibrary? fonts = FontLibrary.CreateDefault();
         using HeadlessHost host = folder.Open(fonts, research: probe);
         host.Press("Discover", Role.Tab);
-        host.Press("Inbox");
+        host.Press("Inbox", Role.Tab);
         Assert.NotEmpty(host.FindAll("In this CV · Designer"));
         Assert.NotEmpty(host.FindAll("Design · General CV"));
         Assert.Equal(0, probe.Calls);

@@ -27,7 +27,7 @@ dotnet run eng/drive.cs -- 'tree depth=3; dump; help click'
 dotnet run eng/drive.cs -- 'click Applications tab; check; shot applications.png'
 dotnet run eng/drive.cs -- 'click Discover tab; click "Job search"; type "Backend in Leeds"; click "Find jobs"; wait 1; click "Review Platform engineer at Globex"; check; shot review.png'
 dotnet run eng/drive.cs -- 'click Discover tab; click "Job search"; type "Go in Leeds"; click "Save search"; click "Search name" textfield; type "Leeds"; click Frequency combobox; click "Every 4 hours" option; click "Save and enable"; wait 2; sweep; shot plans.png'
-dotnet run eng/drive.cs -- 'click Discover tab; click "Explore careers"; click "Find jobs"; wait 1; click "Skills & preferences"; sweep; shot gaps.png; click "Hide insights"; click "Compare CVs for Platform engineer at Globex"; check; shot compare.png'
+dotnet run eng/drive.cs -- 'click Discover tab; click "Search type" combobox; click "Explore careers" option; click "Find jobs"; wait 1; click "Skills & preferences"; sweep; shot gaps.png; click "Hide insights"; click "Compare CVs for Platform engineer at Globex"; check; shot compare.png'
 dotnet run eng/drive.cs -- 'size 820 680; click Settings tab; sweep; shot settings.png'
 dotnet test --no-build --filter-class "*DiscoveryTests" --filter-class "*ResponsesResearchTests"
 dotnet test --no-build --filter-class "*PracticeTests" --filter-class "*CoachTests" --filter-class "*OutcomeTests" --filter-class "*ResultsTests"
