@@ -136,7 +136,7 @@ public sealed partial class DiscoverPage(
             }
 
             Connection selected = SelectedConnection;
-            Text(Disclosure(selected)).Small().Muted().Wrap();
+            Disclosure(selected);
             if (!selected.Valid && _savingPlan)
             {
                 Button("Provider settings", SettingsCommand).AlignSelf(Align.Start).Disabled(Busy);
@@ -162,6 +162,7 @@ public sealed partial class DiscoverPage(
     private void Show(Screen screen)
     {
         _screen = screen;
+        _visible = 10;
         _problem = null;
         Hide();
         if (screen == Screen.Inbox && Data.Unread > 0)

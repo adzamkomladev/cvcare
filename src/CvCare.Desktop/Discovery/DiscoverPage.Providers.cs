@@ -1,5 +1,5 @@
 using CvCare.Application.Ai;
-using CvCare.Desktop.Tailoring;
+using CvCare.Desktop.Components;
 
 namespace CvCare.Desktop.Discovery;
 
@@ -23,7 +23,7 @@ public sealed partial class DiscoverPage
 
         _default = current;
         _available = [.. Enum.GetValues<Provider>().Where(p => services.Providers.ResearchFor(p) is not null)];
-        _providerOptions = [.. _available.Select(p => ModelChoice.Providers[(int)p])];
+        _providerOptions = [.. _available.Select(p => ProviderChoices.Options[(int)p])];
         if (_available.Length == 0)
         {
             return;
@@ -48,11 +48,14 @@ public sealed partial class DiscoverPage
         }
     }
 
-    private string Disclosure(Connection connection)
+    private void Disclosure(Connection connection)
     {
         if (!connection.Valid)
         {
-            return "Open Provider settings, sign in to ChatGPT, choose a model and apply settings.";
+            Text(connection.Provider == Provider.ChatGPT
+                ? "Open Provider settings, sign in to ChatGPT, choose a model and apply settings."
+                : "Choose a model in Provider settings and apply settings.").Small().Muted().Wrap();
+            return;
         }
 
         string destination = connection.Provider switch
@@ -61,7 +64,18 @@ public sealed partial class DiscoverPage
             Provider.OpenAI => "OpenAI · API billing",
             _ => $"{services.Providers.ClaudeGateway?.AbsoluteUri ?? "Anthropic"} · API billing",
         };
-        return $"{destination} · {connection.Model}\nOnly your search and career focus are shared for web search.";
+        using (Column().Gap(3))
+        {
+            Text($"{destination} · {connection.Model}").Small().Bold().Wrap();
+            if (connection.Provider is Provider.OpenAI or Provider.Claude)
+            {
+                Text(connection.Provider == Provider.Claude && services.Providers.ClaudeGateway is not null
+                    ? "Up to 3 web searches plus tokens. Your gateway sets the rates."
+                    : "Up to 3 web searches (about $0.03 at standard rates) plus token charges.").Small().Muted().Wrap();
+            }
+
+            Text("Only your search and career focus are shared for web search.").Small().Muted().Wrap();
+        }
     }
 
     [Command]

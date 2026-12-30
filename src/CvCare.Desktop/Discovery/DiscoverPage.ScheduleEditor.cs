@@ -48,7 +48,7 @@ public sealed partial class DiscoverPage
         }
 
         Text(scheduled
-            ? "Runs when due, starting now, only while CV Care is open. Each run sends the two fields above as saved. Usage limits or charges apply."
+            ? "Runs only while CV Care is open and may start immediately. Each run sends these two fields as saved. Manual runs are extra."
             : "Saves your choices and the exact text above. You decide when to run it.").Small().Muted().Wrap();
         using (Row().Gap(8).WrapItems())
         {

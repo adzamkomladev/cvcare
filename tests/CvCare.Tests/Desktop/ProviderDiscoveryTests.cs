@@ -2,6 +2,7 @@ using CvCare.Application.Ai;
 using CvCare.Application.Discovery;
 using CvCare.Application.Ports;
 using CvCare.Domain.Applications;
+using CvCare.Domain.Jobs;
 using CvCare.Domain.Tailoring;
 using CvCare.Infrastructure.Storage;
 using CvCare.Tests.Support;
@@ -27,6 +28,7 @@ public sealed class ProviderDiscoveryTests
         host.Press("Discover", Role.Tab);
         host.Click("Job search", Role.TextField);
         host.Type("Leeds");
+        Assert.NotEmpty(host.FindAll("ChatGPT · plan usage, no API key · selected-model"));
         host.Press("Starting CV", Role.ComboBox);
         host.Press("General CV", Role.Option);
         host.Press("Find jobs");
@@ -43,6 +45,7 @@ public sealed class ProviderDiscoveryTests
         host.Press("Use saved edits", Role.Checkbox);
         host.Press("AI provider", Role.ComboBox);
         host.Press("OpenAI (API key)", Role.Option);
+        Assert.NotEmpty(host.FindAll("Up to 3 web searches (about $0.03 at standard rates) plus token charges."));
         host.Press("Find jobs");
         Assert.Equal(Provider.OpenAI, probe.Used?.Provider);
         Assert.Contains("Editor", probe.Input);
@@ -104,6 +107,28 @@ public sealed class ProviderDiscoveryTests
         host.Press("Delete Remote");
         host.Press("Delete");
         Assert.Empty((await store.LoadAsync(token)).Discovery.Plans);
+    }
+
+    [Fact]
+    public async Task Inbox_shows_ten_visible_matches_at_a_time_and_refreshes_saved_and_dismissed_jobs()
+    {
+        using TemporaryFolder folder = new();
+        Opportunity[] jobs = [.. Enumerable.Range(0, 12).Select(i => new Opportunity($"Job {i}", $"https://jobs.example.org/{i}", "Go"))];
+        Preferences prefs = new() { Discovery = new DiscoveryState { Inbox = jobs }, DismissedJobs = [jobs[0].Identity] };
+        await new PreferencesStore(folder.Data).SaveAsync(prefs, TestContext.Current.CancellationToken);
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, research: new Probe());
+        host.Press("Discover", Role.Tab);
+        host.Press("Inbox");
+        Assert.Empty(host.FindAll("Review Job 0"));
+        Assert.NotEmpty(host.FindAll("Review Job 10"));
+        Assert.Empty(host.FindAll("Review Job 11"));
+        host.Press("Show more jobs");
+        Assert.NotEmpty(host.FindAll("Review Job 11"));
+        host.Press("Save Job 11");
+        Assert.NotEmpty(host.FindAll("Unsave Job 11"));
+        host.Press("Dismiss Job 10");
+        Assert.Empty(host.FindAll("Review Job 10"));
     }
 
     [Fact]

@@ -16,6 +16,34 @@ public sealed partial class DiscoverPage
     private Opportunity? _checking;
     private Opportunity? _review;
     private string _text = "";
+    private int _visible = 10;
+    private Preferences? _listed;
+    private IReadOnlyList<Opportunity>? _jobs;
+    private readonly List<(Opportunity Job, string Host, bool Kept)> _rows = [];
+
+    [Command]
+    private void ShowMore() => _visible += 10;
+
+    private void RefreshRows(Preferences prefs, IReadOnlyList<Opportunity> jobs)
+    {
+        if (ReferenceEquals(_listed, prefs) && ReferenceEquals(_jobs, jobs))
+        {
+            return;
+        }
+
+        _listed = prefs;
+        _jobs = jobs;
+        _rows.Clear();
+        HashSet<string> saved = [.. prefs.SavedJobs.Select(job => job.Identity)];
+        HashSet<string> dismissed = [.. prefs.DismissedJobs];
+        foreach (var job in jobs)
+        {
+            if (job is { Usable: true } && !dismissed.Contains(job.Identity))
+            {
+                _rows.Add((job, Opportunity.Link(job.Url)!.IdnHost, saved.Contains(job.Identity)));
+            }
+        }
+    }
 
     private void Listings()
     {
@@ -47,22 +75,15 @@ public sealed partial class DiscoverPage
             }
         }
 
-        int count = 0;
         var jobs = _screen switch
         {
             Screen.Saved => prefs.SavedJobs,
             Screen.Inbox => Data.Inbox,
             _ => _results!.Jobs,
         };
-        foreach (Opportunity job in jobs)
+        RefreshRows(prefs, jobs);
+        foreach (var (job, host, kept) in _rows.Take(_visible))
         {
-            if (job is not { Usable: true } || prefs.DismissedJobs.Contains(job.Identity))
-            {
-                continue;
-            }
-
-            count++;
-            bool kept = prefs.SavedJobs.Any(j => j.Identity == job.Identity);
             using (Sheet(job.Url, 10))
             {
                 Heading(job.Title);
@@ -88,7 +109,7 @@ public sealed partial class DiscoverPage
 
                 using (Row().Gap(8).WrapItems().ItemsCenter())
                 {
-                    Button($"Open {Opportunity.Link(job.Url)!.IdnHost}", VisitCommand(job), ButtonKind.Link,
+                    Button($"Open {host}", VisitCommand(job), ButtonKind.Link,
                         label: $"Open source for {job.Title}").Tooltip(job.Url);
                     string status = job.IsSummary ? "AI summary · check source" : "Search excerpt only";
                     Text(_review == job ? Verification(job) : status).Small().Muted().Wrap();
@@ -127,7 +148,12 @@ public sealed partial class DiscoverPage
             }
         }
 
-        if (count == 0)
+        if (_rows.Count > _visible)
+        {
+            Button("Show more jobs", ShowMoreCommand).AlignSelf(Align.Start);
+        }
+
+        if (_rows.Count == 0)
         {
             using (Empty(Icons.Search, Saved ? "No saved jobs" : "No new matches",
                 Saved ? "Save a result to keep it here." : _screen == Screen.Inbox ? "New jobs from saved searches appear here." : "Try a broader role or a nearby location."))
