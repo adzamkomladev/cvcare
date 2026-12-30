@@ -1,3 +1,4 @@
+using CvCare.Application.Discovery;
 using CvCare.Application.Ports;
 
 namespace CvCare.Application.Ai;
@@ -38,4 +39,7 @@ public interface IProviders
     IApiKeyStore Keys(Connection connection);
 
     ILanguageModel Connect(Connection connection);
+
+    /// <summary>Only adapters with a live search tool and source citations can discover jobs.</summary>
+    IWebResearch? ResearchFor(Provider provider) => null;
 }

@@ -1,4 +1,5 @@
 using CvCare.Application.Ai;
+using CvCare.Application.Discovery;
 using CvCare.Application.Ports;
 
 namespace CvCare.Tests.Support;
@@ -10,6 +11,10 @@ internal sealed class SettingsProviders : IProviders, IChatAccount
     public Provider? SavedFor { get; private set; }
     public bool HasSavedSession { get; private set; }
     public IChatAccount Account => this;
+    public IWebResearch? Research { get; init; }
+    public bool SampleOnly { get; init; }
+    public IWebResearch? ResearchFor(Provider provider) =>
+        provider == Provider.Claude || (!SampleOnly && provider is Provider.ChatGPT or Provider.OpenAI) ? Research : null;
 
     public Task<AccountState> SignInAsync(bool signOut, CancellationToken cancellation)
     {

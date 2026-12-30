@@ -30,9 +30,14 @@ internal static class SampleWindow
         DataFolder data = cipher is null ? folder.Data : new DataFolder(folder.Data.Path, cipher);
         Workspace workspace = new(new ProfileStore(data), new ApplicationStore(data),
             new PreferencesStore(data), TimeProvider.System);
+        if (research is not null)
+        {
+            providers = new SettingsProviders { Research = research, SampleOnly = true };
+        }
+
         CvCareApp app = new(workspace, new DesktopServices(providers ?? new Providers(Http, demo: true),
             paper ?? new Paper(), new ResumeReader(), adverts ?? new AdvertReader(), new PictureReader(), folder.Data.Path,
-            Documents: cipher is null ? null : data.Documents, Updates: updates) { Research = research });
+            Documents: cipher is null ? null : data.Documents, Updates: updates));
         HeadlessHost host = new(
             app, new HeadlessOptions { Width = width, Height = 1400, Fonts = fonts, Render = false });
         host.WaitFor(() => host.FindAll("About you").Count > 0);

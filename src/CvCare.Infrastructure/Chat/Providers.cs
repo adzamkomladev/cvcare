@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using CvCare.Application.Ai;
+using CvCare.Application.Discovery;
 using CvCare.Application.Ports;
 using CvCare.Infrastructure.Anthropic;
 using CvCare.Infrastructure.Security;
@@ -25,6 +26,15 @@ public sealed class Providers(HttpClient http, bool demo = false) : IProviders
     };
 
     private static string Scope(string endpoint) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(endpoint)));
+
+    public IWebResearch? ResearchFor(Provider provider) => provider switch
+    {
+        Provider.Claude => new ClaudeResearch(http, this, _claude),
+        Provider.ChatGPT when _account is not null => new ResponsesResearch(http, provider, _account.AccessAsync),
+        Provider.OpenAI when !demo => new ResponsesResearch(http, provider,
+            _ => Task.FromResult(Keys(Connection.Default(provider)).Read())),
+        _ => null,
+    };
 
     public ILanguageModel Connect(Connection connection)
     {

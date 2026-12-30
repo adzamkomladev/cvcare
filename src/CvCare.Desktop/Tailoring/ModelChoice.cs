@@ -9,7 +9,7 @@ namespace CvCare.Desktop.Tailoring;
 /// <summary>Who words a CV and how: the provider, its model, the effort and the length. Each CV keeps its own.</summary>
 internal sealed partial class ModelChoice(Workspace workspace, Action<Provider> configure, Uri? claudeGateway) : View
 {
-    private static readonly SelectOption[] Providers =
+    internal static readonly SelectOption[] Providers =
     [
         new("Offline", "Local matching", Symbols.Monitor),
         new("Claude", "Anthropic", Symbols.Sparkle),

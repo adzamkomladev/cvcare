@@ -22,7 +22,8 @@ public sealed partial class DiscoverPage
     [Command]
     private async void Search()
     {
-        if (Busy || services.Research is not { } research)
+        Connection connection = SelectedConnection;
+        if (Busy || !connection.Valid || services.Providers.ResearchFor(connection.Provider) is not { } research)
         {
             return;
         }
@@ -33,7 +34,7 @@ public sealed partial class DiscoverPage
         try
         {
             string input = $"Search: {_query.Value.Trim()}\nCareer focus: {_focus.Value.Trim()}";
-            var result = await research.SearchAsync(Claude, input, work.Token);
+            var result = await research.SearchAsync(connection, input, work.Token);
             work.Token.ThrowIfCancellationRequested();
             switch (result)
             {
@@ -76,7 +77,7 @@ public sealed partial class DiscoverPage
                 .Small().Muted().Wrap();
             if (results.Partial)
             {
-                Banner(NoticeKind.Warning, "The search stopped early. These results are incomplete.");
+                Banner(NoticeKind.Warning, "Some sources were unavailable or could not be verified. Results may be incomplete.");
             }
         }
 
@@ -126,7 +127,8 @@ public sealed partial class DiscoverPage
                 {
                     Button($"Open {Opportunity.Link(job.Url)!.IdnHost}", VisitCommand(job), ButtonKind.Link,
                         label: $"Open source for {job.Title}").Tooltip(job.Url);
-                    Text(_review == job ? Verification(job) : "Search excerpt only").Small().Muted().Wrap();
+                    string status = job.IsSummary ? "AI summary · check source" : "Search excerpt only";
+                    Text(_review == job ? Verification(job) : status).Small().Muted().Wrap();
                 }
 
                 using (Row().Gap(8).WrapItems())
