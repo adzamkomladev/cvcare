@@ -77,7 +77,7 @@ public sealed partial class DiscoverPage(
                     }
                 }
 
-                if ((_problem ?? _session.Warning) is { } problem)
+                if (!EditingSchedule && (_problem ?? _session.Warning) is { } problem)
                 {
                     Banner(NoticeKind.Warning, problem);
                 }

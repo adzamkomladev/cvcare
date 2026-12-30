@@ -9,6 +9,14 @@ public sealed partial class DiscoverPage
 
     private bool StackPickers => Below(800) || Below(1080) && CurrentUi.TextScale > 1.15f;
 
+    private bool EditingSchedule => _screen == Screen.Search && _savingPlan && _available.Length > 0;
+
+    private void PlanWarning(string problem)
+    {
+        _problem = problem;
+        ScrollIntoView("plan-warning");
+    }
+
     private void SearchForm()
     {
         RefreshSources();
@@ -47,6 +55,12 @@ public sealed partial class DiscoverPage
             if (_savingPlan)
             {
                 Disclosure(selected);
+                Rule();
+                if ((_problem ?? _session.Warning) is { } problem)
+                {
+                    Banner(NoticeKind.Warning, problem).Id("plan-warning");
+                }
+
                 ScheduleEditor(ready);
                 return;
             }

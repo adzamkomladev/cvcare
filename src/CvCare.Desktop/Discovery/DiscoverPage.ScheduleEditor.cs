@@ -25,7 +25,6 @@ public sealed partial class DiscoverPage
 
     private void ScheduleEditor(bool ready)
     {
-        Rule();
         Text("Search name").Small().Bold();
         TextField(_name, "For example, Leeds platform roles", label: "Search name", id: "plan-name")
             .MinHeight(38).FillWidth().Disabled(Busy);
@@ -88,6 +87,7 @@ public sealed partial class DiscoverPage
     [Command]
     private void CancelSave()
     {
+        _problem = null;
         _savingPlan = false;
         _draft = null;
     }
@@ -172,13 +172,13 @@ public sealed partial class DiscoverPage
         var plan = new SearchPlan(_draft?.Id ?? Guid.NewGuid(), name, spec, Hours[_interval.Selected], _limit.Selected + 1);
         if (!plan.Valid || Data.Plans.Any(p => p.Id != plan.Id && string.Equals(name, p.Name, StringComparison.OrdinalIgnoreCase)))
         {
-            _problem = "Give this search a unique name up to 64 characters and keep the search and focus under 4,000 characters.";
+            PlanWarning("Give this search a unique name up to 64 characters and keep the search and focus under 4,000 characters.");
             return;
         }
 
         if (_draft is null && Data.Plans.Count >= 25)
         {
-            _problem = "Remove a saved search before adding another. You can keep up to 25.";
+            PlanWarning("Remove a saved search before adding another. You can keep up to 25.");
             return;
         }
 
@@ -191,6 +191,10 @@ public sealed partial class DiscoverPage
         {
             CancelSave();
             Show(Screen.Plans);
+        }
+        else
+        {
+            ScrollIntoView("plan-warning");
         }
     }
 }
