@@ -36,7 +36,8 @@ public sealed class DiscoveryTests
         {
             Opportunity job = Assert.Single(found.Jobs);
             Assert.Equal("Engineer", job.Title);
-            var fit = Fit.Compare(job.Excerpt, FactBook.From(Sample.Profile));
+            var book = FactBook.From(Sample.Profile);
+            var fit = Fit.Compare(job.Excerpt + ". Hybrid in Leeds.", book, new EvidenceIndex(book));
             Assert.Equal(["Kubernetes"], fit.Shared);
             Assert.Equal(["Terraform"], fit.Check);
         }

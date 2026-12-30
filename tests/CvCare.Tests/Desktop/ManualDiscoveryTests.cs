@@ -23,13 +23,17 @@ public sealed class ManualDiscoveryTests
         host.Click("Job search", Role.TextField);
         host.Type("Remote platform jobs");
         host.Click("Find jobs", Role.Button);
-        host.WaitFor(() => host.FindAll("Review advert").Count > 0);
+        host.WaitFor(() => host.FindAll("Review Engineer").Count > 0);
         Assert.Contains("Kubernetes", search.Request);
         Assert.DoesNotContain("Ada Example", search.Request);
         Assert.Null(search.Fetched);
-        host.Click("Save", Role.Button);
-        host.WaitFor(() => host.FindAll("Unsave").Count > 0);
-        host.Click("Review advert", Role.Button);
+        host.Click("Dismiss Engineer", Role.Button);
+        host.WaitFor(() => host.FindAll("Undo").Count > 0);
+        host.Click("Undo", Role.Button);
+        host.WaitFor(() => host.FindAll("Save Engineer").Count > 0);
+        host.Click("Save Engineer", Role.Button);
+        host.WaitFor(() => host.FindAll("Unsave Engineer").Count > 0);
+        host.Click("Review Engineer", Role.Button);
         host.WaitFor(() => host.FindAll("Open in Tailor a CV").Count > 0);
         Assert.Equal(Search.Url, search.Fetched);
         host.Click("Open in Tailor a CV", Role.Button);
@@ -40,6 +44,28 @@ public sealed class ManualDiscoveryTests
         host.WaitFor(() => host.FindAll("Edit and export").Count > 0);
         var stored = await new ApplicationStore(folder.Data).ListAsync(TestContext.Current.CancellationToken);
         Assert.Equal(Sample.AdvertText, Assert.Single(stored.Applications).Posting.Text);
+    }
+
+    [Fact]
+    public void Review_preserves_an_unfinished_advert()
+    {
+        using TemporaryFolder folder = new();
+        Search search = new();
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, adverts: search, research: search);
+        host.Press("Tailor a CV", Role.Tab);
+        host.Click("Job advert", Role.TextField);
+        host.Type("My unfinished application");
+        host.Press("Discover", Role.Tab);
+        host.Click("Job search", Role.TextField);
+        host.Type("Backend");
+        host.Press("Find jobs");
+        host.Press("Review Engineer");
+        host.Press("Hide advert");
+        Assert.Empty(host.FindAll("Open in Tailor a CV"));
+        host.Press("Review Engineer");
+        host.Press("Open in Tailor a CV");
+        Assert.NotEmpty(host.FindAll("Finish or clear the existing job in Tailor a CV before opening another advert."));
     }
 
     [Fact]

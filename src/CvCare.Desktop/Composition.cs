@@ -1,4 +1,5 @@
 using CvCare.Application;
+using CvCare.Application.Ports;
 using CvCare.Desktop.Look;
 using CvCare.Infrastructure.Anthropic;
 using CvCare.Infrastructure.Chat;
@@ -32,10 +33,24 @@ internal static class Composition
             new ProfileStore(folder), new ApplicationStore(folder), new PreferencesStore(folder), TimeProvider.System);
         Providers providers = new(http, demo);
         return new CvCareApp(workspace, new DesktopServices(providers, new Paper(), new ResumeReader(),
-            new AdvertReader(), new PictureReader(), folder.Path, demo ? null : folder.Documents,
+            demo ? new SampleAdverts() : new AdvertReader(), new PictureReader(), folder.Path, demo ? null : folder.Documents,
             demo ? null : new GitHubUpdates(BuildInfo.Version))
         {
             Research = new ClaudeResearch(http, providers, AnthropicOptions.FromEnvironment()),
         });
+    }
+
+    private sealed class SampleAdverts : IAdvertReader
+    {
+        private readonly AdvertReader _reader = new();
+
+        public Task<ReadResult> FetchAsync(string address, CancellationToken cancellation) => address switch
+        {
+            "https://jobs.example.org/1" => Task.FromResult<ReadResult>(new SourceText(
+                "Platform engineer at Globex\nRun Kubernetes in production. Terraform is a plus. Hybrid in Leeds.")),
+            "https://jobs.example.org/2" => Task.FromResult<ReadResult>(new SourceText(
+                "Backend developer at Northwind\nBuild billing services in C# and maintain a public API.")),
+            _ => _reader.FetchAsync(address, cancellation),
+        };
     }
 }

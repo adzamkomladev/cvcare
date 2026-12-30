@@ -34,19 +34,31 @@ public sealed record Opportunity(string Title, string Url, string Excerpt)
 public sealed record Fit(string[] Shared, string[] Check)
 {
     // Only report words in common. A mention cannot establish proficiency or eligibility.
-    public static Fit Compare(string excerpt, FactBook book)
+    public static Fit Compare(string excerpt, FactBook book, EvidenceIndex index)
     {
-        EvidenceIndex index = new(book);
+        string[] names = [.. Terms.Named(excerpt)];
         string[] terms = [.. JobTerms.Keywords(excerpt).Where(word => word.Length > 1 || word == "C").Take(64)];
         List<string> shared = [];
         List<string> check = [];
         foreach (string term in terms)
         {
-            if (index.Match(term, [term]).Evidence.Length > 0)
+            if (term is "Hybrid" or "Remote" or "Onsite" or "UK")
+            {
+                continue;
+            }
+
+            if (index.Match(term, [term]).Evidence.Any(c => book[c.Id] switch
+                {
+                    RoleFact role => JobTerms.Contains(role.Role.Title, term),
+                    EducationFact education => JobTerms.Contains(education.Education.Qualification, term),
+                    _ => true,
+                }))
             {
                 shared.Add(term);
             }
-            else if (Terms.Named("with " + term).Any())
+            else if ((names.Contains(term) || excerpt.Contains(term + " is a plus", StringComparison.OrdinalIgnoreCase)
+                || excerpt.Contains(term + " required", StringComparison.OrdinalIgnoreCase))
+                && !excerpt.Contains("in " + term, StringComparison.Ordinal))
             {
                 check.Add(term);
             }

@@ -17,6 +17,7 @@ public sealed partial class DiscoverPage(
     private SelectOption[] _options = [];
     private IReadOnlyList<ApplicationSummary>? _applications;
     private JobApplicationId? _selected;
+    private object? _origin;
     private CancellationTokenSource? _work;
     private Findings? _results;
     private string? _problem;
@@ -71,6 +72,14 @@ public sealed partial class DiscoverPage(
 
     private void SearchForm()
     {
+        object origin = _source.Selected == 1 && workspace.Preferences.General is { } general
+            ? general : workspace.Profile;
+        if (_selected is null && _origin != origin && !Busy)
+        {
+            _source.Selected = Math.Max(0, _source.Selected);
+            Pick();
+        }
+
         if (_applications != workspace.Applications)
         {
             _applications = workspace.Applications;
@@ -81,7 +90,7 @@ public sealed partial class DiscoverPage(
             {
                 _source.Selected = index + 2;
             }
-            else if (_selected is not null || _source.Selected < 0 || _focus.Value.Length == 0 && _source.Selected == 0)
+            else if (_selected is not null)
             {
                 _source.Selected = 0;
                 Pick();
@@ -145,6 +154,7 @@ public sealed partial class DiscoverPage(
         _selected = null;
         if (index < 0)
         {
+            _origin = index == -1 && workspace.Preferences.General is { } general ? general : workspace.Profile;
             _focus.Value = index == -1 && workspace.Preferences.General is { } cv
                 ? SearchFocus.From(cv) : SearchFocus.From(workspace.Profile);
             return;

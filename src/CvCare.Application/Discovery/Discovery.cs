@@ -25,7 +25,10 @@ public static class SearchFocus
                 .SelectMany(item => item.Lines).Where(p => p.Printed && p.Kind == Ink.Skill).Select(p => p.Text)));
 
     public static string From(TailoredCv cv) => Describe(
-        [cv.Headline, .. cv.Roles.Take(3).Select(role => role.Title), .. cv.Skills.Select(skill => skill.Name)]);
+        [cv.Headline, .. cv.Roles.Take(3).Select(role => role.Title),
+            .. cv.Matches.Where(m => m.Coverage != Coverage.None).SelectMany(m => m.Requirement.Names)
+                .Where(name => cv.Skills.Any(skill => JobTerms.Contains(skill.Name, name))),
+            .. cv.Skills.Select(skill => skill.Name)]);
 
     private static string Describe(IEnumerable<string> terms) => string.Join(", ", terms.Select(s => s.Trim())
         .Where(s => s.Length is > 0 and <= 100 && !s.Contains('@') && !s.Any(char.IsControl))

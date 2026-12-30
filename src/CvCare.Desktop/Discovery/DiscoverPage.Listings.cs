@@ -12,6 +12,9 @@ public sealed partial class DiscoverPage
 {
     private readonly Dictionary<Opportunity, Fit> _matches = [];
     private CareerProfile? _compared;
+    private FactBook? _book;
+    private EvidenceIndex? _index;
+    private string? _dismissed;
     private Opportunity? _checking;
     private Opportunity? _review;
     private string _text = "";
@@ -37,6 +40,7 @@ public sealed partial class DiscoverPage
                 case Findings found:
                     _results = found;
                     _review = null;
+                    _dismissed = null;
                     _matches.Clear();
                     Results();
                     break;
@@ -61,16 +65,27 @@ public sealed partial class DiscoverPage
         {
             _matches.Clear();
             _compared = workspace.Profile;
+            _book = FactBook.From(_compared);
+            _index = new EvidenceIndex(_book);
         }
 
         Preferences prefs = workspace.Preferences;
         if (!_saved && _results is { } results)
         {
-            Text($"{results.Searches} web searches · {results.InputTokens} input and {results.OutputTokens} output tokens")
+            Text($"{results.Jobs.Count} sources · {results.Searches} searches · {results.InputTokens} input and {results.OutputTokens} output tokens")
                 .Small().Muted().Wrap();
             if (results.Partial)
             {
                 Banner(NoticeKind.Warning, "The search stopped early. These results are incomplete.");
+            }
+        }
+
+        if (!_saved && _dismissed is not null)
+        {
+            using (Row().Gap(8).ItemsCenter())
+            {
+                Text("Job dismissed").Small().Muted();
+                Button("Undo", UndoCommand).Disabled(Busy);
             }
         }
 
@@ -90,7 +105,7 @@ public sealed partial class DiscoverPage
                 Text(job.Excerpt).Wrap();
                 if (!_matches.TryGetValue(job, out Fit? fit))
                 {
-                    _matches[job] = fit = Fit.Compare(job.Excerpt, FactBook.From(workspace.Profile));
+                    _matches[job] = fit = Fit.Compare(job.Excerpt, _book!, _index!);
                 }
 
                 if (fit.Shared.Length > 0)
@@ -104,13 +119,14 @@ public sealed partial class DiscoverPage
 
                 if (fit.Check.Length > 0)
                 {
-                    Text($"Check against your experience · {string.Join(", ", fit.Check)}").Small().Wrap();
+                    Text($"Not found in your profile · {string.Join(", ", fit.Check)}").Small().Wrap();
                 }
 
                 using (Row().Gap(8).WrapItems().ItemsCenter())
                 {
-                    Button(Opportunity.Link(job.Url)!.IdnHost, VisitCommand(job), ButtonKind.Ghost).Tooltip(job.Url);
-                    Text(_review == job ? "Page retrieved · check availability" : "Search excerpt only").Small().Muted().Wrap();
+                    Button($"Open {Opportunity.Link(job.Url)!.IdnHost}", VisitCommand(job), ButtonKind.Link,
+                        label: $"Open source for {job.Title}").Tooltip(job.Url);
+                    Text(_review == job ? Verification(job) : "Search excerpt only").Small().Muted().Wrap();
                 }
 
                 using (Row().Gap(8).WrapItems())
@@ -119,16 +135,21 @@ public sealed partial class DiscoverPage
                     {
                         Button("Cancel", StopCommand);
                     }
+                    else if (_review == job)
+                    {
+                        Button("Hide advert", HideCommand);
+                    }
                     else
                     {
-                        Button("Review advert", ReviewCommand(job)).Disabled(Busy)
+                        Button("Review advert", ReviewCommand(job), ButtonKind.Primary, label: $"Review {job.Title}").Disabled(Busy)
                             .Tooltip("Fetch this page directly from your device");
                     }
 
-                    Button(kept ? "Unsave" : "Save", SaveCommand(job)).Disabled(Busy);
+                    string action = kept ? "Unsave" : "Save";
+                    Button(action, SaveCommand(job), label: $"{action} {job.Title}").Disabled(Busy);
                     if (!kept)
                     {
-                        Button("Dismiss", DismissCommand(job), ButtonKind.Ghost).Disabled(Busy);
+                        Button("Dismiss", DismissCommand(job), ButtonKind.Ghost, label: $"Dismiss {job.Title}").Disabled(Busy);
                     }
                 }
 
