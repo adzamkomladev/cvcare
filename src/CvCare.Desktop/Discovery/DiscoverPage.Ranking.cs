@@ -56,7 +56,7 @@ public sealed partial class DiscoverPage
             if (job is { Usable: true } && !dismissed.Contains(job.Identity))
             {
                 var kept = Kept.Find(job);
-                var signals = _read.GetValueOrDefault(job.Identity) ?? JobSignals.Read(job);
+                var signals = _read.GetValueOrDefault(job.Identity) ?? JobSignals.Read(kept ?? job);
                 if (kept is not null)
                 {
                     signals = signals with { Deadline = AdvertCheck.WarnOn(kept, today) };
