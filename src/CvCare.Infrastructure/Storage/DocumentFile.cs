@@ -83,6 +83,11 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
     public async Task WriteAsync(T data, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
+        if (data is Domain.Applications.JobApplication { Practice: { } sheet } && !DocumentChecks.Fits(sheet))
+        {
+            throw new StorageException("Shorten your answers to fit 32 KiB of practice notes. Your previous notes are safe.");
+        }
+
         if (!DocumentChecks.Valid(data))
         {
             throw new StorageException("Check for invalid or repeated entries. Nothing was saved.");

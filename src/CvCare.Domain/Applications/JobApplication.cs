@@ -1,5 +1,6 @@
 using CvCare.Domain.Common;
 using CvCare.Domain.Jobs;
+using CvCare.Domain.Practice;
 using CvCare.Domain.Tailoring;
 
 namespace CvCare.Domain.Applications;
@@ -25,6 +26,7 @@ public sealed record JobApplication(
     DateTimeOffset UpdatedAt)
 {
     public IReadOnlyList<StatusChange> Changes { get; init; } = [];
+    public PracticeSheet? Practice { get; init; }
     public Reminder? Next { get; init; }
     public Submission? Sent { get; init; }
     public bool Closed => Status is ApplicationStatus.Rejected or ApplicationStatus.Withdrawn;
