@@ -29,11 +29,13 @@ dotnet run eng/drive.cs -- 'click Discover tab; click "Job search"; type "Backen
 dotnet run eng/drive.cs -- 'click Discover tab; click "Job search"; type "Go in Leeds"; click "Save search"; click "Search name" textfield; type "Leeds"; click Frequency combobox; click "Every 4 hours" option; click "Save and enable"; wait 2; sweep; shot plans.png'
 dotnet run eng/drive.cs -- 'click Discover tab; click "Search type" combobox; click "Explore careers" option; click "Find jobs"; wait 1; click "Skills & preferences"; sweep; shot gaps.png; click "Hide insights"; click "More actions for Platform engineer at Globex"; click "Compare CVs" menuitem; check; shot compare.png'
 dotnet run eng/drive.cs -- 'size 820 680; click Settings tab; sweep; shot settings.png'
+dotnet run eng/drive.cs -- 'size 1100 780; click Discover tab; click "Job search"; type "Platform engineer"; click "Find jobs"; wait 1; click "Save Platform engineer at Globex"; wait 1; click "Saved jobs" tab; click "Check jobs"; click "Platform engineer at Globex" checkbox; click "Check selected"; wait 1; click "Review Platform engineer at Globex"; wait 1; click "View details"; check; theme dark; shot saved-dark.png; theme light; shot saved-light.png; click "What changed for my CV?"; check; click "Send once"; wait 1; sweep'
 dotnet test --no-build --filter-class "*DiscoveryTests" --filter-class "*ResponsesResearchTests"
 dotnet test --no-build --filter-class "*PracticeTests" --filter-class "*CoachTests" --filter-class "*OutcomeTests" --filter-class "*ResultsTests"
 ```
 
-- The driver offers a local Claude stand-in only. Exercise ChatGPT sign-in, OpenAI API billing,
+- The second sample read of the Globex link changes the deadline and Terraform requirement.
+  The driver offers a local Claude stand-in only. Exercise ChatGPT sign-in, OpenAI API billing,
   CV selection and scheduled searches with the fake providers in the filtered tests above.
 - Use PowerShell 7 single quotes around a script and double quotes around multiword labels.
   Use `find "label"`, `actions "label"` and `tree "label" depth=2` to locate targets, roles and source lines.

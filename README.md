@@ -218,8 +218,8 @@ in until you choose the file again.
 
 **Recommended** uses shared terms, closing dates within seven days and preferences
 you set after dismissing jobs. You can also sort by shared terms, closing date or original order.
-Dates require a labelled day, month and year. Check dates against the advert. A reviewed page
-takes precedence for this session. Saved jobs remember whether the page gave a clear deadline.
+Dates require a labelled day, month and year. Check dates against the advert. When a saved
+job's date changes, CV Care asks which date to keep.
 
 - **More → Compare CVs** lists overlapping terms, starting with your
   profile and any general CV. Add tailored CVs and their saved edits, choose a file, or
@@ -234,6 +234,36 @@ takes precedence for this session. Saved jobs remember whether the page gave a c
 
 Comparisons, sorting and gap counts make no additional provider requests.
 
+### Check saved jobs
+
+In **Discover → Saved jobs**, select **Check jobs**. Review the URLs, choose up to five and
+select **Check selected**. CV Care reads one public HTTPS page at a time from this device.
+Each site sees a direct request. No CV or AI request is sent. **Stop checking** keeps finished
+readings. There is no scheduled recheck, including for jobs found through a saved search.
+
+- Filter by **Needs review** and open **View details**. Check the source wording and choose
+  which date to keep. Until then, the earlier upcoming date can appear in your reminders.
+  A missing date, a blocked page or a redirect cannot erase an existing deadline or prove
+  that a vacancy closed. Use **More → Check history → Paste advert** to compare locally.
+  Include the title and employer. Always confirm dates and availability on the employer's site.
+- When a requirement changes, select the CV under **Rank against** and open **What changed
+  for my CV?**. Review the provider, model, excerpts and any matching terms. Untick anything
+  private. **Send once** makes one optional request using your existing provider, including
+  ChatGPT when configured. Plan limits or token charges may apply. Only verified selections
+  from the preview appear in the response. The review leaves your CV and applications unchanged.
+- Use **More → Manage sources** to compare two saved listings, link them or keep them separate.
+  Possible matches are suggestions. You can link reposts manually, change the preferred
+  source, unlink and undo a separation. Linking preserves the original URLs, searches, CV
+  sources and applications. The group counts once in saved jobs and deadline reminders.
+- **More → Archive** moves the job and its linked sources out of your active list. Choose
+  **Archived → Restore** to bring them back. **More → Clear check history** removes the
+  saved readings for a source while keeping its current deadline.
+
+CV Care keeps two short readings per saved link, the latest attempt and pending date evidence
+on this device. Checks share a 4 MiB limit and are included in backups. English wording,
+date-only deadlines and simple pages work best. Sign-in pages, ambiguous dates and
+JavaScript-only listings may need manual review. [See the light and dark examples](docs/screenshots/README.md#check-a-saved-job).
+
 ### From search to follow-up
 
 1. Review a vacancy and save your tailored CV to **Applications**. **Advert** shows the link
@@ -241,7 +271,7 @@ Comparisons, sorting and gap counts make no additional provider requests.
    Replacing or clearing the link removes the original search attribution.
 2. When the same link returns, choose **Resume draft** or **Open application** in Discover.
    If an employer reused the link, review the advert and choose **Start a separate application**.
-   Different URLs for the same job can still appear separately.
+   Use **Manage sources** in Saved jobs to link different URLs for the same job.
 3. After applying yourself, set **Status → Applied**. In **Progress**, confirm the checked CV
    or saved edits to keep a separate read-only copy of its text and layout. **Another CV**
    and **Unsure** keep only your choice. Exporting never records a submission. **Details** lets
