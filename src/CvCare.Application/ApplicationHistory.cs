@@ -70,6 +70,43 @@ public sealed class ApplicationHistory
         return job;
     }
 
+    // Pre-V5 protected listings have no outcome. Retain only the projection, even across cancellation.
+    internal async Task ReadOutcomesAsync(Action<int> progress, CancellationToken cancellation)
+    {
+        var updated = Items.ToArray();
+        int done = 0;
+        try
+        {
+            foreach ((int index, var row) in updated.Index())
+            {
+                if (row.Outcome is not null || row.Status == ApplicationStatus.Draft)
+                {
+                    continue;
+                }
+
+                cancellation.ThrowIfCancellationRequested();
+                try
+                {
+                    if ((Find(row.Id) ?? await _store.GetAsync(row.Id, cancellation)) is { } job
+                        && (ApplicationSummary.From(job) with { Outcome = null }) == row)
+                    {
+                        updated[index] = row with { Outcome = Outcome.From(job) };
+                    }
+                }
+                catch (StorageException)
+                {
+                    // Leave the entry explicitly uncounted and available for retry.
+                }
+
+                progress(++done);
+            }
+        }
+        finally
+        {
+            Items = updated;
+        }
+    }
+
     internal void Remember(JobApplication job)
     {
         _opened[job.Id] = job;

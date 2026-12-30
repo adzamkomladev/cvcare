@@ -57,7 +57,7 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
                 if (migrate && !encrypted)
                 {
                     if (document.Listing is { } listing && (data is not Domain.Applications.JobApplication job
-                        || listing != ApplicationSummary.From(job)))
+                        || listing != (ApplicationSummary.From(job) with { Outcome = listing.Outcome is null ? null : Domain.Applications.Outcome.From(job) })))
                     {
                         throw new StorageException("The application summary doesn't match the saved document.");
                     }
