@@ -1,0 +1,33 @@
+using CvCare.Application.Ai;
+using CvCare.Domain.Jobs;
+using CvCare.Domain.Profiles;
+using CvCare.Domain.Tailoring;
+
+namespace CvCare.Application.Discovery;
+
+public interface IWebResearch
+{
+    Task<DiscoveryResult> SearchAsync(Connection connection, string request, CancellationToken cancellation);
+}
+
+public union DiscoveryResult(Findings, AiFailure);
+
+public sealed record Findings(IReadOnlyList<Opportunity> Jobs, int Searches, int InputTokens, int OutputTokens, bool Partial);
+
+public static class SearchFocus
+{
+    public static string From(CareerProfile profile) => Describe(
+        [profile.Headline, .. profile.Roles.Take(3).Select(role => role.Title), .. profile.Skills.Select(skill => skill.Name)]);
+
+    public static string From(CvDocument cv) => Describe(
+        cv.Header.Where(p => p.Printed && p.Kind == Ink.Headline).Select(p => p.Text)
+            .Concat(cv.Sections.Where(s => s.Visible).SelectMany(s => s.Items).Where(i => i.Visible)
+                .SelectMany(item => item.Lines).Where(p => p.Printed && p.Kind == Ink.Skill).Select(p => p.Text)));
+
+    public static string From(TailoredCv cv) => Describe(
+        [cv.Headline, .. cv.Roles.Take(3).Select(role => role.Title), .. cv.Skills.Select(skill => skill.Name)]);
+
+    private static string Describe(IEnumerable<string> terms) => string.Join(", ", terms.Select(s => s.Trim())
+        .Where(s => s.Length is > 0 and <= 100 && !s.Contains('@') && !s.Any(char.IsControl))
+        .Distinct(StringComparer.OrdinalIgnoreCase).Take(16));
+}

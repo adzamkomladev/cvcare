@@ -116,6 +116,24 @@ static async Task ReplyAsync(HttpListenerContext context)
 {
     using StreamReader reader = new(context.Request.InputStream);
     JsonNode request = JsonNode.Parse(await reader.ReadToEndAsync())!;
+    if (request["tools"] is not null)
+    {
+        const string results = """
+            {"stop_reason":"end_turn","usage":{"input_tokens":930,"output_tokens":308,"server_tool_use":{"web_search_requests":2}},
+            "content":[{"type":"web_search_tool_result","content":[
+            {"type":"web_search_result","url":"https://jobs.example.org/1","title":"Platform engineer at Globex"},
+            {"type":"web_search_result","url":"https://jobs.example.org/2","title":"Backend developer at Northwind"}]},
+            {"type":"text","citations":[
+            {"type":"web_search_result_location","url":"https://jobs.example.org/1","cited_text":"Run Kubernetes in production. Terraform is a plus. Hybrid in Leeds."},
+            {"type":"web_search_result_location","url":"https://jobs.example.org/2","cited_text":"Build billing services in C# and maintain a public API."}]}]}
+            """;
+        await Task.Delay(350);
+        context.Response.ContentType = "application/json";
+        await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(results));
+        context.Response.Close();
+        return;
+    }
+
     string answer = Answer((string)request["system"]!, (string)request["messages"]![0]!["content"]!.AsArray()[^1]!["text"]!).ToJsonString();
     JsonObject[] events =
     [
