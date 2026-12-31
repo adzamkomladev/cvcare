@@ -44,10 +44,10 @@ internal static class Composition
         public Task<ReadResult> FetchAsync(string address, CancellationToken cancellation) => address switch
         {
             "https://jobs.example.org/1" => Task.FromResult<ReadResult>(new SourceText(
-                ++_reads > 1 ? "Platform engineer at Globex\nRun Kubernetes in production. Terraform required. Hybrid in Leeds. Closes 2030-05-03."
-                : "Platform engineer at Globex\nRun Kubernetes in production. Terraform is a plus. Hybrid in Leeds. Closes 2030-05-10.")),
+                ++_reads > 1 ? "Platform engineer at Globex\nRun Kubernetes in production. Terraform required. Hybrid in Leeds. Closes 2030-05-03.\nPermanent. GBP 65000–85000/year."
+                : "Platform engineer at Globex\nRun Kubernetes in production. Terraform is a plus. Hybrid in Leeds. Closes 2030-05-10.\nPermanent. GBP 65000–85000/year.")),
             "https://jobs.example.org/2" => Task.FromResult<ReadResult>(new SourceText(
-                "Backend developer at Northwind\nBuild billing services in C# and maintain a public API. Terraform required.")),
+                "Backend developer at Northwind\nBuild billing services in C# and maintain a public API. Terraform required.\nRemote worldwide. Contract. USD 75000–90000/year.")),
             _ => _reader.FetchAsync(address, cancellation),
         };
     }

@@ -44,7 +44,9 @@ public sealed partial class DiscoverPage
         if (!ReferenceEquals(_compared, workspace.Profile))
         {
             _compared = workspace.Profile;
-            _profileTerms = JobComparison.ProfileTerms(FactBook.From(_compared));
+            var facts = FactBook.From(_compared);
+            _personalLines = [.. JobComparison.ProfileLines(facts)];
+            _profileTerms = JobComparison.ProfileTerms(facts);
         }
         _rows.Clear();
         _rankTerms = RankingTerms();

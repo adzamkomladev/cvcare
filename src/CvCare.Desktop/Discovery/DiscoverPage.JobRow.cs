@@ -43,7 +43,16 @@ public sealed partial class DiscoverPage
             }
             using (Row().Gap(16).WrapItems().ItemsCenter())
             {
-                TermHints(row);
+                if (ActiveProfile is not null || _order.Selected == (int)JobOrder.BestForMe)
+                {
+                    var fit = row.Assessment;
+                    Text($"{fit.Confirmed} met · {fit.Unknown} to confirm · {fit.Conflicts} conflicts").Small().Wrap();
+                    Button(fit.Next, AssessJobCommand(job), ButtonKind.Link, label: $"Assess {job.Title}").Disabled(Busy);
+                }
+                else
+                {
+                    TermHints(row);
+                }
             }
 
             using (Row().Gap(12).WrapItems().ItemsCenter().Justify(Justify.SpaceBetween))
@@ -141,6 +150,8 @@ public sealed partial class DiscoverPage
             {
                 using (Menu(PopupPlacement.BelowEnd).OnDismiss(CloseActionsCommand))
                 {
+                    MenuItem("Why this ranking?", AssessJobCommand(job));
+                    MenuItem("Prepare application", PrepareJobCommand(job));
                     MenuItem(_comparing == job ? "Hide comparison" : "Compare CVs", CompareCommand(job));
                     MenuItem("Find similar", SimilarCommand(job));
                     if (Saved)

@@ -84,7 +84,8 @@ public sealed partial class DiscoverPage
                     : "Up to 3 web searches (about $0.03 at standard rates) plus token charges.").Small().Muted().Wrap();
             }
 
-            Text(SearchMode == SearchKind.Employer ? "Your employer choice, search and career focus are shared."
+            Text(_sharedConditions.Length > 0 ? "The selected conditions above are included with your search and career focus."
+                : SearchMode == SearchKind.Employer ? "Your employer choice, search and career focus are shared."
                 : SearchMode == SearchKind.Similar ? "Your search, career focus and reference keywords are shared."
                 : "Only your search and career focus are shared for web search.").Small().Muted().Wrap();
         }

@@ -8,18 +8,20 @@ public enum JobOrder { Recommended, BestMatch, ClosingSoon, Original, BestForMe 
 
 public sealed record JobComparison(Opportunity Job, JobSignals Signals, string[] Shared, string[] Missing, string? Downranked)
 {
-    public static HashSet<string> ProfileTerms(FactBook book) => Words(book.All.Select(f => f switch
+    public static HashSet<string> ProfileTerms(FactBook book) => Words(ProfileLines(book));
+    public static IEnumerable<string> ProfileLines(FactBook book) => book.All.Select(f => f switch
     {
         RoleFact role => role.Role.Title,
         EducationFact school => school.Education.Qualification,
         _ => f.Text,
-    }));
+    });
 
     public string[] Compare(CvDocument document) => Compare(DocumentTerms(document));
 
-    public static HashSet<string> DocumentTerms(CvDocument document) => Words(document.Header.Concat(
+    public static HashSet<string> DocumentTerms(CvDocument document) => Words(DocumentLines(document));
+    public static IEnumerable<string> DocumentLines(CvDocument document) => document.Header.Concat(
         document.Sections.Where(s => s.Visible).SelectMany(s => s.Items).Where(i => i.Visible).SelectMany(i => i.Lines))
-        .Where(p => p.Printed && p.Kind is not (Ink.Name or Ink.Contact or Ink.Detail or Ink.Heading)).Select(p => p.Text));
+        .Where(p => p.Printed && p.Kind is not (Ink.Name or Ink.Contact or Ink.Detail or Ink.Heading)).Select(p => p.Text);
 
     private string[] Compare(HashSet<string> words) => [.. Signals.TermsFound.Where(words.Contains)];
 

@@ -47,6 +47,11 @@ public sealed partial class DiscoverPage
             _ => _results!.Jobs,
         };
         RefreshRows(prefs, jobs);
+        if (_assessing is not null && _rows.FirstOrDefault(r => r.Match.Job.Identity == _assessing) is { } selected)
+        {
+            ReviewJob(selected);
+            return;
+        }
         if (_screen == Screen.Results && _results is { } results)
         {
             Refinement(results);

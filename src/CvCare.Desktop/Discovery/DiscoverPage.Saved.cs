@@ -43,7 +43,7 @@ public sealed partial class DiscoverPage
 
     private void SavedHeader()
     {
-        if (Kept.All.Count > 0 && _spotlight is null && !_selecting)
+        if (_assessing is null && Kept.All.Count > 0 && _spotlight is null && !_selecting)
         {
             Select(_filter, _filters, FilterJobsCommand, label: "Filter saved jobs").Width(186).MinHeight(36).Disabled(Busy);
             if (_filter.Selected != 3)
@@ -56,6 +56,7 @@ public sealed partial class DiscoverPage
     [Command]
     private void FilterJobs()
     {
+        _assessing = null;
         _visible = 10;
         _report = null;
         _selecting = false;
