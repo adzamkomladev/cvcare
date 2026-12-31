@@ -44,8 +44,17 @@ internal static class DocumentChecks
     public static bool Fits(Preferences preferences)
     {
         int remaining = 4 * 1024 * 1024;
+        int conditions = remaining;
         foreach (var job in preferences.SavedJobs)
         {
+            if (job?.Conditions is { } details)
+            {
+                conditions -= JsonSerializer.SerializeToUtf8Bytes(details, StorageJson.Default.VacancyTerms).Length;
+                if (conditions < 0)
+                {
+                    return false;
+                }
+            }
             if (job?.Check is { } check)
             {
                 remaining -= JsonSerializer.SerializeToUtf8Bytes(check, StorageJson.Default.AdvertCheck).Length;

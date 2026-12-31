@@ -6,6 +6,20 @@ namespace CvCare.Tests.Infrastructure;
 public sealed class VacancyTests
 {
     [Fact]
+    public void Structured_pay_and_region_are_separate_from_text_for_tailoring()
+    {
+        const string html = """
+            <script type="application/ld+json">
+            {"@type":"JobPosting","description":"Build APIs.","jobLocationType":"TELECOMMUTE",
+             "employmentType":"FULL_TIME","applicantLocationRequirements":{"name":"Ghana"},
+             "baseSalary":{"currency":"USD","value":{"minValue":60000,"maxValue":80000,"unitText":"YEAR"}}}
+            </script>
+            """;
+        Assert.Equal("Build APIs.", AdvertReader.Extract(html));
+        Assert.Equal(["Remote", "FULL-TIME", "Eligible location: Ghana", "Base salary · USD 60000–80000/YEAR"], AdvertReader.Details(html));
+    }
+
+    [Fact]
     public void Job_metadata_provides_a_local_reference_location_and_date_only_deadline()
     {
         string text = AdvertReader.Extract("""

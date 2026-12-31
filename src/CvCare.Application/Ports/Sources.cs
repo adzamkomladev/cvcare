@@ -4,7 +4,10 @@ using CvCare.Domain.Jobs;
 namespace CvCare.Application.Ports;
 
 public union ReadResult(SourceText, ReadFailure);
-public sealed record SourceText(string Text);
+public sealed record SourceText(string Text)
+{
+    public string[] Metadata { get; init; } = [];
+}
 public sealed record ReadFailure(string Message)
 {
     public CheckState Reason { get; init; } = CheckState.Unverified;

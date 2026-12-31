@@ -39,7 +39,7 @@ public sealed record AdvertCheck(DateTimeOffset Attempted, CheckState State, Job
         return job with { Check = last with { Attempted = now, State = state } };
     }
 
-    public static Opportunity Observe(Opportunity job, string text, DateTimeOffset now, bool pasted = false)
+    public static Opportunity Observe(Opportunity job, string text, DateTimeOffset now, bool pasted = false, string[]? metadata = null)
     {
         var last = job.Check;
         var before = last?.Latest;
@@ -54,7 +54,12 @@ public sealed record AdvertCheck(DateTimeOffset Attempted, CheckState State, Job
             return Failed(job, now, CheckState.Different);
         }
 
-        bool same = before?.SameFields(read) == true;
+        var terms = VacancyTerms.Read(text, pasted, metadata) with
+        {
+            Corrections = job.Conditions?.Corrections ?? [],
+            EmployerSite = job.Conditions?.EmployerSite == true,
+        };
+        bool same = before?.SameFields(read) == true && (job.Conditions?.Evidence ?? []).SequenceEqual(terms.Evidence);
         bool first = before is null;
         CheckState state = read.Closure.Length > 0 ? CheckState.Closed
             : first ? CheckState.Baseline : same ? CheckState.Unchanged : CheckState.Changed;
@@ -72,6 +77,7 @@ public sealed record AdvertCheck(DateTimeOffset Attempted, CheckState State, Job
                 ? new AdvertDeadline(read.Deadline, DateOnly.FromDateTime(now.DateTime)) : null;
         return job with
         {
+            Conditions = terms,
             ReviewedDate = accepted,
             Check = new(now, state, read, previous)
             {
