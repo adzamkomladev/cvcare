@@ -33,7 +33,7 @@ public sealed class LayoutDiscoveryTests
         host.Click("Search name", Role.TextField);
         host.Type(new string('X', 65));
         host.Press("Save changes");
-        const string message = "Give this search a unique name up to 64 characters and keep the search and focus under 4,000 characters.";
+        const string message = "Give this search a unique name up to 64 characters.";
         var warning = host.FindAll(message).First().Bounds;
         var name = host.FindAll("Search name").Last().Bounds;
         Assert.InRange(warning.Y, 100, 600);

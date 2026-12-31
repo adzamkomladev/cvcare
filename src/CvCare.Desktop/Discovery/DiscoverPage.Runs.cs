@@ -113,7 +113,7 @@ public sealed partial class DiscoverPage
         _problem = null;
         if (!spec.Valid)
         {
-            _problem = "Check your provider settings and keep both search fields under 4,000 characters combined.";
+            _problem = "Check your provider settings and keep the entire search under 4,000 characters, including shared conditions.";
             return;
         }
 

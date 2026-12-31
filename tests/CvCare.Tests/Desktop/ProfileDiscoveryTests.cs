@@ -40,6 +40,10 @@ public sealed class ProfileDiscoveryTests
         host.Press("Find jobs");
         Assert.Contains("Required · Workplace · Remote", search.Input);
         Assert.DoesNotContain("Ghana", search.Input);
+        host.Press("Refine search");
+        Assert.NotEmpty(host.FindAll("Shared conditions"));
+        Assert.NotEmpty(host.FindAll("Required · Workplace · Remote"));
+        host.Press("Cancel refinement");
         host.Press("Sort jobs", Role.ComboBox);
         host.Press("Best for me", Role.Option);
         Assert.NotEmpty(host.FindAll("Review Engineer at Acme"));

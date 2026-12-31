@@ -84,10 +84,16 @@ public sealed partial class DiscoverPage
                     : "Up to 3 web searches (about $0.03 at standard rates) plus token charges.").Small().Muted().Wrap();
             }
 
-            Text(_sharedConditions.Length > 0 ? "The selected conditions above are included with your search and career focus."
-                : SearchMode == SearchKind.Employer ? "Your employer choice, search and career focus are shared."
-                : SearchMode == SearchKind.Similar ? "Your search, career focus and reference keywords are shared."
-                : "Only your search and career focus are shared for web search.").Small().Muted().Wrap();
+            string shared = SearchMode == SearchKind.Employer ? "Your employer choice, search and career focus"
+                : SearchMode == SearchKind.Similar ? "Your search, career focus and reference keywords" : "Your search and career focus";
+            if (_sharedConditions.Length > 0)
+            {
+                Text($"{shared} are shared along with the selected conditions above.").Small().Muted().Wrap();
+            }
+            else
+            {
+                Text($"{shared} are shared for web search.").Small().Muted().Wrap();
+            }
         }
     }
 
@@ -96,6 +102,7 @@ public sealed partial class DiscoverPage
     {
         _problem = null;
         _chosen = SelectedConnection.Provider;
+        _sharedConditions = "";
     }
 
     [Command]

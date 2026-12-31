@@ -70,8 +70,7 @@ public sealed partial class DiscoverPage
         EditPlan(plan);
     }
 
-    [Command]
-    private void Timing() { }
+    [Command] private void Timing() { }
 
     [Command]
     private void BeginSave()
@@ -147,7 +146,7 @@ public sealed partial class DiscoverPage
         }
         await SelectSourceAsync();
         _edited = spec.Source == CvSource.Edition && Application?.Edition is not null;
-        _sharedConditions = spec.SharedConditions;
+        _sharedConditions = choice < 0 ? "" : spec.SharedConditions;
         _query.Value = spec.Query;
         _focus.Value = spec.Focus;
         if (plan is not null)
@@ -172,7 +171,8 @@ public sealed partial class DiscoverPage
         var plan = new SearchPlan(_draft?.Id ?? Guid.NewGuid(), name, spec, Hours[_interval.Selected], _limit.Selected + 1);
         if (!plan.Valid || Data.Plans.Any(p => p.Id != plan.Id && string.Equals(name, p.Name, StringComparison.OrdinalIgnoreCase)))
         {
-            PlanWarning("Give this search a unique name up to 64 characters and keep the search and focus under 4,000 characters.");
+            PlanWarning(spec.Valid ? "Give this search a unique name up to 64 characters."
+                : "Check your provider and keep the full request under 4,000 characters, including shared conditions.");
             return;
         }
 

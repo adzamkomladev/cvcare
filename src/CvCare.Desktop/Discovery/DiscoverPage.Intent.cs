@@ -104,6 +104,7 @@ public sealed partial class DiscoverPage
             }
 
             Text($"Career focus · {spec.Focus}").Small().Muted().Wrap();
+            SharedCriteria(spec);
             if (spec.Employer.Length > 0)
             {
                 Text($"Employer · {spec.Employer}").Small().Wrap();

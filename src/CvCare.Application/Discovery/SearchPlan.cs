@@ -47,10 +47,10 @@ public sealed record SearchSpec(string Query, string Focus, CvSource Source, Job
     }
 
     public Connection Connection => new(Provider, Model);
-    public bool Valid => !string.IsNullOrWhiteSpace(Query) && Input.Length <= 4000 && Enum.IsDefined(Source)
+    public bool Valid => SharedConditions is { Length: <= 3500 } && !string.IsNullOrWhiteSpace(Query) && Input.Length <= 4000 && Enum.IsDefined(Source)
         && (Source is CvSource.Tailored or CvSource.Edition) == ApplicationId.HasValue
         && (ApplicationId is null || ApplicationId.Value.Value is { Length: > 0 and <= 64 })
-        && SharedConditions.Length <= 3500 && !SharedConditions.Any(c => char.IsControl(c) && c != '\n')
+        && !SharedConditions.Any(c => char.IsControl(c) && c != '\n')
         && Employer.Length <= 100 && !Employer.Any(char.IsControl)
         && (Employer.Length == 0 || Employer.Any(char.IsLetterOrDigit) && !Explore)
         && Reference.Length <= 520 && !Reference.Any(char.IsControl)

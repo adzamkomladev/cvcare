@@ -1,3 +1,4 @@
+using CvCare.Application.Discovery;
 using CvCare.Domain.Jobs;
 
 namespace CvCare.Desktop.Discovery;
@@ -65,6 +66,15 @@ public sealed partial class DiscoverPage
         else if (ActiveProfile is not null)
         {
             Text("Preferences stay on this device.").Small().Muted();
+        }
+    }
+
+    private void SharedCriteria(SearchSpec spec)
+    {
+        if (spec.SharedConditions.Length > 0)
+        {
+            Text("Shared conditions").Small().Bold();
+            Text(spec.SharedConditions).Small().Wrap();
         }
     }
 
