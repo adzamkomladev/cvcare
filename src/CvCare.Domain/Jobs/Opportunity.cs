@@ -8,6 +8,7 @@ public sealed record AdvertDeadline(DateOnly? Closes, DateOnly ReadOn);
 /// <summary>A cited search result. Its excerpt isn't a job description or evidence about the candidate.</summary>
 public sealed record Opportunity(string Title, string Url, string Excerpt)
 {
+    public VacancyTerms? Conditions { get; init; }
     public AdvertCheck? Check { get; init; }
     public bool Archived { get; init; }
     public Guid? Group { get; init; }
@@ -51,7 +52,7 @@ public sealed record Opportunity(string Title, string Url, string Excerpt)
         return new UriBuilder(uri) { Query = query, Fragment = "" }.Uri.AbsoluteUri;
     }
 
-    public bool Usable => Check is not { Valid: false } && Group != Guid.Empty && (!Preferred || Group.HasValue)
+    public bool Usable => Conditions is not { Valid: false } && Check is not { Valid: false } && Group != Guid.Empty && (!Preferred || Group.HasValue)
         && Separate is not null && Separate.All(id => id is { Length: > 0 and <= 8192 })
         && Origin is not { Valid: false } && Title is { Length: > 0 and <= 240 } && Excerpt is { Length: > 0 and <= 600 }
         && Identity.Length > 0 && !Title.Any(char.IsControl) && !Excerpt.Any(char.IsControl);

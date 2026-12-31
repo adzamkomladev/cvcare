@@ -7,8 +7,9 @@ namespace CvCare.Infrastructure.Import;
 internal static partial class VacancyMarkup
 {
     // A missing result means use visible text. An ambiguous listing needs the user to paste one job.
-    public static string? Extract(string html)
+    public static string? Extract(string html, out string[] metadata)
     {
+        metadata = [];
         string? result = null;
         foreach (Match block in Data().Matches(html))
         {
@@ -51,10 +52,13 @@ internal static partial class VacancyMarkup
                         job += "\nCloses " + date;
                     }
 
-                    if (result is not null && result != job)
+                    var terms = Contract(posting).ToArray();
+                    if (result is not null && (result != job || !metadata.SequenceEqual(terms)))
                     {
+                        metadata = [];
                         return "";
                     }
+                    metadata = terms;
 
                     result = job;
                 }
@@ -66,6 +70,42 @@ internal static partial class VacancyMarkup
         }
 
         return result;
+    }
+
+    private static IEnumerable<string> Contract(JsonElement job)
+    {
+        if (Text(job, "jobLocationType") == "TELECOMMUTE")
+        {
+            yield return "Remote";
+        }
+        if (Text(job, "employmentType") is { Length: > 0 and <= 60 } kind)
+        {
+            yield return kind.Replace('_', '-');
+        }
+        if (job.TryGetProperty("applicantLocationRequirements", out var area) && area.ValueKind == JsonValueKind.Object
+            && Text(area, "name") is { Length: > 0 and <= 80 } name)
+        {
+            yield return "Eligible location: " + name;
+        }
+        if (job.TryGetProperty("baseSalary", out var pay) && pay.ValueKind == JsonValueKind.Object
+            && Text(pay, "currency") is { Length: 3 } code && code.All(char.IsAsciiLetterUpper)
+            && pay.TryGetProperty("value", out var amount) && amount.ValueKind == JsonValueKind.Object
+            && Text(amount, "unitText") is "YEAR" or "MONTH" or "DAY" or "HOUR")
+        {
+            string Number(string field) => amount.TryGetProperty(field, out var value)
+                && value.ValueKind == JsonValueKind.Number && value.TryGetDecimal(out var n) && n > 0
+                    ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
+            string fixedPay = Number("value");
+            string min = Number("minValue");
+            string max = Number("maxValue");
+            string details = fixedPay.Length > 0 ? code + " " + fixedPay
+                : min.Length > 0 && max.Length > 0 ? $"{code} {min}–{max}"
+                : min.Length > 0 ? $"From {code} {min}" : max.Length > 0 ? $"Up to {code} {max}" : "";
+            if (details.Length > 0)
+            {
+                yield return $"Base salary · {details}/{Text(amount, "unitText")}";
+            }
+        }
     }
 
     private static IEnumerable<JsonElement> Postings(JsonElement node)

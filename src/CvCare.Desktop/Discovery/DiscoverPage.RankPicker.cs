@@ -37,17 +37,29 @@ public sealed partial class DiscoverPage
         }
     }
 
+    private string[] _sourceLines = [];
+    private string[] _personalLines = [];
+
     private HashSet<string> RankingTerms()
     {
         _rankNote = null;
         var job = workspace.History.Find(_rank.Id);
         var general = workspace.Preferences.General;
+        var tailored = _rank.Source == CvSource.Tailored && job is not null ? Editions.Create(job.Cv, PaperStyle.Classic) : null;
+        var document = _rank.Source switch
+        {
+            CvSource.General => general,
+            CvSource.Edition => job?.Edition,
+            _ => tailored,
+        };
+        _sourceLines = document is not null ? [.. JobComparison.DocumentLines(document)] :
+            _rank.Source == CvSource.Profile ? _personalLines : _rank.Source == CvSource.Imported ? _rankFile?.Lines ?? [] : [];
         var terms = _rank.Source switch
         {
             CvSource.Profile => _profileTerms,
             CvSource.General when general is not null => JobComparison.DocumentTerms(general),
             CvSource.Edition when job?.Edition is { } draft => JobComparison.DocumentTerms(draft),
-            CvSource.Tailored when job is not null => JobComparison.DocumentTerms(Editions.Create(job.Cv, PaperStyle.Classic)),
+            CvSource.Tailored when tailored is not null => JobComparison.DocumentTerms(tailored),
             CvSource.Imported => _rankFile?.Terms,
             _ => null,
         };

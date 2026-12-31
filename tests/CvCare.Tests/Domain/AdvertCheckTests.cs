@@ -9,6 +9,18 @@ public sealed class AdvertCheckTests
     private static readonly Opportunity Job = new("Engineer at Acme", "https://example.org/1", "Go required. Apply by 12 May 2027.");
 
     [Fact]
+    public void Stored_requirements_replace_stale_search_terms_even_after_a_failed_recheck()
+    {
+        var job = AdvertCheck.Observe(Job, Header + "Terraform required.", Now);
+        var saved = AdvertCheck.Failed(job, Now.AddDays(1), CheckState.TimedOut);
+        var signals = JobSignals.Read(saved);
+        Assert.Contains("Terraform", signals.TermsFound);
+        Assert.DoesNotContain("Go", signals.TermsFound);
+        Assert.False(signals.Reviewed);
+        Assert.Equal(Job.Deadline, signals.Deadline);
+    }
+
+    [Fact]
     public void Copying_a_listing_recomputes_its_canonical_link_and_rejects_invalid_links()
     {
         var redirected = Job with { Url = "https://another.org/2?utm_campaign=click&job=456#top" };
@@ -58,6 +70,7 @@ public sealed class AdvertCheckTests
         Assert.Equal(CheckState.Changed, second.Check.State);
         Assert.Equal(CheckState.Unchanged, third.Check!.State);
         Assert.True(third.Check.NeedsReview);
+        Assert.All(third.Conditions!.Evidence, item => Assert.Equal(DetailSource.Listing, item.Source));
         Assert.Equal(["Go preferred."], third.Check.Previous!.Requirements);
         foreach (var state in Enum.GetValues<CheckState>().Where(s => s >= CheckState.Unverified))
         {

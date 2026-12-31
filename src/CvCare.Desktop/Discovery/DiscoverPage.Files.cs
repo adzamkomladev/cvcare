@@ -9,7 +9,7 @@ public sealed partial class DiscoverPage
 {
     private string? _fileName;
     private string _fileFocus = "";
-    private sealed record LocalCv(string Name, HashSet<string> Terms);
+    private sealed record LocalCv(string Name, HashSet<string> Terms, string[] Lines);
     private LocalCv? _chosenFile;
     private LocalCv? _lastFile;
 
@@ -45,10 +45,12 @@ public sealed partial class DiscoverPage
             {
                 case SourceText text:
                     var profile = Prefill.Read(text.Text);
-                    var terms = JobComparison.ProfileTerms(FactBook.From(profile));
+                    var book = FactBook.From(profile);
+                    var terms = JobComparison.ProfileTerms(book);
+                    string[] lines = [.. JobComparison.ProfileLines(book)];
                     if (rank)
                     {
-                        RankFile(new LocalCv(Path.GetFileName(path), terms));
+                        RankFile(new LocalCv(Path.GetFileName(path), terms, lines));
                         break;
                     }
 
@@ -61,7 +63,7 @@ public sealed partial class DiscoverPage
 
                     string focus = SearchFocus.From(profile);
                     UseFile(Path.GetFileName(path), focus);
-                    _chosenFile = new LocalCv(Path.GetFileName(path), terms);
+                    _chosenFile = new LocalCv(Path.GetFileName(path), terms, lines);
                     if (focus.Length == 0)
                     {
                         _problem = "No roles or skills recognised. Add a career focus before searching.";

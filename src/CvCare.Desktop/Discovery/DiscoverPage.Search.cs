@@ -42,6 +42,7 @@ public sealed partial class DiscoverPage
                 TextField(_focus, "Roles and skills", label: "Career focus").MinHeight(40).FillWidth().Disabled(Busy);
             }
 
+            PreferencePicker(search: true);
             Rule();
             if (_available.Length == 0)
             {

@@ -17,7 +17,8 @@ public sealed partial record JobSignals(string[] TermsFound, string[] PossibleSk
 
     public static JobSignals Read(Opportunity job, string? page = null)
     {
-        string text = string.IsNullOrWhiteSpace(page) ? job.Excerpt : page;
+        string text = !string.IsNullOrWhiteSpace(page) ? page : job.Check?.Latest is { } read
+            ? string.Join('\n', read.Requirements) : job.Excerpt;
         string role = job.Title.Split(" at ", 2)[0];
         string[] terms = [.. JobTerms.Keywords($"{role}\n{text}").Where(Relevant).Take(100)];
         HashSet<string> named = new(Terms.Named(text), StringComparer.OrdinalIgnoreCase);

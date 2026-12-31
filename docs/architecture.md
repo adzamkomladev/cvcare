@@ -85,7 +85,8 @@ copy of the query. Similar searches send reference keywords and exclude the orig
 locally. Employer watches reuse the same scheduler, then check for whole employer names.
 
 `JobSignals` reads explicit closing dates and possible skill terms. A reviewed page replaces
-the excerpt for local comparisons during the session. `JobComparison` checks visible CV terms,
+the excerpt during the session. After restart, saved jobs use the latest usable requirement
+excerpts even if a subsequent fetch failed. `JobComparison` checks visible CV terms,
 counts recurring gaps across distinct URLs and orders results without contacting the provider.
 Dismissals affect other listings only after the user selects a term to deprioritise.
 
@@ -121,6 +122,25 @@ uses the existing credential-free reader and never follows redirects. A failed a
 its own state and timestamp. The latest comparable reading, previous different reading,
 pending date with its quote and the user's accepted deadline are separate. Preferences
 and backup validation enforce source grouping and a 4 MiB serialized check budget.
+
+`VacancyTerms` holds up to twelve pieces of evidence per job with quotes of at most 240
+characters each. The condition budget is a separate 4 MiB across the saved list. Structured
+employment metadata is labelled separately and does not enter the tailoring prompt.
+Corrections are local. A changed advert invalidates the reviewed checklist. A different
+draft ID or update time invalidates the review of that application version.
+
+`JobAssessment` compares checked evidence with a selected profile and visible CV terms.
+Conflicts between sources require review. A correction on the preferred source wins.
+Missing and incomparable figures stay unknown. `PreferenceAssessment` reuses parsed pay
+figures only within a ranking pass. The release workload measures assessment and ordering
+on 100, 1,000 and 5,000 synthetic jobs, plus preparation of a four-job comparison.
+
+Only explicitly selected rules enter `SearchSpec.SharedConditions`. The text is frozen
+when saved. `ShortlistReview` is a separate, manual, single-attempt model request for
+one to four jobs. Its closed schema accepts one field ID and verbatim excerpt per job.
+The app validates membership, completeness and uniqueness and applies local priority
+rules for expired roles and conflicts. Results stay in the current view. Neither the
+model nor the ranking code can change candidate facts or application status.
 
 `ChangeBrief` compares selected requirement excerpts, optionally including terms already
 in both the advert and selected CV. It accepts up to three exact current excerpts and

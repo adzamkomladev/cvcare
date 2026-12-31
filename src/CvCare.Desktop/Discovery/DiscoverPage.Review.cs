@@ -115,7 +115,7 @@ public sealed partial class DiscoverPage
         }
 
         var cached = _observations.GetValueOrDefault(job.Identity);
-        var saved = job with { ReviewedDate = cached?.ReviewedDate ?? job.ReviewedDate, Check = cached?.Check };
+        var saved = job with { Conditions = cached?.Conditions, ReviewedDate = cached?.ReviewedDate ?? job.ReviewedDate, Check = cached?.Check };
         Change(p => p with { SavedJobs = [saved, .. p.SavedJobs] });
     }
 

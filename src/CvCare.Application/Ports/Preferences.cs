@@ -26,6 +26,7 @@ public sealed record Preferences
     public IReadOnlyList<string> DefaultOrder { get; init; } = [];
     public IReadOnlyList<string> DefaultSidebar { get; init; } = Template.StandardSidebar;
     public CvDocument? General { get; init; }
+    public IReadOnlyList<JobPreferences> JobProfiles { get; init; } = [];
     public DiscoveryState Discovery { get; init; } = new();
     public IReadOnlyList<Opportunity> SavedJobs { get; init; } = [];
     public IReadOnlyList<string> DismissedJobs { get; init; } = [];

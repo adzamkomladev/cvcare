@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "properties": {
+    "priorities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": { "type": "string" },
+          "quote": { "type": "string" }
+        },
+        "required": ["source", "quote"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["priorities"],
+  "additionalProperties": false
+}

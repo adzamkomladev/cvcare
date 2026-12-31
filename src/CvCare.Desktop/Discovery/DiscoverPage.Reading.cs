@@ -65,6 +65,10 @@ public sealed partial class DiscoverPage
             if (job.Check is { } current && !_pasting)
             {
                 BriefControl(current);
+                if (job.Conditions is { Evidence.Length: > 0 } && _rows.Any(r => r.Match.Job.Identity == job.Identity))
+                {
+                    Button("Review job details", AssessJobCommand(job), ButtonKind.Link).Disabled(Busy);
+                }
             }
             Button(_pasting ? "Cancel paste" : "Paste advert", PasteModeCommand, ButtonKind.Link).Disabled(Busy);
         }
@@ -109,7 +113,8 @@ public sealed partial class DiscoverPage
         CloseDetails();
         _read.Remove(job.Identity);
         _observations.Remove(job.Identity);
-        Replace(job, job with { Check = null });
+        var kept = job.Conditions is { Corrections.Length: > 0 } terms ? new VacancyTerms([], terms.Corrections) : null;
+        Replace(job, job with { Check = null, Conditions = kept });
     }
 
     [Command]

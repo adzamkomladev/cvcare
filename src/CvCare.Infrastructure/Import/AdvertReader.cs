@@ -63,10 +63,11 @@ public sealed partial class AdvertReader : IAdvertReader
             if (type is "text/html" or "text/plain")
             {
                 string raw = await response.Content.ReadAsStringAsync(cancellation);
-                string text = type == "text/html" ? Extract(raw) : raw.Trim();
+                string[] metadata = [];
+                string text = type == "text/html" ? VacancyMarkup.Extract(raw, out metadata) ?? Visible(raw) : raw.Trim();
                 if (text.Length is > 0 and <= 60_000)
                 {
-                    return new SourceText(text);
+                    return new SourceText(text) { Metadata = metadata };
                 }
             }
         }
@@ -83,7 +84,12 @@ public sealed partial class AdvertReader : IAdvertReader
         return new ReadFailure("Couldn't read this link. Paste the advert from your browser.");
     }
 
-    public static string Extract(string html) => VacancyMarkup.Extract(html) ?? Visible(html);
+    public static string Extract(string html) => VacancyMarkup.Extract(html, out _) ?? Visible(html);
+    public static string[] Details(string html)
+    {
+        VacancyMarkup.Extract(html, out var metadata);
+        return metadata;
+    }
 
     internal static string Visible(string html)
     {

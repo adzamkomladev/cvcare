@@ -48,7 +48,7 @@ public sealed partial class DiscoverPage
         }
 
         Text(scheduled
-            ? "Runs only while CV Care is open and may start immediately. Each run sends these two fields as saved. Manual runs are extra."
+            ? "Runs only while CV Care is open and may start immediately. Each run shares the saved criteria above. Manual runs are extra."
             : "Saves your choices and the exact text above. You decide when to run it.").Small().Muted().Wrap();
         using (Row().Gap(8).WrapItems())
         {
@@ -70,8 +70,7 @@ public sealed partial class DiscoverPage
         EditPlan(plan);
     }
 
-    [Command]
-    private void Timing() { }
+    [Command] private void Timing() { }
 
     [Command]
     private void BeginSave()
@@ -96,7 +95,7 @@ public sealed partial class DiscoverPage
     private void NewSearch()
     {
         CancelSave();
-        _query.Value = "";
+        _sharedConditions = _query.Value = "";
         _employer.Value = _reference = _excludedLink = "";
         SearchMode = SearchKind.Roles;
         _chosen = null;
@@ -145,9 +144,9 @@ public sealed partial class DiscoverPage
             UseFile(file?.Name ?? "Imported CV", spec.Focus);
             _chosenFile = file;
         }
-
         await SelectSourceAsync();
         _edited = spec.Source == CvSource.Edition && Application?.Edition is not null;
+        _sharedConditions = choice < 0 ? "" : spec.SharedConditions;
         _query.Value = spec.Query;
         _focus.Value = spec.Focus;
         if (plan is not null)
@@ -172,7 +171,8 @@ public sealed partial class DiscoverPage
         var plan = new SearchPlan(_draft?.Id ?? Guid.NewGuid(), name, spec, Hours[_interval.Selected], _limit.Selected + 1);
         if (!plan.Valid || Data.Plans.Any(p => p.Id != plan.Id && string.Equals(name, p.Name, StringComparison.OrdinalIgnoreCase)))
         {
-            PlanWarning("Give this search a unique name up to 64 characters and keep the search and focus under 4,000 characters.");
+            PlanWarning(spec.Valid ? "Give this search a unique name up to 64 characters."
+                : "Check your provider and keep the full request under 4,000 characters, including shared conditions.");
             return;
         }
 

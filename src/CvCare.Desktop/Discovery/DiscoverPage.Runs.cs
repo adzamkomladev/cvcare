@@ -58,6 +58,7 @@ public sealed partial class DiscoverPage
         return new SearchSpec(Query, _focus.Value.Trim(), source, _selected,
             connection.Provider, connection.Model, gateway)
         {
+            SharedConditions = _sharedConditions,
             Employer = SearchMode == SearchKind.Employer ? _employer.Value.Trim() : "",
             Explore = SearchMode == SearchKind.Careers,
             Reference = SearchMode == SearchKind.Similar ? _reference : "",
@@ -112,7 +113,7 @@ public sealed partial class DiscoverPage
         _problem = null;
         if (!spec.Valid)
         {
-            _problem = "Check your provider settings and keep both search fields under 4,000 characters combined.";
+            _problem = "Check your provider settings and keep the entire search under 4,000 characters, including shared conditions.";
             return;
         }
 

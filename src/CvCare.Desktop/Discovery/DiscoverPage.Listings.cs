@@ -17,6 +17,11 @@ public sealed partial class DiscoverPage
 
     private void Listings()
     {
+        if (_draftReview is not null)
+        {
+            ShowShortlistReview(_draftReview);
+            return;
+        }
         var prefs = workspace.Preferences;
         if (!Saved && _dismissed is not null)
         {
@@ -47,6 +52,16 @@ public sealed partial class DiscoverPage
             _ => _results!.Jobs,
         };
         RefreshRows(prefs, jobs);
+        if (_assessing is not null && _rows.FirstOrDefault(r => r.Match.Job.Identity == _assessing) is { } selected)
+        {
+            ReviewJob(selected);
+            return;
+        }
+        if (_comparisonMode)
+        {
+            ComparisonView();
+            return;
+        }
         if (_screen == Screen.Results && _results is { } results)
         {
             Refinement(results);
@@ -78,7 +93,11 @@ public sealed partial class DiscoverPage
             Button("Show more jobs", ShowMoreCommand).AlignSelf(Align.Start);
         }
 
-        if (_rows.Count == 0 && Saved && _filter.Selected != 0)
+        if (_rows.Count == 0 && _hideConflicts)
+        {
+            Text("No matches in this view. Clear Hide conflicts to show every job.").Muted().Wrap();
+        }
+        else if (_rows.Count == 0 && Saved && _filter.Selected != 0)
         {
             Text("No saved jobs in this view.").Muted();
             Button("Show all saved jobs", ShowCommand(Screen.Saved), ButtonKind.Link).AlignSelf(Align.Start);

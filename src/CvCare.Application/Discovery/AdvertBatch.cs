@@ -10,7 +10,7 @@ public sealed class AdvertBatch(Workspace workspace, IAdvertReader reader)
 
     public static Opportunity Record(Opportunity job, ReadResult result, DateTimeOffset now) => result switch
     {
-        SourceText source => AdvertCheck.Observe(job, source.Text, now),
+        SourceText source => AdvertCheck.Observe(job, source.Text, now, metadata: source.Metadata),
         ReadFailure failure => AdvertCheck.Failed(job, now, failure.Reason),
     };
 

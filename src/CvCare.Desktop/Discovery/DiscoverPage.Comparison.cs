@@ -96,7 +96,7 @@ public sealed partial class DiscoverPage
         else if (_screen == Screen.Results && _lastSearch is { Source: CvSource.Imported } spec)
         {
             var file = _lastFile ?? new LocalCv("Saved career focus", new HashSet<string>(
-                JobTerms.Keywords(spec.Focus), StringComparer.OrdinalIgnoreCase));
+                JobTerms.Keywords(spec.Focus), StringComparer.OrdinalIgnoreCase), []);
             _comparison.Add((file.Name, [.. match.Signals.TermsFound.Where(file.Terms.Contains)]));
         }
 

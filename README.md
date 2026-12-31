@@ -179,7 +179,7 @@ appear in Discover.
    locally and leaves your profile unchanged.
 2. Describe the job and review **Career focus**. CV Care suggests relevant roles and skills.
    Remove anything private. Your search, follow-ups and career focus go to the provider,
-   along with the employer or reference keywords when you choose those options. The provider
+   along with any conditions, employer or reference keywords you explicitly include. The provider
    may send terms to a web search engine. The CV file itself stays on your device.
 3. Select **Find jobs**. Each request asks for up to eight vacancies and at most three searches.
    ChatGPT uses the plan's tool limits. Paid API requests also set a three-call limit.
@@ -234,6 +234,50 @@ job's date changes, CV Care asks which date to keep.
 
 Comparisons, sorting and gap counts make no additional provider requests.
 
+### Choose what matters to you
+
+In **Discover → Job preferences**, create a profile such as “International remote”.
+Choose **Required** for a deal-breaker, **Preferred** for a benefit and **Avoid** for
+something to rank lower. For example, require remote work and eligibility from Ghana,
+prefer a permanent contract and avoid weekend shifts. You can keep up to 20 profiles
+with 32 conditions each and link a profile to a saved CV or career profile.
+
+Preferences stay local by default. **Choose what to share** adds only the conditions
+you check to the search request. A saved search keeps a copy of the approved text.
+Editing or deleting a profile leaves that copy intact. To change what the provider
+receives, edit the saved search itself. Switching provider clears the draft selection.
+
+Select **Best for me** to prioritise currently open roles, fewer required conflicts,
+confirmed conditions and required CV terms. Preferences, desirable terms and deadlines
+help order similar jobs. Use **Hide conflicts** to hide explicit required conflicts.
+A missing detail stays visible. A remote job alone doesn't establish where you can work.
+
+For a minimum salary, enter a currency, amount and period, such as `USD 60000/year`.
+The app compares monthly with yearly pay and uses a different currency only with a
+manual rate such as `GBP USD 1.25`. A range that straddles your minimum, an ambiguous
+dollar sign or hourly pay against an annual minimum needs confirmation.
+
+### Compare saved jobs
+
+1. Save interesting jobs and **Check jobs** to capture source wording. Use
+   **Saved jobs → Compare jobs** to choose two to four roles. Linked sources count once.
+2. Change **Rank against** or the preference profile to compare the same jobs again.
+   **Differences only** shortens the table. **Prefer** marks your first choice for this
+   comparison. Selection and first choice last only for this comparison.
+3. **Inspect** a role, or open **More → Why this ranking?** from the list. In **Overview**,
+   check the source and correct details. Your corrections take priority until reset.
+   **Requirements** distinguishes evidence in the selected CV from terms found only in
+   your career profile. Flag irrelevant lines or review the gaps yourself.
+4. **Preparation** shows outstanding checks, linked drafts and recorded submissions.
+   Reviewing a draft applies to that version only. It never submits an application.
+5. Optionally choose **Review with AI** for one role or the comparison. Review the
+   excerpts and connection first. Personal evidence and preferences start unchecked.
+   **Send once** uses one model request and may count against your plan or API bill.
+   CV Care checks each returned quote against the selected text and supplies the
+   follow-up questions locally. The review never edits a CV or runs a web search.
+
+[See the comparison in light and dark mode](docs/screenshots/README.md#compare-saved-jobs).
+
 ### Check saved jobs
 
 In **Discover → Saved jobs**, select **Check jobs**. Review the URLs, choose up to five and
@@ -260,7 +304,8 @@ readings. There is no scheduled recheck, including for jobs found through a save
   saved readings for a source while keeping its current deadline.
 
 CV Care keeps two short readings per saved link, the latest attempt and pending date evidence
-on this device. Checks share a 4 MiB limit and are included in backups. English wording,
+on this device. Checks and job conditions each have a separate 4 MiB budget across saved
+jobs. Both are included in backups. English wording,
 date-only deadlines and simple pages work best. Sign-in pages, ambiguous dates and
 JavaScript-only listings may need manual review. [See the light and dark examples](docs/screenshots/README.md#check-a-saved-job).
 

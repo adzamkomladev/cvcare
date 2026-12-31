@@ -81,12 +81,7 @@ public sealed partial class DiscoverPage
             return;
         }
 
-        Select(_adviser, _models, ModelChangedCommand, label: "Review with").MinHeight(36).FillWidth().Disabled(Busy);
-        var connection = _connections[_adviser.Selected];
-        string target = connection.Custom ? connection.Endpoint
-            : connection.Provider == Provider.Claude ? services.Providers.ClaudeGateway?.AbsoluteUri ?? "Anthropic"
-            : connection.Provider.ToString();
-        Text($"Only checked text goes to {target}. One request uses your plan or provider billing. Your CV stays unchanged.").Small().Wrap();
+        ReviewConnection();
         foreach (var (index, field) in _brief.Fields.Index())
         {
             using (Column(id: index).Gap(3))
@@ -114,6 +109,21 @@ public sealed partial class DiscoverPage
     private void PreviewBrief()
     {
         _previewing = true;
+        PrepareModels();
+    }
+
+    private void ReviewConnection()
+    {
+        Select(_adviser, _models, ModelChangedCommand, label: "Review with").MinHeight(36).FillWidth().Disabled(Busy);
+        var connection = _connections[_adviser.Selected];
+        string target = connection.Custom ? connection.Endpoint
+            : connection.Provider == Provider.Claude ? services.Providers.ClaudeGateway?.AbsoluteUri ?? "Anthropic"
+            : connection.Provider.ToString();
+        Text($"Only checked text goes to {target}. One request uses your plan or provider billing. Your CV stays unchanged.").Small().Wrap();
+    }
+
+    private void PrepareModels()
+    {
         var prefs = workspace.Preferences;
         RefreshProviders();
         var choices = prefs.OtherProviders.Prepend(prefs.Connection);

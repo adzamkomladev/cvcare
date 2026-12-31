@@ -75,6 +75,7 @@ public sealed partial class DiscoverPage
 
             Text(plan.Spec.Query).Wrap();
             Text($"{SourceName(plan.Spec)} · {plan.Spec.Provider} · {plan.Spec.Model}").Small().Muted().Wrap();
+            SharedCriteria(plan.Spec);
             if (plan.Spec.Focus.Length > 0)
             {
                 Text($"Career focus · {plan.Spec.Focus}").Small().Muted().Wrap();
