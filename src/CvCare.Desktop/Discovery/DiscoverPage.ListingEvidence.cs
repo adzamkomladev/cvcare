@@ -24,7 +24,8 @@ public sealed partial class DiscoverPage
                 string type = terms.EmployerSite ? "Employer" : "Source";
                 Text($"{type} · {Opportunity.Link(member.Url)!.IdnHost}").Bold().Wrap();
                 foreach (var (index, detail) in terms.Corrections.Concat(terms.Evidence)
-                    .Where(d => d.Field is not (JobField.Role or JobField.Seniority)).Index())
+                    .Where(d => d.Source == DetailSource.Confirmed || d.Field is not (JobField.Role or JobField.Seniority)
+                        && !row.Assessment.Conditions.Any(c => c.Proof == d)).DistinctBy(d => (d.Field, d.Value, d.Source)).Index())
                 {
                     using (Row(id: index).Gap(10).WrapItems())
                     {

@@ -82,6 +82,10 @@ public sealed partial class DiscoverPage
             _rows.AddRange(JobComparison.Sort(matches.Select(m => m.Match), order, today).Select(m => indexed[m.Job.Identity]));
         }
 
+        if (_comparisonMode && !_choosing)
+        {
+            BuildMatrix();
+        }
         RefreshGaps();
     }
 

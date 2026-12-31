@@ -52,6 +52,11 @@ public sealed partial class DiscoverPage
             ReviewJob(selected);
             return;
         }
+        if (_comparisonMode)
+        {
+            ComparisonView();
+            return;
+        }
         if (_screen == Screen.Results && _results is { } results)
         {
             Refinement(results);

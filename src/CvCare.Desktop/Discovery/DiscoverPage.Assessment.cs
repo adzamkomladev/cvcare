@@ -44,7 +44,7 @@ public sealed partial class DiscoverPage
         var job = row.Match.Job;
         using (Row().Gap(12).WrapItems().ItemsCenter())
         {
-            Button("Back to jobs", BackToJobsCommand, ButtonKind.Ghost).Disabled(Busy);
+            Button(_comparisonMode ? "Back to comparison" : "Back to jobs", BackToJobsCommand, ButtonKind.Ghost).Disabled(Busy);
             RankPicker();
             PreferencePicker();
         }
@@ -98,6 +98,7 @@ public sealed partial class DiscoverPage
     private void ReadForJob(Opportunity job)
     {
         BackToJobs();
+        _comparisonMode = false;
         Review(job);
     }
 
@@ -105,6 +106,7 @@ public sealed partial class DiscoverPage
     private void HistoryForJob(Opportunity job)
     {
         BackToJobs();
+        _comparisonMode = false;
         CheckDetails(job);
     }
 
@@ -142,7 +144,7 @@ public sealed partial class DiscoverPage
                         Text(item.Rule.Description).Grow().Wrap();
                         Text(Decision(item)).Bold().Wrap();
                     }
-                    if (item.Proof is { } detail)
+                    if (item.Proof is { } detail && !fit.Conditions.Take(i).Any(c => c.Proof?.Quote == detail.Quote))
                     {
                         Text($"{detail.Source} · {detail.Quote}").Small().Muted().Wrap();
                     }
