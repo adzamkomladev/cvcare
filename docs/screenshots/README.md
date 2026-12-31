@@ -1,7 +1,7 @@
 # CV Care in light and dark mode
 
 Follow Ada Example from her first profile entry to an interview for a platform engineering role.
-The saved-job comparison shows Discover V6. The earlier Discover screens use a build based on v1.1.18. The other screens come from
+The job comparison shows Discover V7 and saved advert checks show V6. The earlier Discover screens use a build based on v1.1.18. The other screens come from
 v1.1.16 through v1.1.18. All use the [sample profile](../../samples/profile.json) on Windows,
 fictional vacancies and a local stand-in for the AI provider.
 
@@ -56,6 +56,14 @@ whether to request a CV review.
 | Light mode | Dark mode |
 | --- | --- |
 | [![Changed requirement and two deadline choices in light mode](saved-light.png)](saved-light.png) | [![The same saved job and its changed deadline in dark mode](saved-dark.png)](saved-dark.png) |
+
+## Compare saved jobs
+
+Ada wants remote work from Ghana. The Leeds role is hybrid. Northwind says “Remote worldwide” but requires Terraform, so she has evidence to check. **Inspect** shows the source wording. **Differences only** hides identical rows.
+
+| Light mode | Dark mode |
+| --- | --- |
+| [![Comparing pay, eligibility and CV requirements in light mode](compare-jobs-light.png)](compare-jobs-light.png) | [![Comparing pay, eligibility and CV requirements in dark mode](compare-jobs-dark.png)](compare-jobs-dark.png) |
 
 ## Check the fit
 
