@@ -53,6 +53,7 @@ public sealed partial class DiscoverPage
         HashSet<string> saved = [.. prefs.SavedJobs.Select(job => job.Identity)];
         HashSet<string> dismissed = [.. prefs.DismissedJobs];
         List<Listing> matches = [];
+        PreferenceAssessment assessment = new();
         foreach (var job in jobs)
         {
             if (job is { Usable: true } && !dismissed.Contains(job.Identity))
@@ -63,7 +64,7 @@ public sealed partial class DiscoverPage
                 {
                     signals = signals with { Deadline = AdvertCheck.WarnOn(kept, today) };
                 }
-                var item = Describe(JobComparison.Assess(job, signals, _rankTerms, Data.Deprioritised), saved);
+                var item = Describe(JobComparison.Assess(job, signals, _rankTerms, Data.Deprioritised), saved, assessment);
                 if (!_hideConflicts || item.Assessment.Conflicts == 0)
                 {
                     matches.Add(item);

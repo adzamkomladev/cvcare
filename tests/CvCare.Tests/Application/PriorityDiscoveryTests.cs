@@ -66,10 +66,10 @@ public sealed class PriorityDiscoveryTests
         var a = Read("Fully remote.");
         var b = Read("Hybrid.") with { Url = "https://example.org/two" };
         var rule = Profile.Rules[1];
-        var result = PreferenceAssessment.Evaluate(rule, [a, b], null);
+        var result = new PreferenceAssessment().Evaluate(rule, [a, b], null);
         Assert.True(result.Disagreement);
         Assert.Equal(Verdict.Unknown, result.Result);
         var edited = a with { Conditions = a.Conditions!.Correct(JobField.Workplace, "Remote") };
-        Assert.Equal(Verdict.Meets, PreferenceAssessment.Evaluate(rule, [edited, b], null).Result);
+        Assert.Equal(Verdict.Meets, new PreferenceAssessment().Evaluate(rule, [edited, b], null).Result);
     }
 }

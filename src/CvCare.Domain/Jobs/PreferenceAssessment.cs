@@ -3,13 +3,25 @@ namespace CvCare.Domain.Jobs;
 public sealed record RuleResult(PreferenceRule Rule, Verdict Result, JobDetail? Proof, bool Disagreement);
 
 /// <summary>Evidence from linked adverts stays separate. A user correction on the preferred source resolves a conflict.</summary>
-public static class PreferenceAssessment
+public sealed class PreferenceAssessment
 {
-    public static RuleResult Evaluate(PreferenceRule rule, IReadOnlyList<Opportunity> sources, Exchange? rate)
+    private readonly Dictionary<string, SalaryRange?> _pay = [];
+
+    // Per ranking pass. Discard raw salary text and parsed values with the view that requested them.
+    private SalaryRange? Pay(string text)
+    {
+        if (!_pay.TryGetValue(text, out var parsed))
+        {
+            _pay[text] = parsed = SalaryRange.Parse(text);
+        }
+        return parsed;
+    }
+
+    public RuleResult Evaluate(PreferenceRule rule, IReadOnlyList<Opportunity> sources, Exchange? rate)
     {
         JobDetail? proof = null;
         Verdict? known = null;
-        var floor = PreferenceRule.Monetary(rule.Field) ? SalaryRange.Parse(rule.Value) : null;
+        var floor = PreferenceRule.Monetary(rule.Field) ? Pay(rule.Value) : null;
         foreach (var source in sources)
         {
             if (source.Conditions?.Corrections.FirstOrDefault(d => d.Field == rule.Field) is { } correction)
@@ -76,7 +88,7 @@ public static class PreferenceAssessment
         }
     }
 
-    private static Verdict Assess(PreferenceRule rule, JobDetail detail, SalaryRange? floor, Exchange? rate)
+    private Verdict Assess(PreferenceRule rule, JobDetail detail, SalaryRange? floor, Exchange? rate)
     {
         var result = Match(rule, detail, floor, rate);
         if (rule.Level != ImportanceLevel.Avoid || result == Verdict.Unknown)
@@ -86,12 +98,12 @@ public static class PreferenceAssessment
         return result == Verdict.Meets ? Verdict.Conflict : Verdict.Meets;
     }
 
-    private static Verdict Match(PreferenceRule rule, JobDetail detail, SalaryRange? floor, Exchange? rate)
+    private Verdict Match(PreferenceRule rule, JobDetail detail, SalaryRange? floor, Exchange? rate)
     {
         string value = detail.Value;
         if (floor is not null)
         {
-            return SalaryRange.Parse(value)?.Compare(floor, rate) ?? Verdict.Unknown;
+            return Pay(value)?.Compare(floor, rate) ?? Verdict.Unknown;
         }
 
         if (rule.Field == JobField.Disclosed && PreferenceRule.Monetary(detail.Field))

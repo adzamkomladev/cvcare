@@ -35,7 +35,18 @@ public sealed record JobAssessment(Opportunity Job, RuleResult[] Conditions, Req
         : !Checked ? "Check advert" : Unknown > 0 ? "Confirm details"
         : Requirements.Any(r => !r.Ignored && !r.Desired && !r.InCv) ? "Review evidence" : "Prepare application";
 
-    private int Count(ImportanceLevel level, Verdict result) => Conditions.Count(c => c.Rule.Level == level && c.Result == result);
+    private int Count(ImportanceLevel level, Verdict result)
+    {
+        int matches = 0;
+        foreach (var condition in Conditions)
+        {
+            if (condition.Rule.Level == level && condition.Result == result)
+            {
+                matches++;
+            }
+        }
+        return matches;
+    }
 
     public (int Found, int Total) Coverage(bool desired)
     {
@@ -61,26 +72,40 @@ public sealed record JobAssessment(Opportunity Job, RuleResult[] Conditions, Req
         return Checked && total != 0 ? (double)found / total : -1;
     }
 
-    public static JobAssessment Build(Opportunity[] sources, JobPreferences? profile, HashSet<string> cv, HashSet<string> personal)
+    public static JobAssessment Build(Opportunity[] sources, JobPreferences? profile, HashSet<string> cv, HashSet<string> personal,
+        PreferenceAssessment? assessment = null)
     {
         var job = sources[0];
         var reviews = job.Check?.Latest?.Requirements ?? [];
-        return new(job,
-            [.. (profile?.Rules ?? []).Select(rule => PreferenceAssessment.Evaluate(rule, sources, profile?.Conversion))],
+        RuleResult[] conditions = [];
+        if (profile is not null)
+        {
+            assessment ??= new();
+            conditions = new RuleResult[profile.Rules.Length];
+            for (int i = 0; i < conditions.Length; i++)
+            {
+                conditions[i] = assessment.Evaluate(profile.Rules[i], sources, profile.Conversion);
+            }
+        }
+        return new(job, conditions,
             [.. reviews.Select(line => RequirementReview.Assess(line, cv, personal, job.Conditions?.Ignored.Contains(line) == true))]);
     }
 
     public static IEnumerable<T> Prioritise<T>(IEnumerable<T> rows, Func<T, JobAssessment> assess, DateOnly today)
     {
-        return rows.Select(row => (Row: row, Fit: assess(row)))
-            .OrderBy(x => x.Fit.Closed || AdvertCheck.WarnOn(x.Fit.Job, today) < today)
+        return rows.Select(row =>
+        {
+            var fit = assess(row);
+            return (Row: row, Fit: fit, Deadline: AdvertCheck.WarnOn(fit.Job, today));
+        })
+            .OrderBy(x => x.Fit.Closed || x.Deadline < today)
             .ThenBy(x => x.Fit.Conflicts)
             .ThenByDescending(x => x.Fit.Confirmed)
             .ThenBy(x => x.Fit.Unknown)
             .ThenByDescending(x => x.Fit.Share(false))
             .ThenByDescending(x => x.Fit.Preferences)
             .ThenByDescending(x => x.Fit.Share(true))
-            .ThenBy(x => AdvertCheck.WarnOn(x.Fit.Job, today) ?? DateOnly.MaxValue)
+            .ThenBy(x => x.Deadline ?? DateOnly.MaxValue)
             .Select(x => x.Row);
     }
 }

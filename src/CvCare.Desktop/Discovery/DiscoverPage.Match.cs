@@ -12,7 +12,7 @@ public sealed partial class DiscoverPage
         string Shared, string ProfileOnly, string Check, JobAssessment Assessment);
 
     // Precompute the URL lookup and labels once when results, CV or applications change.
-    private Listing Describe(JobComparison item, HashSet<string> saved)
+    private Listing Describe(JobComparison item, HashSet<string> saved, PreferenceAssessment assessment)
     {
         string identity = item.Job.Identity;
         string host = Opportunity.Link(item.Job.Url)!.IdnHost;
@@ -20,7 +20,7 @@ public sealed partial class DiscoverPage
         string extra = _rankNote is null ? string.Join(", ", item.Signals.TermsFound.Where(_onlyProfile.Contains).Take(5)) : "";
         string check = string.Join(", ", item.Missing.Where(w => !_onlyProfile.Contains(w) || _rankNote is not null).Take(4));
         var sources = saved.Contains(identity) ? Kept.Sources(item.Job) : [_observations.GetValueOrDefault(identity) ?? item.Job];
-        var fit = JobAssessment.Build(sources, ActiveProfile, _rankNote is null ? _rankTerms : [], _profileTerms);
+        var fit = JobAssessment.Build(sources, ActiveProfile, _rankNote is null ? _rankTerms : [], _profileTerms, assessment);
         return new(item, host, saved.Contains(identity), [.. sources
             .SelectMany(j => workspace.History.ForVacancy(j.Identity)).DistinctBy(a => a.Id)], shared, extra, check, fit);
     }

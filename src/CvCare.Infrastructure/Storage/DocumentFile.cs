@@ -92,7 +92,7 @@ internal sealed class DocumentFile<T>(string path, JsonTypeInfo<Document<T>> jso
         {
             if (data is Preferences preferences && !DocumentChecks.Fits(preferences))
             {
-                throw new StorageException("Saved advert checks have reached 4 MiB. Clear an old check and try again. Your previous checks are safe.");
+                throw new StorageException("Saved advert checks or job details have reached 4 MiB. Clear old checks or corrections and try again. Your previous data is safe.");
             }
 
             throw new StorageException("Check for invalid or repeated entries. Nothing was saved.");

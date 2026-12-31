@@ -86,6 +86,8 @@ internal static class DiscoveryWorkload
             return Task.CompletedTask;
         });
 
+        await PreferenceWorkload.MeasureAsync(measure, now);
+
         // Exercise many near-matches with distinct employer references, plus actual repeated posts.
         Opportunity[] saved = [.. Enumerable.Range(0, 1000).Select(i => AdvertCheck.Observe(
             Job(i) with { Title = "Engineer at Example" },
