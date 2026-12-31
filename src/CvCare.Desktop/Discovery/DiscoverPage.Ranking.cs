@@ -128,7 +128,7 @@ public sealed partial class DiscoverPage
         }
 
         RankNote();
-        if (ActiveProfile is not null || _insights || _hideConflicts)
+        if (ActiveProfile is not null || _insights || _hideConflicts || _order.Selected == (int)JobOrder.BestForMe)
         {
             using (Row().Gap(12).WrapItems().ItemsCenter())
             {

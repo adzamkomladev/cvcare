@@ -29,6 +29,10 @@ public sealed class ProfileDiscoveryTests
         var saved = await new PreferencesStore(folder.Data).LoadAsync(TestContext.Current.CancellationToken);
         Assert.Equal(2, Assert.Single(saved.JobProfiles).Rules.Length);
         Assert.Null(search.Input);
+        host.Press("Preference profile", Role.ComboBox);
+        host.Press("New profile…", Role.Option);
+        host.Press("Cancel");
+        Assert.NotEmpty(host.FindAll("Edit preferences"));
         host.Press("Choose what to share");
         host.Press("Required · Workplace · Remote", Role.Checkbox);
         host.Click("Job search", Role.TextField);

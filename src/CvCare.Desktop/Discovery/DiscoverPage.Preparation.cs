@@ -93,11 +93,30 @@ public sealed partial class DiscoverPage
         Step("Required conditions", fit.Conflicts > 0 ? "Conflict" : fit.Unknown > 0 ? "Confirm details"
             : fit.Confirmed > 0 ? "Met" : "None set");
         Step("Requirements reviewed", ready.RequirementsChecked ? "Reviewed" : "Pending");
-        Step("Evidence to check", ready.Unresolved == 0 ? "No flagged gaps" : $"{ready.Unresolved} to check");
+        Step("Evidence to check", !fit.Checked || fit.Requirements.Length == 0 ? "Review advert"
+            : ready.Unresolved == 0 ? "No flagged gaps" : $"{ready.Unresolved} to check");
         Step("Tailored CV", ready.Drafted ? "Saved" : "Pending");
+        if (row.Kept && row.Linked.MaxBy(a => a.UpdatedAt) is { } latest && !ready.Applied)
+        {
+            var version = new DraftReview(latest.Id.Value, latest.UpdatedAt);
+            Text($"{latest.Title} · {latest.UpdatedAt.LocalDateTime:d MMM, HH:mm}").Small().Muted().Wrap();
+            Checkbox("I reviewed the latest draft",
+                fit.Job.Conditions?.ReviewedDraft == version, ReviewDraftCommand(row))
+                .Disabled(Busy);
+        }
         Step("Application", ready.Applied ? "Recorded" : "No submission recorded");
         Text("Review your CV before submitting. Only you can apply and record a submission.").Small().Muted().Wrap();
         Button("Review requirements", AssessmentTabCommand(ReviewSection.Requirements), ButtonKind.Link).AlignSelf(Align.Start);
+    }
+
+    [Command]
+    private void ReviewDraft(Listing row)
+    {
+        var job = row.Assessment.Job;
+        var latest = row.Linked.MaxBy(a => a.UpdatedAt)!;
+        var terms = job.Conditions ?? new VacancyTerms([], []);
+        var version = new DraftReview(latest.Id.Value, latest.UpdatedAt);
+        Replace(job, job with { Conditions = terms with { ReviewedDraft = terms.ReviewedDraft == version ? null : version } });
     }
 
     private void Step(string name, string status)

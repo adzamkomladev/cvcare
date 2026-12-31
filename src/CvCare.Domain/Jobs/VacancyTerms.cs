@@ -9,12 +9,16 @@ public sealed record JobDetail(JobField Field, string Value, string Quote, Detai
         && Quote is { Length: > 0 and <= 240 } && !Quote.Any(char.IsControl);
 }
 
+public sealed record DraftReview(string ApplicationId, DateTimeOffset UpdatedAt);
+
 public sealed record VacancyTerms(JobDetail[] Evidence, JobDetail[] Corrections)
 {
+    public DraftReview? ReviewedDraft { get; init; }
     public bool ReviewedRequirements { get; init; }
     public string[] Ignored { get; init; } = [];
     public bool EmployerSite { get; init; }
     public bool Valid => Evidence is { Length: <= 12 } && Corrections is { Length: <= 23 }
+        && (ReviewedDraft is null || ReviewedDraft.ApplicationId is { Length: > 0 and <= 64 } && ReviewedDraft.UpdatedAt != default)
         && Evidence.All(d => d is { Valid: true, Source: not DetailSource.Confirmed })
         && Corrections.All(d => d is { Valid: true, Source: DetailSource.Confirmed })
         && Ignored is { Length: <= 6 } && Ignored.All(t => t is { Length: > 0 and <= 240 } && !t.Any(char.IsControl))

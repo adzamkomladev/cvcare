@@ -107,9 +107,6 @@ public sealed partial class DiscoverPage
     [Command]
     private void EditPreferences() => StartPreferences(ActiveProfile);
 
-    [Command]
-    private void NewPreferences() => StartPreferences(null);
-
     private void StartPreferences(JobPreferences? draft)
     {
         _profileEditor = true;

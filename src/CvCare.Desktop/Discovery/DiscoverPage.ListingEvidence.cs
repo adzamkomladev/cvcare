@@ -34,8 +34,8 @@ public sealed partial class DiscoverPage
                         Text(detail.Quote).Small().Grow().Wrap();
                         if (detail.Source == DetailSource.Confirmed)
                         {
-                            Button("Reset", ResetCorrectionCommand(detail.Field), ButtonKind.Link)
-                                .Disabled(Busy || member != job);
+                            Button("Reset", ResetCorrectionCommand(member, detail.Field), ButtonKind.Link)
+                                .Disabled(Busy);
                         }
                     }
                 }
@@ -112,9 +112,9 @@ public sealed partial class DiscoverPage
     }
 
     [Command]
-    private void ResetCorrection(JobField field)
+    private void ResetCorrection(Opportunity job, JobField field)
     {
-        if (workspace.Preferences.SavedJobs.FirstOrDefault(j => j.Identity == _assessing) is { Conditions: { } terms } job)
+        if (job.Conditions is { } terms)
         {
             Replace(job, job with { Conditions = terms.Correct(field, "") });
         }

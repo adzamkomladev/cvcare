@@ -46,7 +46,14 @@ public sealed partial class DiscoverPage
                 if (ActiveProfile is not null || _order.Selected == (int)JobOrder.BestForMe)
                 {
                     var fit = row.Assessment;
-                    Text($"{fit.Confirmed} met · {fit.Unknown} to confirm · {fit.Conflicts} conflicts").Small().Wrap();
+                    if (ActiveProfile is not null)
+                    {
+                        Text(PreferenceSummary(fit)).Small().Wrap();
+                    }
+                    else
+                    {
+                        TermHints(row);
+                    }
                     Button(fit.Next, AssessJobCommand(job), ButtonKind.Link, label: $"Assess {job.Title}").Disabled(Busy);
                 }
                 else

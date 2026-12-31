@@ -18,7 +18,7 @@ public sealed partial class DiscoverPage
         if (_profileOptions.Length == 0 || !ReferenceEquals(_profiles, workspace.Preferences.JobProfiles))
         {
             _profiles = workspace.Preferences.JobProfiles;
-            _profileOptions = [new("No preferences"), .. _profiles.Select(p => new SelectOption(p.Name))];
+            _profileOptions = [new("No preferences"), .. _profiles.Select(p => new SelectOption(p.Name)), new("New profile…")];
             _preference.Selected = _profiles.ToList().FindIndex(p => p.Id == _activeProfile) + 1;
         }
 
@@ -33,10 +33,6 @@ public sealed partial class DiscoverPage
             {
                 Button(ActiveProfile is null ? "Job preferences" : "Edit preferences", EditPreferencesCommand,
                     ButtonKind.Link).Disabled(Busy);
-                if (ActiveProfile is not null)
-                {
-                    Button("New profile", NewPreferencesCommand, ButtonKind.Ghost).Disabled(Busy);
-                }
             }
             if (search && ActiveProfile is not null)
             {
@@ -96,6 +92,12 @@ public sealed partial class DiscoverPage
     [Command]
     private async void PickProfile()
     {
+        if (_preference.Selected == _profiles.Count + 1)
+        {
+            _profileOptions = [];
+            StartPreferences(null);
+            return;
+        }
         var choice = _profiles.ElementAtOrDefault(_preference.Selected - 1);
         await SelectProfileAsync(choice);
     }

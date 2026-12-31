@@ -21,12 +21,30 @@ public sealed partial class DiscoverPage
         Add("Evidence to check", r => Missing(r.Assessment));
         if (ActiveProfile is not null)
         {
-            Add("Preferences", r => $"{r.Assessment.Confirmed} met · {r.Assessment.Unknown} unknown · {r.Assessment.Conflicts} {(r.Assessment.Conflicts == 1 ? "conflict" : "conflicts")}");
+            Add("Preferences", r => PreferenceSummary(r.Assessment));
         }
         Add("Closing date", r => r.Match.Signals.Deadline is { } due
             ? $"{due:d MMM yyyy}{(r.Assessment.Job.Check?.Pending == true ? " · confirm" : "")}" : "Unknown");
         Add("Application", r => r.Linked.Length == 0 ? "None" : string.Join(", ", r.Linked.Select(a => a.Status)));
         Add("Next step", r => r.Assessment.Next);
+    }
+
+    private static string PreferenceSummary(JobAssessment fit)
+    {
+        List<string> parts = [];
+        if (fit.Confirmed > 0)
+        {
+            parts.Add($"{fit.Confirmed} met");
+        }
+        if (fit.Unknown > 0)
+        {
+            parts.Add($"{fit.Unknown} to confirm");
+        }
+        if (fit.Conflicts > 0)
+        {
+            parts.Add(fit.Conflicts == 1 ? "1 conflict" : $"{fit.Conflicts} conflicts");
+        }
+        return parts.Count == 0 ? "No required conditions" : string.Join(" · ", parts);
     }
 
     private string Detail(Listing row, params ReadOnlySpan<JobField> fields)
