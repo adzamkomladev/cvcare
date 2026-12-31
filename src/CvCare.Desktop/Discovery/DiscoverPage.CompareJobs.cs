@@ -84,6 +84,7 @@ public sealed partial class DiscoverPage
             {
                 Text("Compare jobs").AsHeading().Grow();
                 Checkbox("Differences only", _differences, DifferencesOnlyCommand);
+                Button("Review with AI", PreviewShortlistCommand, ButtonKind.Link).Disabled(Busy);
                 Button("Change jobs", ChangeSelectionCommand, ButtonKind.Ghost).Disabled(Busy);
             }
             bool stacked = Below(825) || _columns.Length > 2 && Below(1110)
@@ -122,7 +123,7 @@ public sealed partial class DiscoverPage
     {
         using (Sheet("choose-jobs", 14))
         {
-            Heading("Compare jobs", "Choose two to four saved jobs. Linked sources count once. This comparison stays on your device.");
+            Heading("Compare jobs", "Choose two to four saved jobs. Linked sources count once. Comparison runs locally.");
             using (Row().Gap(8).WrapItems())
             {
                 Button($"Compare selected ({_chosenJobs.Count})", MakeComparisonCommand, ButtonKind.Primary, label: "Compare selected")

@@ -1,3 +1,4 @@
+using CvCare.Application.Ai;
 using CvCare.Application.Ports;
 using CvCare.Domain.Jobs;
 using CvCare.Infrastructure.Storage;
@@ -36,5 +37,35 @@ public sealed class ComparisonDiscoveryTests
         Assert.Empty(host.FindAll("USD 10000/year"));
         host.Press("Back to jobs");
         Assert.NotEmpty(host.FindAll("Review Engineer at Co5"));
+    }
+    [Fact]
+    public async Task Preview_and_send_once_through_the_configured_chat_account()
+    {
+        using TemporaryFolder folder = new();
+        var model = new ScriptedModel().On("Prioritise the supplied",
+            """{"priorities":[{"source":"job1role1","quote":"Engineer"},{"source":"job2role1","quote":"Developer"}]}""");
+        Preferences prefs = new()
+        {
+            Connection = new Connection(Provider.ChatGPT, "fixture"),
+            SavedJobs = [new("Engineer", "https://example.org/1", "private"), new("Developer", "https://example.org/2", "secret")],
+        };
+        await new PreferencesStore(folder.Data).SaveAsync(prefs, TestContext.Current.CancellationToken);
+        using FontLibrary? fonts = FontLibrary.CreateDefault();
+        using HeadlessHost host = folder.Open(fonts, providers: new OneModel(model));
+        host.Press("Discover", Role.Tab);
+        host.Press("Saved jobs", Role.Tab);
+        host.Press("Compare jobs");
+        host.Press("Engineer", Role.Checkbox);
+        host.Press("Developer", Role.Checkbox);
+        host.Press("Compare selected");
+        host.Press("Review with AI");
+        Assert.Empty(model.Requests);
+        host.Press("Send once");
+        host.WaitFor(() => host.FindAll("What to check first").Count > 0);
+        var input = Assert.Single(model.Requests).Input;
+        Assert.DoesNotContain("example.org", input);
+        Assert.DoesNotContain("private", input);
+        host.Press("Close review");
+        Assert.NotEmpty(host.FindAll("Change jobs"));
     }
 }

@@ -152,7 +152,6 @@ static async Task ReplyAsync(HttpListenerContext context)
     await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(body));
     context.Response.Close();
 }
-
 // What each stage gets back, going by the opening words of its prompt and the first facts it was given.
 static JsonNode Answer(string instructions, string input)
 {
@@ -160,6 +159,7 @@ static JsonNode Answer(string instructions, string input)
     string fact = done.FirstOrDefault() ?? "none";
     string json = instructions switch
     {
+        _ when instructions.StartsWith("Prioritise the supplied", StringComparison.Ordinal) => """{"priorities":[{"source":"job2requirement2","quote":"Terraform required."},{"source":"job1advert3","quote":"Hybrid in Leeds."}]}""",
         _ when instructions.StartsWith("Prioritise up to", StringComparison.Ordinal) => """{"changes":[{"before":"Terraform is a plus.","now":"Terraform required.","term":"Terraform"}]}""",
         _ when instructions.Contains("Create five distinct", StringComparison.Ordinal) => """
             {"questions":[{"topic":"Requirement","question":"How would you prepare for a Kubernetes rollout?","source":"advert1","quote":"Kubernetes"},

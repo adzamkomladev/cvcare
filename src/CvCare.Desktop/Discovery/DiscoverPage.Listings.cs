@@ -17,6 +17,11 @@ public sealed partial class DiscoverPage
 
     private void Listings()
     {
+        if (_draftReview is not null)
+        {
+            ShowShortlistReview(_draftReview);
+            return;
+        }
         var prefs = workspace.Preferences;
         if (!Saved && _dismissed is not null)
         {

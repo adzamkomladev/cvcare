@@ -60,6 +60,7 @@ public sealed partial class DiscoverPage
     [Command]
     private void FilterJobs()
     {
+        CloseShortlist();
         _comparisonMode = false;
         _assessing = null;
         _visible = 10;

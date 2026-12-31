@@ -81,6 +81,7 @@ public sealed partial class DiscoverPage
             {
                 Button("Review advert", ReadForJobCommand(job), ButtonKind.Primary).Disabled(Busy)
                     .Tooltip("Fetch this page before opening it in Tailor a CV");
+                Button("Review with AI", PreviewShortlistCommand, ButtonKind.Link).Disabled(Busy);
                 if (!row.Kept)
                 {
                     Button("Save job", SaveCommand(job)).Disabled(Busy);
