@@ -13,10 +13,13 @@ public sealed record JobDetail(JobField Field, string Value, string Quote, Detai
 
 public sealed record VacancyTerms(JobDetail[] Evidence, JobDetail[] Corrections)
 {
+    public bool ReviewedRequirements { get; init; }
+    public string[] Ignored { get; init; } = [];
     public bool EmployerSite { get; init; }
     public bool Valid => Evidence is { Length: <= 12 } && Corrections is { Length: <= 23 }
         && Evidence.All(d => d is { Valid: true, Source: not DetailSource.Confirmed })
         && Corrections.All(d => d is { Valid: true, Source: DetailSource.Confirmed })
+        && Ignored is { Length: <= 6 } && Ignored.All(t => t is { Length: > 0 and <= 240 } && !t.Any(char.IsControl))
         && Corrections.DistinctBy(d => d.Field).Count() == Corrections.Length;
 
     public VacancyTerms Correct(JobField field, string text)
@@ -123,6 +126,11 @@ internal static partial class ConditionReader
             {
                 yield return Item(JobField.Relocation, "Yes");
             }
+        }
+        if (!line.EndsWith('.') && line.Split(" at ", 2) is [var role, var employer] && role.Length > 0 && employer.Length > 0)
+        {
+            yield return Item(JobField.Role, role);
+            yield return Item(JobField.Seniority, role);
         }
         if (Has("office") && Has("day"))
         {

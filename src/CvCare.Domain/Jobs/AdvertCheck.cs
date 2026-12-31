@@ -60,6 +60,10 @@ public sealed record AdvertCheck(DateTimeOffset Attempted, CheckState State, Job
             EmployerSite = job.Conditions?.EmployerSite == true,
         };
         bool same = before?.SameFields(read) == true && (job.Conditions?.Evidence ?? []).SequenceEqual(terms.Evidence);
+        if (same && job.Conditions is { } previousTerms)
+        {
+            terms = previousTerms;
+        }
         bool first = before is null;
         CheckState state = read.Closure.Length > 0 ? CheckState.Closed
             : first ? CheckState.Baseline : same ? CheckState.Unchanged : CheckState.Changed;
