@@ -70,6 +70,7 @@ public sealed class AdvertCheckTests
         Assert.Equal(CheckState.Changed, second.Check.State);
         Assert.Equal(CheckState.Unchanged, third.Check!.State);
         Assert.True(third.Check.NeedsReview);
+        Assert.All(third.Conditions!.Evidence, item => Assert.Equal(DetailSource.Listing, item.Source));
         Assert.Equal(["Go preferred."], third.Check.Previous!.Requirements);
         foreach (var state in Enum.GetValues<CheckState>().Where(s => s >= CheckState.Unverified))
         {

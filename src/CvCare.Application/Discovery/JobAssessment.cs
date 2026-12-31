@@ -12,8 +12,10 @@ public sealed record RequirementReview(string Quote, string[] Terms, bool Desire
         bool desirable = lower.Contains("preferred", StringComparison.Ordinal) || lower.Contains("desirable", StringComparison.Ordinal)
             || lower.Contains("a plus", StringComparison.Ordinal) || lower.Contains("nice to have", StringComparison.Ordinal);
         string[] terms = [.. JobTerms.Keywords(line).Where(w => !Boilerplate.Contains(w))];
-        bool match = terms.Length > 0 && terms.All(cv.Contains);
-        return new(line, terms, desirable, match, !match && terms.Length > 0 && terms.All(profile.Contains), ignored);
+        bool clear = !lower.Contains("years", StringComparison.Ordinal) && !lower.Contains("year of", StringComparison.Ordinal)
+            && !lower.Contains("not required", StringComparison.Ordinal) && !lower.Contains("optional", StringComparison.Ordinal);
+        bool match = clear && terms.Length > 0 && terms.All(cv.Contains);
+        return new(line, terms, desirable, match, clear && !match && terms.Length > 0 && terms.All(profile.Contains), ignored);
     }
 
     private static readonly HashSet<string> Boilerplate = [with(StringComparer.OrdinalIgnoreCase),

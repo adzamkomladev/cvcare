@@ -53,6 +53,14 @@ public sealed class PriorityDiscoveryTests
     }
 
     [Fact]
+    public void A_skill_term_cannot_verify_years_of_experience()
+    {
+        var fit = JobAssessment.Build([Read("5 years of Terraform experience required.")], Profile, ["Terraform"], ["Terraform"]);
+        Assert.False(Assert.Single(fit.Requirements).InCv);
+        Assert.False(fit.Requirements[0].ProfileOnly);
+    }
+
+    [Fact]
     public void Linked_sources_disagree_until_the_user_confirms_the_preferred_source()
     {
         var a = Read("Fully remote.");

@@ -59,10 +59,12 @@ public sealed record AdvertCheck(DateTimeOffset Attempted, CheckState State, Job
             Corrections = job.Conditions?.Corrections ?? [],
             EmployerSite = job.Conditions?.EmployerSite == true,
         };
-        bool same = before?.SameFields(read) == true && (job.Conditions?.Evidence ?? []).SequenceEqual(terms.Evidence);
+        static (JobField, string, string) Content(JobDetail item) => (item.Field, item.Value, item.Quote);
+        bool same = before?.SameFields(read) == true
+            && (job.Conditions?.Evidence ?? []).Select(Content).SequenceEqual(terms.Evidence.Select(Content));
         if (same && job.Conditions is { } previousTerms)
         {
-            terms = previousTerms;
+            terms = previousTerms with { Evidence = terms.Evidence };
         }
         bool first = before is null;
         CheckState state = read.Closure.Length > 0 ? CheckState.Closed

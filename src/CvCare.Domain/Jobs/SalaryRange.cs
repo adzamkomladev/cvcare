@@ -71,7 +71,7 @@ public sealed partial record SalaryRange(string Currency, decimal? Minimum, deci
             return null;
         }
         var match = Amount().Match(text);
-        if (!match.Success || match.NextMatch().Success)
+        if (!match.Success || match.NextMatch().Success || Incomplete().IsMatch(text[..match.Index]))
         {
             return null;
         }
@@ -109,12 +109,16 @@ public sealed partial record SalaryRange(string Currency, decimal? Minimum, deci
         return new(code, ceiling ? null : low, starting ? null : high, period);
     }
 
+    [GeneratedRegex(@"\b(?:up\s+to|at\s+least|from|max(?:imum)?|min(?:imum)?|under|below|over|less than|more than|about)\s*[:=\-]?\s*$|[\d<>]\s*$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Incomplete();
+
     private const string Codes = @"USD|GBP|EUR|GHS|AUD|CAD|NGN|KES|ZAR|INR|CHF|JPY|SGD|AED|NZD|US\$|GH₵|£|€|\$";
     private const string AmountText = @"(?:\d{1,3}(?:,\d{3})+|\d{1,13})(?:\.\d{1,2})?";
 
-    [GeneratedRegex(@"(?<limit>\b(?:up to|starting (?:at|from)|from|minimum|at least|max(?:imum)?)\s+)?(?<currency>"
+    [GeneratedRegex(@"(?<![\p{L}\d])(?<limit>\b(?:up to|starting (?:at|from)|from|minimum|at least|max(?:imum)?)\s+)?(?<currency>"
         + Codes + @")\s*(?<low>" + AmountText + @")(?<k>k)?(?:\s*(?:-|–|—|to)\s*(?<second>" + Codes
-        + @")?\s*(?<high>" + AmountText + @")(?<k2>k)?)?(?<plus>\+)?\s*(?:(?:/|per\s+|a\s+)?\s*(?<period>yearly|year|annually|annual|annum|yr|pa|monthly|month|mo|daily|day|hourly|hour|hr)\b)?",
+        + @")?\s*(?<high>" + AmountText + @")(?<k2>k)?)?(?<plus>\+)?(?![\d.,]\d|[\p{L}\d])\s*(?:(?:/|per\s+|a\s+)?\s*(?<period>yearly|year|annually|annual|annum|yr|pa|monthly|month|mo|daily|day|hourly|hour|hr)\b)?",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 200)]
     private static partial Regex Amount();
 

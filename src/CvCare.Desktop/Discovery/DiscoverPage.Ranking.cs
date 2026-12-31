@@ -78,8 +78,8 @@ public sealed partial class DiscoverPage
         }
         else
         {
-            var indexed = matches.ToDictionary(m => m.Match.Job.Identity);
-            _rows.AddRange(JobComparison.Sort(matches.Select(m => m.Match), order, today).Select(m => indexed[m.Job.Identity]));
+            var indexed = matches.ToDictionary(m => m.Match, (IEqualityComparer<JobComparison>)ReferenceEqualityComparer.Instance);
+            _rows.AddRange(JobComparison.Sort(matches.Select(m => m.Match), order, today).Select(m => indexed[m]));
         }
 
         if (_comparisonMode && !_choosing)

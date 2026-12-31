@@ -94,7 +94,12 @@ public sealed class ProtectionTests
         await new ProfileStore(original).SaveAsync(Sample.Profile, Token);
         Opportunity source = new("Engineer at Example", "https://example.org/jobs/15", "Closes 2030-05-08.");
         var saved = AdvertCheck.Observe(source, "Engineer at Example\nSecretSkill required. Closes 2030-05-04.", DateTimeOffset.UtcNow);
-        await new PreferencesStore(original).SaveAsync(new Preferences { Appearance = Appearance.Dark, SavedJobs = [saved] }, Token);
+        JobPreferences profile = new(Guid.NewGuid(), "PrivateShortlist", [new(JobField.Workplace, ImportanceLevel.Required, "Remote")]);
+        saved = saved with { Conditions = saved.Conditions!.Correct(JobField.Workplace, "Hybrid") };
+        await new PreferencesStore(original).SaveAsync(new Preferences
+        {
+            Appearance = Appearance.Dark, SavedJobs = [saved], JobProfiles = [profile],
+        }, Token);
         await new ApplicationStore(original).SaveAsync(job, Token);
         using Workspace workspace = new(new ProfileStore(original), new ApplicationStore(original),
             new PreferencesStore(original), TimeProvider.System);
@@ -112,6 +117,9 @@ public sealed class ProtectionTests
         var recoveredPreferences = await new PreferencesStore(folder).LoadAsync(Token);
         Assert.Equal(Appearance.Dark, recoveredPreferences.Appearance);
         Assert.True(bytes.AsSpan().IndexOf("SecretSkill"u8) < 0);
+        Assert.True(bytes.AsSpan().IndexOf("PrivateShortlist"u8) < 0);
+        Assert.Equivalent(profile, Assert.Single(recoveredPreferences.JobProfiles), strict: true);
+        Assert.Equivalent(saved.Conditions, Assert.Single(recoveredPreferences.SavedJobs).Conditions, strict: true);
         Assert.Equivalent(saved.Check, Assert.Single(recoveredPreferences.SavedJobs).Check, strict: true);
         var restored = Assert.Single((await new ApplicationStore(folder).ListAsync(Token)).Applications);
         Assert.Equal(job.Id, restored.Id);

@@ -116,7 +116,7 @@ public static class PreferenceAssessment
             return only && Countries.Contains(region) && Countries.Contains(rule.Value) ? Verdict.Conflict : Verdict.Unknown;
         }
 
-        if (AdvertEvidence.Equal(value, rule.Value))
+        if (AdvertEvidence.Equal(value.TrimEnd('.'), rule.Value.TrimEnd('.')))
         {
             return Verdict.Meets;
         }
