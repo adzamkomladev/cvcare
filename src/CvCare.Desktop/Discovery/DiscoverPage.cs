@@ -35,17 +35,21 @@ public sealed partial class DiscoverPage(
         {
             using (Header("Discover jobs", ""))
             {
-                if (Saved)
+                if (_profileEditor)
+                {
+                    Button("Back", CancelProfileCommand).Disabled(Busy);
+                }
+                else if (Saved)
                 {
                     SavedHeader();
                 }
 
-                if (_screen == Screen.Results)
+                if (!_profileEditor && _screen == Screen.Results)
                 {
                     Button("Edit search", EditResultCommand, ButtonKind.Ghost).Disabled(Busy);
                     Button(_refining ? "Cancel refinement" : "Refine search", ToggleRefinementCommand).Disabled(Busy);
                 }
-                else if (_screen == Screen.Search && _results is not null)
+                else if (!_profileEditor && _screen == Screen.Search && _results is not null)
                 {
                     Button("Previous results", ShowCommand(Screen.Results));
                 }
@@ -82,11 +86,16 @@ public sealed partial class DiscoverPage(
                     }
                 }
 
-                if (!EditingSchedule && (_problem ?? _session.Warning) is { } problem)
+                if ((!EditingSchedule || _profileEditor) && (_problem ?? _session.Warning) is { } problem)
                 {
                     Banner(NoticeKind.Warning, problem);
                 }
 
+                if (_profileEditor)
+                {
+                    PreferenceEditor();
+                    return;
+                }
                 switch (_screen)
                 {
                     case Screen.Search:
@@ -116,7 +125,7 @@ public sealed partial class DiscoverPage(
     {
         bool active = screen == _screen || screen == Screen.Search && _screen == Screen.Results;
         Tab(label, active, ShowCommand(screen), count: count, id: (int)screen)
-            .Disabled(_loading || _writing || _work is not null);
+            .Disabled(_profileEditor || _loading || _writing || _work is not null);
     }
 
     private IReadOnlyList<Opportunity>? _spotlight;
@@ -128,6 +137,7 @@ public sealed partial class DiscoverPage(
 
     private void Navigate(Screen screen, IReadOnlyList<Opportunity>? spotlight)
     {
+        _profileEditor = false;
         _filter.Selected = 0;
         FilterJobs();
         _spotlight = spotlight;

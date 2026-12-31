@@ -9,7 +9,7 @@ namespace CvCare.Desktop.Discovery;
 public sealed partial class DiscoverPage
 {
     private sealed record Listing(JobComparison Match, string Host, bool Kept, ApplicationSummary[] Linked,
-        string Shared, string ProfileOnly, string Check);
+        string Shared, string ProfileOnly, string Check, JobAssessment Assessment);
 
     // Precompute the URL lookup and labels once when results, CV or applications change.
     private Listing Describe(JobComparison item, HashSet<string> saved)
@@ -19,8 +19,10 @@ public sealed partial class DiscoverPage
         string shared = string.Join(", ", item.Shared.Take(6));
         string extra = _rankNote is null ? string.Join(", ", item.Signals.TermsFound.Where(_onlyProfile.Contains).Take(5)) : "";
         string check = string.Join(", ", item.Missing.Where(w => !_onlyProfile.Contains(w) || _rankNote is not null).Take(4));
-        return new(item, host, saved.Contains(identity), [.. Kept.Sources(item.Job)
-            .SelectMany(j => workspace.History.ForVacancy(j.Identity)).DistinctBy(a => a.Id)], shared, extra, check);
+        var sources = saved.Contains(identity) ? Kept.Sources(item.Job) : [_observations.GetValueOrDefault(identity) ?? item.Job];
+        var fit = JobAssessment.Build(sources, ActiveProfile, _rankNote is null ? _rankTerms : [], _profileTerms);
+        return new(item, host, saved.Contains(identity), [.. sources
+            .SelectMany(j => workspace.History.ForVacancy(j.Identity)).DistinctBy(a => a.Id)], shared, extra, check, fit);
     }
 
     private void LinkedApplications(Listing row)

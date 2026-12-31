@@ -4,7 +4,7 @@ using CvCare.Domain.Tailoring;
 
 namespace CvCare.Application.Discovery;
 
-public enum JobOrder { Recommended, BestMatch, ClosingSoon, Original }
+public enum JobOrder { Recommended, BestMatch, ClosingSoon, Original, BestForMe }
 
 public sealed record JobComparison(Opportunity Job, JobSignals Signals, string[] Shared, string[] Missing, string? Downranked)
 {

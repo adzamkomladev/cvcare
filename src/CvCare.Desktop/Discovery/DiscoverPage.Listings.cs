@@ -78,7 +78,11 @@ public sealed partial class DiscoverPage
             Button("Show more jobs", ShowMoreCommand).AlignSelf(Align.Start);
         }
 
-        if (_rows.Count == 0 && Saved && _filter.Selected != 0)
+        if (_rows.Count == 0 && _hideConflicts)
+        {
+            Text("No matches in this view. Clear Hide conflicts to show every job.").Muted().Wrap();
+        }
+        else if (_rows.Count == 0 && Saved && _filter.Selected != 0)
         {
             Text("No saved jobs in this view.").Muted();
             Button("Show all saved jobs", ShowCommand(Screen.Saved), ButtonKind.Link).AlignSelf(Align.Start);

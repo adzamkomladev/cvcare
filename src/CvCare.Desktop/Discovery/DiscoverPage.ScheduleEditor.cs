@@ -48,7 +48,7 @@ public sealed partial class DiscoverPage
         }
 
         Text(scheduled
-            ? "Runs only while CV Care is open and may start immediately. Each run sends these two fields as saved. Manual runs are extra."
+            ? "Runs only while CV Care is open and may start immediately. Each run shares the saved criteria above. Manual runs are extra."
             : "Saves your choices and the exact text above. You decide when to run it.").Small().Muted().Wrap();
         using (Row().Gap(8).WrapItems())
         {
@@ -96,7 +96,7 @@ public sealed partial class DiscoverPage
     private void NewSearch()
     {
         CancelSave();
-        _query.Value = "";
+        _sharedConditions = _query.Value = "";
         _employer.Value = _reference = _excludedLink = "";
         SearchMode = SearchKind.Roles;
         _chosen = null;
@@ -145,9 +145,9 @@ public sealed partial class DiscoverPage
             UseFile(file?.Name ?? "Imported CV", spec.Focus);
             _chosenFile = file;
         }
-
         await SelectSourceAsync();
         _edited = spec.Source == CvSource.Edition && Application?.Edition is not null;
+        _sharedConditions = spec.SharedConditions;
         _query.Value = spec.Query;
         _focus.Value = spec.Focus;
         if (plan is not null)

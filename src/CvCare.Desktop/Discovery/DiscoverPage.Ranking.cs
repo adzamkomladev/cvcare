@@ -11,7 +11,7 @@ public sealed partial class DiscoverPage
 {
     private static readonly SelectOption[] Orders =
     [
-        new("Recommended"), new("Most shared terms"), new("Closing soon"), new("Original order"),
+        new("Recommended"), new("Most shared terms"), new("Closing soon"), new("Original order"), new("Best for me"),
     ];
 
     private readonly SelectState _order = new();
@@ -50,7 +50,7 @@ public sealed partial class DiscoverPage
         _rankTerms = RankingTerms();
         HashSet<string> saved = [.. prefs.SavedJobs.Select(job => job.Identity)];
         HashSet<string> dismissed = [.. prefs.DismissedJobs];
-        List<JobComparison> matches = [];
+        List<Listing> matches = [];
         foreach (var job in jobs)
         {
             if (job is { Usable: true } && !dismissed.Contains(job.Identity))
@@ -61,13 +61,23 @@ public sealed partial class DiscoverPage
                 {
                     signals = signals with { Deadline = AdvertCheck.WarnOn(kept, today) };
                 }
-                matches.Add(JobComparison.Assess(job, signals, _rankTerms, Data.Deprioritised));
+                var item = Describe(JobComparison.Assess(job, signals, _rankTerms, Data.Deprioritised), saved);
+                if (!_hideConflicts || item.Assessment.Conflicts == 0)
+                {
+                    matches.Add(item);
+                }
             }
         }
 
-        foreach (var item in JobComparison.Sort(matches, (JobOrder)_order.Selected, today))
+        var order = (JobOrder)_order.Selected;
+        if (order == JobOrder.BestForMe)
         {
-            _rows.Add(Describe(item, saved));
+            _rows.AddRange(JobAssessment.Prioritise(matches.OrderBy(m => m.Match.Downranked is not null), m => m.Assessment, today));
+        }
+        else
+        {
+            var indexed = matches.ToDictionary(m => m.Match.Job.Identity);
+            _rows.AddRange(JobComparison.Sort(matches.Select(m => m.Match), order, today).Select(m => indexed[m.Job.Identity]));
         }
 
         RefreshGaps();
@@ -85,7 +95,7 @@ public sealed partial class DiscoverPage
 
     private void Ranking()
     {
-        if (_rows.Count == 0 && Data.Deprioritised.Count == 0)
+        if (_rows.Count == 0 && Data.Deprioritised.Count == 0 && !_hideConflicts)
         {
             return;
         }
@@ -111,6 +121,17 @@ public sealed partial class DiscoverPage
         }
 
         RankNote();
+        if (ActiveProfile is not null || _insights || _hideConflicts)
+        {
+            using (Row().Gap(12).WrapItems().ItemsCenter())
+            {
+                PreferencePicker();
+                if (ActiveProfile is not null)
+                {
+                    Checkbox("Hide conflicts", _hideConflicts, HideConflictsCommand);
+                }
+            }
+        }
         if (!_insights)
         {
             return;
