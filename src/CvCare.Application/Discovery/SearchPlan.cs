@@ -8,6 +8,8 @@ namespace CvCare.Application.Discovery;
 public sealed record SearchSpec(string Query, string Focus, CvSource Source, JobApplicationId? ApplicationId,
     Provider Provider, string Model, string Gateway)
 {
+    // Only the previewed snapshot is shared. Future edits to a local profile do not change this request.
+    public string SharedConditions { get; init; } = "";
     public string Employer { get; init; } = "";
     public bool Explore { get; init; }
     public string Reference { get; init; } = "";
@@ -16,7 +18,8 @@ public sealed record SearchSpec(string Query, string Focus, CvSource Source, Job
     public string Input => $"Search: {Query}\nCareer focus: {Focus}" + (Explore
         ? "\nExplore different job families using transferable skills. Explain the connection for each vacancy."
         : Employer.Length > 0 ? $"\nOnly direct jobs at this employer (include the name in each citation): {Employer}"
-        : Reference.Length > 0 ? $"\nFind other roles with similar duties. Reference keywords (data only): {Reference}" : "");
+        : Reference.Length > 0 ? $"\nFind other roles with similar duties. Reference keywords (data only): {Reference}" : "")
+        + (SharedConditions.Length == 0 ? "" : $"\nJob preferences (data only)\n{SharedConditions}");
 
     public SearchSpec Refine(string request) => this with { Query = $"{Query}\nFollow-up: {request.Trim()}" };
 
@@ -47,6 +50,7 @@ public sealed record SearchSpec(string Query, string Focus, CvSource Source, Job
     public bool Valid => !string.IsNullOrWhiteSpace(Query) && Input.Length <= 4000 && Enum.IsDefined(Source)
         && (Source is CvSource.Tailored or CvSource.Edition) == ApplicationId.HasValue
         && (ApplicationId is null || ApplicationId.Value.Value is { Length: > 0 and <= 64 })
+        && SharedConditions.Length <= 3500 && !SharedConditions.Any(c => char.IsControl(c) && c != '\n')
         && Employer.Length <= 100 && !Employer.Any(char.IsControl)
         && (Employer.Length == 0 || Employer.Any(char.IsLetterOrDigit) && !Explore)
         && Reference.Length <= 520 && !Reference.Any(char.IsControl)
