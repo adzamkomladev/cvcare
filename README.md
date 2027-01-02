@@ -376,7 +376,9 @@ The default is **Manual only**. To opt in, choose **When CV Care opens**, an int
 **Every 4 hours**, or **Daily**, set an automatic run limit and select **Save and enable**.
 A due search may run immediately. Schedules work on any tab while CV Care is open. Closing
 the app cancels the request. No service runs after exit. A missed interval leads to at most
-one run per search when you return.
+one run per search when you return. While a schedule is enabled, the CV Care tray icon
+lets you bring the window forward or open Discover. Its menu shows how many new jobs
+are in your inbox. On Linux, the icon needs a desktop that supports tray icons.
 
 - **Saved searches** lets you run, pause, edit or delete up to 25 searches. Each daily limit
   counts automatic attempts for that search and resets at midnight UTC. Manual runs are extra.

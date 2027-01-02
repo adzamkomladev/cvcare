@@ -46,8 +46,8 @@ public sealed partial class DiscoverPage
     }
 
     public double NextPoll { get; private set; }
-    public bool Polling => !Busy && _session.Warning is null && !workspace.HistoryLoading
-        && Data.Plans.Any(p => _session.Next(p) is not null);
+    internal bool HasSchedule => Data.Plans.Any(p => _session.Next(p) is not null);
+    public bool Polling => !Busy && _session.Warning is null && !workspace.HistoryLoading && HasSchedule;
 
     private SearchSpec CurrentSpec()
     {

@@ -93,6 +93,8 @@ public sealed class ProviderDiscoveryTests
         host.Press("Save changes");
         Assert.Null(probe.Input);
         Assert.Equal(0, Assert.Single((await store.LoadAsync(token)).Discovery.Plans).Hours);
+        const string tray = "CV Care scheduled searches";
+        Assert.Empty(host.FindAll(tray));
         host.Press("Edit Remote");
         host.Press("Frequency", Role.ComboBox);
         host.Press("Every 4 hours", Role.Option);
@@ -104,7 +106,9 @@ public sealed class ProviderDiscoveryTests
         Assert.True(Assert.Single(discovery.History).Automatic);
         Assert.Equal(1, discovery.Unread);
         Assert.Empty(host.FindAll("1 new in Discover · Remote"));
+        host.ReturnFromTray(tray);
         host.Press("Pause Remote");
+        Assert.Empty(host.FindAll(tray));
         Assert.True(Assert.Single((await store.LoadAsync(token)).Discovery.Plans).Paused);
         host.Press("Delete Remote");
         host.Press("Delete");
