@@ -121,7 +121,7 @@ The measurements came from one Windows x64 machine (Intel Core i5-8265U, Intel U
 Use a separate, clean checkout at `583fc46`. Copy just the source and project files in `eng/PaperBench` from `c111722` into the corresponding baseline directory. The later `fonts` command requires the new print plan. Use .NET 11 with the Windows x64 NativeAOT toolchain and Poppler's `pdftoppm` on PATH. From each checkout, publish both programs.
 
 ```
-dotnet publish src/CvCare.Desktop -c Release -r win-x64 -o artifacts/native
+dotnet publish src/CvCare.Desktop -c Release -r win-x64 -p:CushtyDevTools=true -o artifacts/native
 dotnet publish eng/PaperBench -c Release -r win-x64 -o artifacts/bench
 ```
 

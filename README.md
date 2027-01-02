@@ -494,8 +494,12 @@ on dependency changes. The publish directory also contains debug symbols.
 
 ## Publish without an installer
 
+For a local build you can drive headlessly, include `-p:CushtyDevTools=true`.
+Omit that flag for distribution. The installers use the default, which excludes
+the inspector and headless commands.
+
 ```
-dotnet publish src/CvCare.Desktop -c Release -r win-x64 -o artifacts/native
+dotnet publish src/CvCare.Desktop -c Release -r win-x64 -p:CushtyDevTools=true -o artifacts/native
 dotnet run eng/drive.cs -- --native "check"
 ```
 
